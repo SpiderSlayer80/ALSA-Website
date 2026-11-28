@@ -14,6 +14,7 @@ import { LockIcon, ArrowRightIcon, ArrowLeftIcon } from './icons';
 import lionFace from '../Logos/logo lion face.png?w=180';
 import joinPhoto from '../Photos/IMG_2102.JPG?w=900'; // ?w: resized WebP at build (vite.config.js)
 import LazyImg from './LazyImg';
+import ProgrammePicker, { NOT_LISTED, isProgrammeChoice } from './ProgrammePicker';
 
 // Maps step number → how much of the progress bar is filled (animated with scaleX, so layout is untouched).
 const PROG = { 1: 0.33, 2: 0.66, 3: 1 };
@@ -31,8 +32,10 @@ const EMPTY_FORM = {
   universityId: '',
   university: '',      // one of UNIVERSITIES
   otherUni: '',        // typed name when 'Another university' is chosen
-  field: '',
+  field: '',          // UoA: a programme from the picker (or NOT_LISTED); others: a broad field
+  otherProgramme: '', // typed when the programme isn't listed
   year: '',
+  gradYear: '',        // UoA only, required
   continuing2027: '',  // 'Yes' | 'No' (stored under this column name; asked as "next year")
   cardholderName: '',  // shown only on step 3
   promoOptIn: false,   // opt-in to event announcement emails
@@ -43,7 +46,7 @@ const ANOTHER_UNI = UNIVERSITIES[1];
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const DRAFT_KEY = 'alsaJoinDraft';
-const DRAFT_FIELDS = ['firstName', 'lastName', 'email', 'atUoA', 'university', 'otherUni', 'field', 'year', 'continuing2027', 'promoOptIn'];
+const DRAFT_FIELDS = ['firstName', 'lastName', 'email', 'atUoA', 'university', 'otherUni', 'field', 'otherProgramme', 'year', 'gradYear', 'promoOptIn'];
 
 // Control ids, so the first invalid field can be focused after a failed "Continue".
 const FIELD_IDS = {
@@ -53,7 +56,16 @@ const FIELD_IDS = {
   university: 'join-university',
   otherUni: 'join-otherUni',
   upi: 'join-upi',
+  field: 'join-field',
+  otherProgramme: 'join-otherProgramme',
+  year: 'join-year',
+  gradYear: 'join-gradYear',
 };
+
+// Graduation year choices: this year and the next eight first, then recent past years for alumni.
+const THIS_YEAR = new Date().getFullYear();
+const GRAD_YEARS_AHEAD = Array.from({ length: 9 }, (_, i) => String(THIS_YEAR + i));
+const GRAD_YEARS_PAST = Array.from({ length: 6 }, (_, i) => String(THIS_YEAR - 1 - i));
 
 function loadDraft() {
   try {
@@ -78,6 +90,10 @@ function validateDetails(form) {
   if (form.atUoA === 'Yes') {
     if (!form.upi.trim()) e.upi = 'Enter your UPI, for example lbal981.';
     else if (!/^[a-z]+\d+$/i.test(form.upi.trim())) e.upi = 'A UPI is a few letters then numbers, like lbal981. Check it for typos.';
+    if (!form.field || !isProgrammeChoice(form.field)) e.field = 'Choose your programme from the list. Not there? Pick "My programme isn\'t listed".';
+    else if (form.field === NOT_LISTED && !form.otherProgramme.trim()) e.otherProgramme = 'Type the name of your programme.';
+    if (!form.year) e.year = 'Choose your year of study.';
+    if (!form.gradYear) e.gradYear = 'Choose the year you expect to graduate.';
   }
   return e;
 }
@@ -257,7 +273,12 @@ export default function Join({ onSuccess }) {
   // One question covers everyone. Choosing the University of Auckland reveals the UPI field; the
   // old yes/no answer (atUoA) is still derived from the choice, so the saved columns do not change.
   function chooseUniversity(value) {
-    setForm(f => ({ ...f, university: value, atUoA: value ? (value === UOA ? 'Yes' : 'No') : '' }));
+    setForm(f => {
+      const atUoA = value ? (value === UOA ? 'Yes' : 'No') : '';
+      // UoA and other students answer different study questions, so switching clears them
+      const study = atUoA !== f.atUoA ? { field: '', otherProgramme: '', year: '', gradYear: '' } : {};
+      return { ...f, ...study, university: value, atUoA };
+    });
     setErrors(prev => (prev.university || prev.otherUni ? { ...prev, university: undefined, otherUni: undefined } : prev));
   }
 
@@ -314,9 +335,10 @@ export default function Join({ onSuccess }) {
       // UoA-specific columns (cols 6-11)
       upi:            isUoA ? form.upi           : '',
       universityId:   isUoA ? form.universityId  : '',
-      fieldUoA:       isUoA ? form.field         : '',
+      fieldUoA:       isUoA ? (form.field === NOT_LISTED ? form.otherProgramme.trim() : form.field) : '',
       yearUoA:        isUoA ? form.year          : '',
-      continuing2027: isUoA ? form.continuing2027 : '',
+      continuing2027: isUoA && form.gradYear ? (Number(form.gradYear) > THIS_YEAR ? 'Yes' : 'No') : '', // still a student next year
+      gradYear:       isUoA ? form.gradYear      : '',
       paidUoA:        isUoA ? paid               : '',
       // Non-UoA columns (cols 12-16)
       universityOther: !isUoA ? (form.university === ANOTHER_UNI ? form.otherUni.trim() : form.university) : '',
@@ -583,7 +605,51 @@ export default function Join({ onSuccess }) {
                       </div>
                     </>}
 
-                    {form.atUoA && <details className="fg-more"><summary>A few optional details</summary><div className="fgrid fg-more-grid">
+                    {form.atUoA === 'Yes' && <>
+                      <div className="fg full">
+                        <label htmlFor="join-field">What are you studying? *</label>
+                        <ProgrammePicker
+                          id="join-field"
+                          value={form.field}
+                          onChange={v => setField('field', v)}
+                          invalid={!!errors.field}
+                          describedBy={errors.field ? 'err-field' : 'join-field-help'}
+                        />
+                        {fieldError('field')}
+                        {!errors.field && <div className="fg-help" id="join-field-help">Search every University of Auckland programme. Short forms like BCom or LLB work too.</div>}
+                      </div>
+                      {form.field === NOT_LISTED && (
+                        <div className="fg full">
+                          <label htmlFor="join-otherProgramme">Programme name *</label>
+                          <input id="join-otherProgramme" maxLength={80} type="text" value={form.otherProgramme} onChange={e => setField('otherProgramme', e.target.value)} {...errProps('otherProgramme')} />
+                          {fieldError('otherProgramme')}
+                        </div>
+                      )}
+                      <div className="fg">
+                        <label htmlFor="join-year">Year of study *</label>
+                        <select id="join-year" value={form.year} onChange={e => setField('year', e.target.value)} {...errProps('year')}>
+                          <option value="">Select year</option>
+                          {STUDY_YEARS.map(y => <option key={y}>{y}</option>)}
+                        </select>
+                        {fieldError('year')}
+                      </div>
+                      <div className="fg">
+                        <label htmlFor="join-gradYear">Graduation year *</label>
+                        <select id="join-gradYear" value={form.gradYear} onChange={e => setField('gradYear', e.target.value)} {...errProps('gradYear')} aria-describedby={errors.gradYear ? 'err-gradYear' : 'join-gradYear-help'}>
+                          <option value="">Select year</option>
+                          <optgroup label="Graduating">
+                            {GRAD_YEARS_AHEAD.map(y => <option key={y}>{y}</option>)}
+                          </optgroup>
+                          <optgroup label="Already graduated">
+                            {GRAD_YEARS_PAST.map(y => <option key={y}>{y}</option>)}
+                          </optgroup>
+                        </select>
+                        {fieldError('gradYear')}
+                        {!errors.gradYear && <div className="fg-help" id="join-gradYear-help">The year you finish your programme, or finished it.</div>}
+                      </div>
+                    </>}
+
+                    {form.atUoA === 'No' && <details className="fg-more"><summary>A few optional details</summary><div className="fgrid fg-more-grid">
                       <div className="fg">
                         <label htmlFor="join-field">What are you studying?</label>
                         <select id="join-field" value={form.field} onChange={e => setField('field', e.target.value)}>
@@ -598,16 +664,6 @@ export default function Join({ onSuccess }) {
                           {STUDY_YEARS.map(y => <option key={y}>{y}</option>)}
                         </select>
                       </div>
-                      {form.atUoA === 'Yes' && (
-                        <div className="fg full">
-                          <label htmlFor="join-continuing2027">Will you still be a student next year?</label>
-                          <select id="join-continuing2027" value={form.continuing2027} onChange={e => setField('continuing2027', e.target.value)}>
-                            <option value="">Select an option</option>
-                            <option value="Yes">Yes</option>
-                            <option value="No">No</option>
-                          </select>
-                        </div>
-                      )}
                     </div></details>}
 
                     <div className="fg full">
@@ -648,6 +704,8 @@ export default function Join({ onSuccess }) {
                     <div><dt>Name</dt><dd>{`${form.firstName} ${form.lastName}`.trim()} <button type="button" className="link-btn" onClick={() => setStep(2)}>Edit</button></dd></div>
                     <div><dt>Email</dt><dd>{form.email} <button type="button" className="link-btn" onClick={() => setStep(2)}>Edit</button></dd></div>
                     <div><dt>Studying at</dt><dd>{form.university === ANOTHER_UNI ? form.otherUni.trim() : form.university}{form.year ? `, ${form.year}` : ''} <button type="button" className="link-btn" onClick={() => setStep(2)}>Edit</button></dd></div>
+                    {form.atUoA === 'Yes' && <div><dt>Programme</dt><dd>{form.field === NOT_LISTED ? form.otherProgramme.trim() : form.field} <button type="button" className="link-btn" onClick={() => setStep(2)}>Edit</button></dd></div>}
+                    {form.atUoA === 'Yes' && <div><dt>Graduating</dt><dd>{form.gradYear} <button type="button" className="link-btn" onClick={() => setStep(2)}>Edit</button></dd></div>}
                   </dl>
                   {chosenTier && (
                     <ul className="mem-perks review-perks" aria-label={`What ${isSocial ? 'Social' : 'Full'} membership includes`}>

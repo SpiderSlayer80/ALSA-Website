@@ -43,7 +43,7 @@ var SIGNUP_COLUMNS = [
   'Timestamp', 'First Name', 'Last Name', 'Email', 'At UoA',
   'UPI', 'Student ID (UoA)', 'Field (UoA)', 'Year (UoA)', 'Continuing 2027', 'Paid (UoA)',
   'University (Other)', 'Student ID (Other)', 'Field (Other)', 'Year (Other)', 'Paid (Other)',
-  'Phone', 'Membership', 'Promo Opt-In', 'Payment Status', 'Stripe PI',
+  'Phone', 'Membership', 'Promo Opt-In', 'Payment Status', 'Stripe PI', 'Graduation Year',
 ];
 
 
@@ -100,6 +100,7 @@ function doPost(e) {
       clean(body.promoOptIn, 5) || 'No',
       clean(body.paymentStatus, 20),
       clean(body.stripePaymentIntentId, 60),
+      clean(body.gradYear, 10),         // UoA students; added Nov 2026 (add a 'Graduation Year' header in column V)
     ];
 
     var sheet = getOrCreateMembersSheet();
