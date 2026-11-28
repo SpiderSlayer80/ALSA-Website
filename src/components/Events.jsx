@@ -18,28 +18,18 @@ const fadeUp = {
   show: { opacity: 1, y: 0, transition: { duration: 0.65, ease: [0.22, 1, 0.36, 1] } },
 };
 
-const pastContainer = {
-  hidden: {},
-  show: { transition: { staggerChildren: 0.08 } },
-};
-
-const pastItem = {
-  hidden: { opacity: 0, y: 24 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] } },
-};
-
 export default function Events() {
   const today = todayISO();
 
   // Every upcoming event is shown (not just the next one), soonest first. Events without a
   // valid date are skipped rather than crashing the page, and `hidden` is honoured in both lists.
-  const { upcoming, past } = useMemo(() => {
+  // The archive of past events lives in the Gallery section (with photos and albums), so this
+  // section only shows what is coming up, or the empty state.
+  const upcoming = useMemo(() => {
     const dated = EVENTS.filter(e => e && typeof e.dateISO === 'string' && !e.hidden);
-    const sorted = [...dated].sort((a, b) => a.dateISO.localeCompare(b.dateISO));
-    return {
-      upcoming: sorted.filter(e => e.dateISO >= today),
-      past: sorted.filter(e => e.dateISO < today).reverse(),
-    };
+    return [...dated]
+      .sort((a, b) => a.dateISO.localeCompare(b.dateISO))
+      .filter(e => e.dateISO >= today);
   }, [today]);
 
   return (
@@ -53,12 +43,11 @@ export default function Events() {
         viewport={{ once: true, margin: '-100px' }}
         transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
       >
-        <div className="sec-eyebrow" style={{ justifyContent: 'center' }}>What's On</div>
         <h2 className="sec-h" style={{ color: 'var(--blue)' }}>Events</h2>
         <p className="section-sub">
           {upcoming.length > 0
-            ? "What's coming up next, alongside the moments we've already shared."
-            : "Nothing is on the calendar yet. In the meantime, here's what we've been up to."}
+            ? "What's coming up next."
+            : "Here's what we've been up to."}
         </p>
       </motion.div>
 
@@ -70,34 +59,6 @@ export default function Events() {
         </div>
       ) : (
         <NoUpcomingCard />
-      )}
-
-      {past.length > 0 && (
-        <div className="past-events-wrap">
-          <motion.div
-            className="past-events-head"
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: '-80px' }}
-            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-          >
-            <div className="past-divider" />
-            <h3 className="past-events-title">Recent Events</h3>
-            <div className="past-divider" />
-          </motion.div>
-
-          <motion.div
-            className="past-events-grid"
-            variants={pastContainer}
-            initial="hidden"
-            whileInView="show"
-            viewport={{ once: true, margin: '-60px' }}
-          >
-            {past.map(ev => (
-              <PastEventCard key={ev.id ?? `${ev.dateISO}-${ev.title}`} event={ev} />
-            ))}
-          </motion.div>
-        </div>
       )}
     </section>
   );
@@ -153,7 +114,7 @@ function NoUpcomingCard() {
             Follow {SITE.instagramHandle}
           </a>
           <a href="#join" className="nu-cta nu-cta-ghost">
-            Become a member <span aria-hidden="true">→</span>
+            Join ALSA <span aria-hidden="true">→</span>
           </a>
         </div>
       </div>
@@ -298,40 +259,11 @@ function UpcomingFeature({ event }) {
                 className="fe-cta fe-cta-ghost"
                 onClick={() => setOpen(v => !v)}
               >
-                {open ? 'Hide details ↑' : 'Read more ↓'}
+                {open ? 'Hide details' : 'View details'}
               </button>
             )}
             <a href="#contact" className="fe-cta-link">Questions? Get in touch →</a>
           </div>
-        </div>
-      </div>
-    </motion.div>
-  );
-}
-
-function PastEventCard({ event }) {
-  const poster = getPoster(event.poster);
-  return (
-    <motion.div className={`past-card event-${event.color}`} variants={pastItem}>
-      <div className="past-poster-wrap">
-        {poster ? (
-          <img src={poster} alt={event.title} className="past-poster" />
-        ) : (
-          <div className="past-poster-placeholder">
-            <span className="ppp-day">{splitShortDate(event.date).day}</span>
-            <span className="ppp-month">{splitShortDate(event.date).month}</span>
-          </div>
-        )}
-        <div className="past-poster-veil" />
-        <span className="past-stamp">Past Event</span>
-      </div>
-
-      <div className="past-info">
-        <span className="past-tag">{event.tag}</span>
-        <h4 className="past-title">{event.title}</h4>
-        <div className="past-meta">
-          <span><CalendarIcon size={13} /> {event.date}</span>
-          <span><PinIcon size={13} /> {event.location}</span>
         </div>
       </div>
     </motion.div>

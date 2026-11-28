@@ -17,7 +17,6 @@ export default function FAQ() {
         viewport={{ once: true, margin: '-80px' }}
         transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
       >
-        <div className="sec-eyebrow" style={{ justifyContent: 'center' }}>Good Questions</div>
         <h2 className="sec-h" style={{ color: 'var(--blue)' }}>Frequently Asked</h2>
       </motion.div>
 
@@ -33,10 +32,11 @@ export default function FAQ() {
               viewport={{ once: true, margin: '-50px' }}
               transition={{ duration: 0.5, delay: i * 0.05 }}
             >
-              <button className="faq-q" onClick={() => setOpen(isOpen ? -1 : i)}>
+              <button className="faq-q" type="button" aria-expanded={isOpen} aria-controls={`faq-a-${i}`} id={`faq-q-${i}`} onClick={() => setOpen(isOpen ? -1 : i)}>
                 <span>{item.q}</span>
                 <motion.span
                   className="faq-plus"
+                  aria-hidden="true"
                   animate={{ rotate: isOpen ? 45 : 0 }}
                   transition={{ duration: 0.3 }}
                 >
@@ -46,6 +46,9 @@ export default function FAQ() {
               <AnimatePresence initial={false}>
                 {isOpen && (
                   <motion.div
+                    id={`faq-a-${i}`}
+                    role="region"
+                    aria-labelledby={`faq-q-${i}`}
                     className="faq-a-wrap"
                     initial={{ height: 0, opacity: 0 }}
                     animate={{ height: 'auto', opacity: 1 }}

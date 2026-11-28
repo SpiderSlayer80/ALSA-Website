@@ -7,7 +7,11 @@ export default function ScrollToTop() {
   const [show, setShow] = useState(false);
 
   useEffect(() => {
-    const handler = () => setShow(window.scrollY > 600);
+    // Hidden near the bottom so it never sits on top of the footer text.
+    const handler = () => {
+      const nearBottom = window.innerHeight + window.scrollY > document.documentElement.scrollHeight - 220;
+      setShow(window.scrollY > 600 && !nearBottom);
+    };
     window.addEventListener('scroll', handler, { passive: true });
     return () => window.removeEventListener('scroll', handler);
   }, []);
@@ -24,6 +28,7 @@ export default function ScrollToTop() {
           whileHover={{ scale: 1.08, y: -3 }}
           whileTap={{ scale: 0.92 }}
           aria-label="Scroll to top"
+          title="Back to top"
         >
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
             <path d="M12 19V5M5 12l7-7 7 7" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />

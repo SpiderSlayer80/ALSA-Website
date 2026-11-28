@@ -30,26 +30,24 @@ function GalleryCard({ ev, variants, style, mini = false, activeCard, setActiveC
   const key = ev.title + ev.year;
   // Fade the cover in once it has loaded (a failed image is shown too, so its alt text appears).
   const [loaded, setLoaded] = useState(false);
-  const isActive = activeCard === key;
+  // Events with an album are a real link that opens it in a new tab; the rest are a captioned photo.
+  const interactive = Boolean(ev.albumUrl);
+  const Tag = interactive ? motion.a : motion.div;
+  const linkProps = interactive ? {
+    href: ev.albumUrl,
+    target: '_blank',
+    rel: 'noopener noreferrer',
+    'aria-label': `${ev.title}, ${ev.date}. Opens the photo album in a new tab.`,
+  } : {};
   const cover = getCover(ev.photo);
 
   return (
-    <motion.div
+    <Tag
       variants={variants}
-      className={`${mini ? 'g-mini-card' : 'g-card'} ${isActive ? 'g-card-active' : ''}`}
+      className={`${mini ? 'g-mini-card' : 'g-card'} ${interactive ? '' : 'g-card-static'}`}
       style={style}
-      onClick={() => setActiveCard(isActive ? null : key)}
-      role="button"
-      tabIndex={0}
-      aria-expanded={isActive}
-      aria-label={`${ev.title}, ${ev.date}`}
-      onKeyDown={e => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          setActiveCard(isActive ? null : key);
-        }
-      }}
-      whileHover={!isActive ? { y: -2 } : {}}
+      {...linkProps}
+      whileHover={interactive ? { y: -2 } : {}}
       transition={{ duration: 0.3 }}
     >
       {cover ? (
@@ -73,50 +71,9 @@ function GalleryCard({ ev, variants, style, mini = false, activeCard, setActiveC
       <div className="g-overlay">
         <div className="g-tag">{ev.date}</div>
         <div className="g-cap" style={mini ? { fontSize: '0.88rem' } : {}}>{ev.title}</div>
+        {interactive && <div className="g-hint" aria-hidden="true">View photos →</div>}
       </div>
-
-      {/* Blue hue + "View Photos" button shown on click */}
-      <AnimatePresence>
-        {isActive && (
-          <motion.div
-            className="g-reveal"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.25 }}
-            onClick={e => e.stopPropagation()}
-          >
-            {ev.albumUrl ? (
-              <motion.a
-                href={ev.albumUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="g-view-btn"
-                style={mini ? { padding: '8px 16px', fontSize: '0.75rem' } : undefined}
-                initial={{ scale: 0.8, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                exit={{ scale: 0.8, opacity: 0 }}
-                transition={{ duration: 0.25, delay: 0.05 }}
-                onClick={e => e.stopPropagation()}
-              >
-                View Photos →
-              </motion.a>
-            ) : (
-              <motion.span
-                className="g-view-btn g-view-btn-disabled"
-                style={mini ? { padding: '8px 16px', fontSize: '0.75rem' } : undefined}
-                initial={{ scale: 0.8, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                exit={{ scale: 0.8, opacity: 0 }}
-                transition={{ duration: 0.25, delay: 0.05 }}
-              >
-                No album yet
-              </motion.span>
-            )}
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </motion.div>
+    </Tag>
   );
 }
 
@@ -149,9 +106,8 @@ export default function Gallery() {
         transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
         onClick={e => e.stopPropagation()}
       >
-        <div className="sec-eyebrow" style={{ justifyContent: 'center' }}>Captured Moments</div>
         <h2 className="sec-h" style={{ color: 'var(--blue)' }}>Our Events Gallery</h2>
-        <p className="section-sub">Click any event to view the full album.</p>
+        <p className="section-sub">Select an event to see its photos.</p>
       </motion.div>
 
       {/* ── Main featured grid ── */}
@@ -196,9 +152,10 @@ export default function Gallery() {
               key={y}
               type="button"
               className={`g-year-tab ${activeYear === y ? 'is-active' : ''}`}
+              aria-pressed={activeYear === y}
               onClick={() => handleYear(y)}
             >
-              {y}
+              {y} <span className="g-count">({GALLERY_EVENTS.filter(e => e.year === y).length})</span>
             </button>
           ))}
         </div>

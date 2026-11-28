@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { TEAM } from '../data/site';
 import TiltCard from './TiltCard';
 import HallOfFame from './HallOfFame';
+import useOverlay from '../hooks/useOverlay';
 
 // Load exec photos as plain URLs — `as: 'url'` prevents Vite from trying to
 // parse image files as JS modules (fixes uppercase .JPG / .HEIC errors).
@@ -43,7 +44,6 @@ function MemberCard({ m, onOpen }) {
     <motion.div variants={item}>
       <TiltCard
         className={`team-card${clickable ? ' team-card-clickable' : ''}`}
-        intensity={8}
         onClick={clickable ? () => onOpen({ name: m.name, role: m.role, src: introSrc }) : undefined}
       >
         <div
@@ -71,6 +71,9 @@ function MemberCard({ m, onOpen }) {
 
 export default function Team() {
   const [active, setActive] = useState(null);
+  const [showAll, setShowAll] = useState(false);
+  const overlayRef = useRef(null);
+  useOverlay(!!active, () => setActive(null), overlayRef);
 
   // Lock body scroll while the lightbox is open, and close on Escape.
   useEffect(() => {
@@ -91,6 +94,12 @@ export default function Team() {
     members: TEAM.filter(m => m.group === g),
   })).filter(g => g.members.length > 0);
 
+  // Lead with the executive committee and managers; the rest sit behind one button.
+  const LEAD_GROUPS = ['Executive Committee', 'Managers'];
+  const hasLead = grouped.some(g => LEAD_GROUPS.includes(g.label));
+  const visibleGroups = showAll || !hasLead ? grouped : grouped.filter(g => LEAD_GROUPS.includes(g.label));
+  const hiddenCount = grouped.filter(g => !visibleGroups.includes(g)).reduce((n, g) => n + g.members.length, 0);
+
   return (
     <section id="team">
       <motion.div
@@ -100,12 +109,11 @@ export default function Team() {
         viewport={{ once: true, margin: '-80px' }}
         transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
       >
-        <div className="sec-eyebrow" style={{ justifyContent: 'center' }}>Meet the Committee</div>
         <h2 className="sec-h" style={{ color: 'var(--blue)' }}>The Team Behind ALSA</h2>
         <p className="section-sub">Members keeping this community alive year after year.</p>
       </motion.div>
 
-      {grouped.map(({ label, members }) => (
+      {visibleGroups.map(({ label, members }) => (
         <div key={label} className="team-group">
           <motion.div
             className="team-group-label"
@@ -128,12 +136,31 @@ export default function Team() {
         </div>
       ))}
 
+      {hiddenCount > 0 && (
+        <div className="team-more">
+          <button type="button" className="btn-o btn-o-dark" aria-expanded={showAll} onClick={() => setShowAll(true)}>
+            Meet the rest of the committee ({hiddenCount})
+          </button>
+        </div>
+      )}
+      {showAll && hasLead && grouped.length > LEAD_GROUPS.length && (
+        <div className="team-more">
+          <button type="button" className="btn-o btn-o-dark" aria-expanded="true" onClick={() => setShowAll(false)}>
+            Show fewer
+          </button>
+        </div>
+      )}
+
       <HallOfFame />
 
       <AnimatePresence>
         {active && (
           <motion.div
+            ref={overlayRef}
             className="intro-overlay"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`${active.name}, ${active.role}`}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -154,7 +181,7 @@ export default function Team() {
               key={active.src}
               className="intro-img"
               src={active.src}
-              alt={`${active.name} — ${active.role}`}
+              alt={`${active.name}, ${active.role}`}
               initial={{ scale: 0.92, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}

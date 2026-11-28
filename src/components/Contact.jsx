@@ -5,25 +5,42 @@ import { useToast } from '../context/ToastContext';
 import emailIcon     from '../svg icons/gmail.svg';
 import instagramIcon from '../svg icons/instagram.svg';
 import facebookIcon  from '../svg icons/facebook.svg';
-import lionFace      from '../Logos/logo lion face.png';
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const ICONS = { email: emailIcon, instagram: instagramIcon, facebook: facebookIcon };
 
 export default function Contact() {
   const toast = useToast();
   const [form, setForm] = useState({ name: '', email: '', message: '' });
   const [sending, setSending] = useState(false);
+  const [errors, setErrors] = useState({});
+  const [failed, setFailed] = useState(false);
+  const [sent, setSent] = useState(null); // { name, email } after a successful send
 
   function setField(key, value) {
     setForm(f => ({ ...f, [key]: value }));
+    setErrors(prev => (prev[key] ? { ...prev, [key]: undefined } : prev));
   }
 
+  const errProps = key => (errors[key] ? { 'aria-invalid': true, 'aria-describedby': `contact-err-${key}` } : {});
+  const fieldError = key => (errors[key] ? <div className="fg-err" id={`contact-err-${key}`} role="alert">{errors[key]}</div> : null);
+
   async function sendContact() {
-    if (!form.name || !form.email || !form.message) {
-      toast.error('Please fill in all fields.');
+    const errs = {};
+    if (!form.name.trim()) errs.name = 'Enter your name.';
+    if (!form.email.trim()) errs.email = 'Enter your email so we can reply.';
+    else if (!EMAIL_RE.test(form.email.trim())) errs.email = 'That email doesn\'t look right. Check for a missing @ or dot.';
+    if (!form.message.trim()) errs.message = 'Write a short message.';
+    setErrors(errs);
+    const keys = Object.keys(errs);
+    if (keys.length) {
+      toast.error(keys.length === 1 ? 'One field needs your attention.' : `${keys.length} fields need your attention.`);
+      const el = document.getElementById(`contact-${keys[0]}`);
+      if (el) el.focus();
       return;
     }
     setSending(true);
+    setFailed(false);
     try {
       await fetch(SITE.sheetsUrl, {
         method: 'POST',
@@ -37,15 +54,10 @@ export default function Contact() {
           timestamp: new Date().toLocaleString('en-NZ'),
         }),
       });
-      toast.success(
-        <>
-          Thanks {form.name}! We'll be in touch at {form.email} soon.{' '}
-          <img src={lionFace} alt="" className="inline-lion" loading="lazy" decoding="async" />
-        </>
-      );
+      setSent({ name: form.name.trim(), email: form.email.trim() });
       setForm({ name: '', email: '', message: '' });
     } catch (_) {
-      toast.error('Something went wrong. Please email us directly at uoa.alsa2020@gmail.com');
+      setFailed(true);
     } finally {
       setSending(false);
     }
@@ -60,10 +72,9 @@ export default function Contact() {
           viewport={{ once: true, margin: '-100px' }}
           transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
         >
-          <div className="sec-eyebrow">Get In Touch</div>
           <h2 className="sec-h">Contact ALSA</h2>
           <p className="ci-desc">
-            Membership question, event idea, sponsorship pitch — whatever it is,
+            Membership question, event idea, sponsorship pitch, whatever it is,
             send it through. A real committee member reads every message.
           </p>
           <div className="ci-list">
@@ -77,7 +88,7 @@ export default function Contact() {
                 transition={{ duration: 0.4, delay: i * 0.06 }}
               >
                 <div className="ci-icon">
-                  <img src={ICONS[item.icon]} alt={item.label} width="22" height="22" />
+                  <img src={ICONS[item.icon]} alt="" width="22" height="22" />
                 </div>
                 <div className="ci-b">
                   <strong>{item.label}</strong>
@@ -101,28 +112,45 @@ export default function Contact() {
           viewport={{ once: true, margin: '-100px' }}
           transition={{ duration: 0.5, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
         >
-          <h3>Send a Message</h3>
-          <div className="cfg">
-            <label htmlFor="contact-name">Your Name</label>
-            <input id="contact-name" autoComplete="name" maxLength={80} type="text" placeholder="Full name" value={form.name} onChange={e => setField('name', e.target.value)} />
+          <h3>Send a message</h3>
+          {sent ? (
+            <div className="cf-sent" role="status">
+              <p><strong>Message sent.</strong> Thanks {sent.name}. We'll reply to {sent.email} soon.</p>
+              <button type="button" className="btn-next" onClick={() => setSent(null)}>Send another message</button>
+            </div>
+          ) : (
+          <form className="cf-form" noValidate onSubmit={e => { e.preventDefault(); sendContact(); }}>
+            {failed && (
+              <div className="fg-err cf-fail" role="alert">
+                Your message didn't send. Nothing was lost: try again, or email us at <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.
+              </div>
+            )}
+          <div className="fg">
+            <label htmlFor="contact-name">Your name *</label>
+            <input id="contact-name" autoComplete="name" maxLength={80} type="text" placeholder="Full name" value={form.name} onChange={e => setField('name', e.target.value)} {...errProps('name')} />
+            {fieldError('name')}
           </div>
-          <div className="cfg">
-            <label htmlFor="contact-email">Email</label>
-            <input id="contact-email" autoComplete="email" maxLength={254} type="email" placeholder="your@email.com" value={form.email} onChange={e => setField('email', e.target.value)} />
+          <div className="fg">
+            <label htmlFor="contact-email">Email address *</label>
+            <input id="contact-email" autoComplete="email" maxLength={254} type="email" placeholder="your@email.com" value={form.email} onChange={e => setField('email', e.target.value)} {...errProps('email')} />
+            {fieldError('email')}
           </div>
-          <div className="cfg">
-            <label htmlFor="contact-message">Message</label>
-            <textarea id="contact-message" maxLength={2000} placeholder="How can we help?" value={form.message} onChange={e => setField('message', e.target.value)} />
+          <div className="fg">
+            <label htmlFor="contact-message">Message *</label>
+            <textarea id="contact-message" maxLength={2000} placeholder="How can we help?" value={form.message} onChange={e => setField('message', e.target.value)} {...errProps('message')} />
+            {fieldError('message')}
           </div>
           <motion.button
             className="cf-send"
-            onClick={sendContact}
+            type="submit"
             disabled={sending}
             whileHover={{ scale: sending ? 1 : 1.02 }}
             whileTap={{ scale: sending ? 1 : 0.98 }}
           >
             {sending ? 'Sending…' : 'Send Message →'}
           </motion.button>
+          </form>
+          )}
         </motion.div>
       </div>
     </section>

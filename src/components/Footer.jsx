@@ -24,8 +24,8 @@ export default function Footer() {
           transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
         >
           <div>
-            <h3>Stay in the loop</h3>
-            <p>Event updates go to members who tick the email box when they join.</p>
+            <h3>Hear about events first</h3>
+            <p>Social is free and Full is NZD $10 a year. Tick the email box when you join and we'll tell you when something's on.</p>
           </div>
           <a href="#join" className="btn-g">
             Join ALSA <span className="btn-arrow">→</span>

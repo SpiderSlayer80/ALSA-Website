@@ -7,9 +7,10 @@
 //
 // 2020 is rendered with a unique "Founding Team" treatment — gold rings,
 // laurel badges and a more ceremonial layout — to honour the founders.
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { TrophyIcon } from './icons';
+import useOverlay from '../hooks/useOverlay';
 import lionFace from '../Logos/logo lion face.png';
 
 const allPhotos = import.meta.glob('../past execs/**/*', { eager: true, as: 'url' });
@@ -101,13 +102,9 @@ export default function HallOfFame() {
   const [open, setOpen] = useState(false);
   const [activeYear, setActiveYear] = useState(null);
   const [peek, setPeek] = useState(null); // { src, name }
-  // Escape closes the photo peek, like the other overlays.
-  useEffect(() => {
-    if (!peek) return;
-    const onKey = e => { if (e.key === 'Escape') setPeek(null); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [peek]);
+  // The photo peek is a dialog: focus moves in, stays in, Escape closes it, focus returns.
+  const peekRef = useRef(null);
+  useOverlay(!!peek, () => setPeek(null), peekRef);
 
   const years = useMemo(buildYears, []);
   const active = years.find(y => y.year === activeYear) || null;
@@ -149,7 +146,7 @@ export default function HallOfFame() {
                 <div className="hof-intro-eyebrow">Six years of community</div>
                 <h3 className="hof-intro-h">The teams that built ALSA</h3>
                 <p className="hof-intro-p">
-                  From the founding committee in 2020 to today — every team that's worn the lion before us.
+                  From the founding committee in 2020 to today. Every team that's worn the lion before us.
                 </p>
               </div>
 
@@ -159,6 +156,7 @@ export default function HallOfFame() {
                     key={y.year}
                     type="button"
                     className={`hof-year ${y.year === activeYear ? 'is-active' : ''} ${y.isFounding ? 'is-founding' : ''}`}
+                    aria-pressed={activeYear === y.year}
                     onClick={() => setActiveYear(y.year)}
                   >
                     {y.isFounding && <span className="hof-year-badge">Founders</span>}
@@ -195,6 +193,10 @@ export default function HallOfFame() {
       <AnimatePresence>
         {peek && (
           <motion.div
+            ref={peekRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label={peek.name || 'Photo'}
             className="hof-peek-backdrop"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -223,8 +225,6 @@ export default function HallOfFame() {
 function FoundingTeam({ data, onPeek }) {
   return (
     <div className="hof-founding">
-      <div className="hof-founding-deco hof-deco-l">❦</div>
-      <div className="hof-founding-deco hof-deco-r">❦</div>
       <div className="hof-founding-head">
         <div className="hof-founding-crown">
           <img src={lionFace} alt="" style={{ width: '42px', height: '42px', objectFit: 'contain' }} />
@@ -252,8 +252,6 @@ function FoundingTeam({ data, onPeek }) {
             onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPeek({ src: m.url, name: m.name }); } }}
           >
             <div className="hof-founding-frame">
-              <div className="hof-founding-laurel hof-laurel-l">❧</div>
-              <div className="hof-founding-laurel hof-laurel-r">❧</div>
               <img src={m.url} alt={m.name} />
             </div>
             <div className="hof-founding-name">{m.name}</div>

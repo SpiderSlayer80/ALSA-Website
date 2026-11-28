@@ -3,7 +3,6 @@ import { motion, useScroll, useTransform, useReducedMotion, AnimatePresence } fr
 import { SITE, EVENTS, HERO_WORDS } from '../data/site';
 import { todayISO, splitShortDate } from '../utils/dates';
 import lionFace from '../Logos/logo lion face.png';
-import logoFull from '../Logos/logo full lion.png';
 import logoText from '../Logos/logo text.png';
 import photo1 from '../Photos/20250313_131748.jpg';
 import photo2 from '../Photos/IMG_0278.jpeg';
@@ -43,9 +42,20 @@ export default function Hero() {
 
   const [wordIndex, setWordIndex] = useState(0);
 
+  // The greeting cycles through each language once, then rests on the first, so the hero
+  // is not endlessly moving (and a reader is not chasing a changing word).
+  const ticks = useRef(0);
   useEffect(() => {
-    if (!inView) return;
-    const t = setInterval(() => setWordIndex(i => (i + 1) % HERO_WORDS.length), 2400);
+    if (!inView) return undefined;
+    const t = setInterval(() => {
+      ticks.current += 1;
+      if (ticks.current >= HERO_WORDS.length) {
+        setWordIndex(0);
+        clearInterval(t);
+        return;
+      }
+      setWordIndex(i => (i + 1) % HERO_WORDS.length);
+    }, 2400);
     return () => clearInterval(t);
   }, [inView]);
 
@@ -67,33 +77,10 @@ export default function Hero() {
 
         <div className="hero-photo-overlay" />
 
-        <div className="hero-orb orb1" />
-        <div className="hero-orb orb2" />
-        <div className="hero-orb orb3" />
-        <div className="hero-stripe" />
       </div>
-
-      {/* Decorative watermark lion — slowly drifts so the page feels alive */}
-      <motion.div
-        className="hero-lion-mark"
-        animate={inView ? { y: [0, -14, 0], rotate: [0, 1.2, 0] } : { y: 0, rotate: 0 }}
-        transition={{ duration: 9, repeat: Infinity, ease: 'easeInOut' }}
-      >
-        <img src={logoFull} alt="" decoding="async" />
-      </motion.div>
 
       <motion.div className="hero-content" style={reduce ? undefined : { y: yContent, opacity: opacityContent }}>
 
-        <motion.img
-          src={logoFull}
-          className="hero-logo-full"
-          alt=""
-          decoding="async"
-          fetchpriority="high"
-          initial={{ opacity: 0, scale: 0.85, y: 20 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-        />
 
         <motion.h1
           className="hero-h1"
@@ -102,7 +89,7 @@ export default function Hero() {
           transition={{ duration: 0.7, delay: 0.12 }}
         >
           <img src={logoText} className="hero-logo-text" alt="ALSA" decoding="async" fetchpriority="high" />
-          <span className="hero-rotator">
+          <span className="hero-rotator" aria-hidden="true">
             <AnimatePresence mode="wait">
               <motion.span
                 key={HERO_WORDS[wordIndex]}
@@ -143,7 +130,7 @@ export default function Hero() {
           transition={{ duration: 0.6, delay: 0.48 }}
         >
           <motion.a href="#join" className="btn-g" whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}>
-            Become a Member <span className="btn-arrow">→</span>
+            Join ALSA <span className="btn-arrow">→</span>
           </motion.a>
           <motion.a href="#about" className="btn-o" whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}>
             Our Story <span className="btn-arrow">↓</span>
@@ -173,7 +160,7 @@ export default function Hero() {
           <span className="ht-divider" aria-hidden="true" />
           <span className="ht-body">
             <span className="ht-eyebrow">{nextEvent ? 'Up next' : 'Between events'}</span>
-            <span className="ht-title">{nextEvent ? nextEvent.title : "The next one's in the works"}</span>
+            <span className="ht-title">{nextEvent ? nextEvent.title : 'Next event to be announced'}</span>
             <span className="ht-meta">
               {nextEvent
                 ? `${nextEvent.time} · ${nextEvent.location}`
@@ -182,20 +169,6 @@ export default function Hero() {
           </span>
           <span className="ht-arrow" aria-hidden="true">→</span>
         </motion.a>
-      </motion.div>
-
-      <motion.div
-        className="scroll-cue"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 1.2, duration: 0.6 }}
-      >
-        <span>Scroll</span>
-        <motion.div
-          className="scroll-cue-line"
-          animate={inView ? { scaleY: [0, 1, 0], originY: [0, 0, 1] } : { scaleY: 0 }}
-          transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
-        />
       </motion.div>
     </section>
   );

@@ -1,8 +1,11 @@
 // Join — 3-step membership registration form.
-//   Step 1: Personal details (name, email, phone, university, year, field)
-//   Step 2: Choose Full ($10/yr via Stripe) or Social (free) membership
-//   Step 3: Payment (Stripe card element) or free confirmation
-// On submit, data is saved to localStorage and the success Modal is triggered via onSuccess().
+//   Step 1: Choose Full ($10/yr via Stripe) or Social (free). Price and perks come first,
+//           so nobody hands over personal details before knowing what it costs.
+//   Step 2: Personal details, with an inline error under each field that needs fixing.
+//   Step 3: Payment (Stripe card element) or free confirmation.
+// On submit, data goes to the Apps Script endpoint and the success Modal is triggered via onSuccess().
+// A small non-sensitive draft (name, email, university, membership) is kept in sessionStorage so a
+// refresh mid-form does not lose it. Phone, student ID, UPI and card details are never stored.
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { SITE, MEMBERSHIP_TIERS, UNIVERSITIES, STUDY_YEARS, FIELDS_OF_STUDY } from '../data/site';
@@ -19,24 +22,84 @@ const stepVariants = {
   exit: { opacity: 0, x: -30, transition: { duration: 0.3 } },
 };
 
+const EMPTY_FORM = {
+  firstName: '', lastName: '', email: '', phone: '',
+  atUoA: '',           // 'Yes' | 'No'
+  upi: '',             // UoA only
+  universityId: '',
+  university: '',      // non-UoA only
+  field: '',
+  year: '',
+  continuing2027: '',  // 'Yes' | 'No' (stored under this column name; asked as "next year")
+  cardholderName: '',  // shown only on step 3
+  promoOptIn: false,   // opt-in to event announcement emails
+};
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const DRAFT_KEY = 'alsaJoinDraft';
+const DRAFT_FIELDS = ['firstName', 'lastName', 'email', 'atUoA', 'university', 'field', 'year', 'continuing2027', 'promoOptIn'];
+
+// Control ids, so the first invalid field can be focused after a failed "Continue".
+const FIELD_IDS = {
+  firstName: 'join-firstName',
+  lastName: 'join-lastName',
+  email: 'join-email',
+  university: 'join-university',
+  upi: 'join-upi',
+};
+
+function loadDraft() {
+  try {
+    const raw = JSON.parse(sessionStorage.getItem(DRAFT_KEY) || 'null');
+    return raw && typeof raw === 'object' ? raw : {};
+  } catch (_) {
+    return {};
+  }
+}
+
+function validateDetails(form) {
+  const e = {};
+  if (!form.firstName.trim()) e.firstName = 'Enter your first name.';
+  if (!form.lastName.trim()) e.lastName = 'Enter your last name.';
+  if (!form.email.trim()) e.email = 'Enter your email address.';
+  else if (!EMAIL_RE.test(form.email.trim())) e.email = 'That email doesn\'t look right. Check for a missing @ or dot.';
+  if (!form.university) e.university = 'Choose where you study. Not at uni yet? Choose Other.';
+  if (form.atUoA === 'Yes') {
+    if (!form.upi.trim()) e.upi = 'Enter your UPI, for example lbal981.';
+    else if (!/^[a-z]+\d+$/i.test(form.upi.trim())) e.upi = 'A UPI is a few letters then numbers, like lbal981. Check it for typos.';
+  }
+  return e;
+}
+
+// Stripe's own card messages ("Your card number is incomplete.") are already plain language and
+// are shown as they are. Our own technical failures are replaced with something a person can act on.
+function friendlyCardError(message) {
+  return `${message}`.startsWith('Card mount failed') ||
+    `${message}`.startsWith('Stripe init failed') ||
+    `${message}`.startsWith('Payment error') ||
+    `${message}`.startsWith('Stripe failed to load')
+    ? `The secure card form couldn't load. Refresh the page and try again, or email ${SITE.email} and we'll sort it out.`
+    : message;
+}
+
 export default function Join({ onSuccess }) {
   const toast = useToast();
-  const [step, setStep] = useState(1);
-  const [selMem, setSelMem] = useState('full');
-  const [form, setForm] = useState({
-    firstName: '', lastName: '', email: '', phone: '',
-    atUoA: '',           // 'Yes' | 'No'
-    upi: '',             // UoA only
-    universityId: '',
-    university: '',      // non-UoA only
-    field: '',
-    year: '',
-    continuing2027: '',  // 'Yes' | 'No'
-    cardholderName: '',  // shown only on step 3
-    promoOptIn: false,   // opt-in to event announcement emails
+  const [draft] = useState(loadDraft);
+  const [step, setStep] = useState(() => (draft.step === 2 ? 2 : 1));
+  const [selMem, setSelMem] = useState(() => {
+    const fromLink = new URLSearchParams(window.location.search).get('tier');
+    if (fromLink === 'full' || fromLink === 'social') return fromLink;
+    return draft.selMem === 'social' || draft.selMem === 'full' ? draft.selMem : '';
   });
-  const [cardError, setCardError] = useState('');
+  const [form, setForm] = useState(() => ({ ...EMPTY_FORM, ...(draft.fields || {}) }));
+  const [errors, setErrors] = useState({});
+  const [memError, setMemError] = useState('');
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [cardError, setCardErrorRaw] = useState('');
+  const setCardError = msg => setCardErrorRaw(msg ? friendlyCardError(msg) : '');
   const [submitting, setSubmitting] = useState(false);
+  const [cardDone, setCardDone] = useState({ cardNumber: false, cardExpiry: false, cardCvc: false });
+  const firstRender = useRef(true);
 
   const stripeRef = useRef(null);
   // Three Stripe elements — once you mount cardNumber, expiry/cvc are linked
@@ -44,6 +107,15 @@ export default function Join({ onSuccess }) {
   const cardElRefs = useRef({ number: null, expiry: null, cvc: null });
   const mountedRefs = useRef({ number: false, expiry: false, cvc: false });
   const divRefs = useRef({ number: null, expiry: null, cvc: null });
+
+  // Keep the draft up to date (non-sensitive fields only).
+  useEffect(() => {
+    try {
+      const fields = {};
+      DRAFT_FIELDS.forEach(k => { fields[k] = form[k]; });
+      sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ step: Math.min(step, 2), selMem, fields }));
+    } catch (_) {}
+  }, [form, step, selMem]);
 
   // Stable callback refs — must NOT be recreated each render, or React will
   // invoke them with (null) → (newNode) every render, unmounting the Stripe
@@ -95,9 +167,9 @@ export default function Join({ onSuccess }) {
         const style = {
           base: {
             fontFamily: 'Outfit,sans-serif',
-            fontSize: '15px',
+            fontSize: '16px',
             color: '#0a1628',
-            '::placeholder': { color: '#9aaabb' },
+            '::placeholder': { color: '#6b6b6b' },
           },
         };
         cardElRefs.current.number = elements.create('cardNumber', { style, showIcon: true });
@@ -106,7 +178,10 @@ export default function Join({ onSuccess }) {
         // Surface validation errors from any of the three fields, and clear
         // them when the field becomes valid — otherwise an "incomplete" error
         // shown mid-typing persists even after the full number is entered.
-        const onChange = e => setCardError(e.error ? e.error.message : '');
+        const onChange = e => {
+          setCardError(e.error ? e.error.message : '');
+          setCardDone(d => ({ ...d, [e.elementType]: !!e.complete }));
+        };
         cardElRefs.current.number.on('change', onChange);
         cardElRefs.current.expiry.on('change', onChange);
         cardElRefs.current.cvc.on('change',    onChange);
@@ -128,28 +203,87 @@ export default function Join({ onSuccess }) {
     return () => { cancelled = true; };
   }, []);
 
-  function setField(key, value) {
-    setForm(f => ({ ...f, [key]: value }));
+  // After the person moves to another step, put keyboard and screen-reader focus on the new
+  // step's heading. The new step only exists once the old one has animated out, so the focus
+  // call waits for the new step's entrance to finish (onAnimationComplete below).
+  const stepChanged = useRef(false);
+  useEffect(() => {
+    if (firstRender.current) { firstRender.current = false; return; }
+    stepChanged.current = true;
+  }, [step]);
+  const focusStepHeading = () => {
+    if (!stepChanged.current) return;
+    stepChanged.current = false;
+    const shell = document.querySelector('#join .form-shell');
+    if (shell) {
+      const top = shell.getBoundingClientRect().top;
+      if (top < 70 || top > window.innerHeight * 0.6) shell.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    const heading = document.querySelector('#join .step-title');
+    if (heading) heading.focus({ preventScroll: true });
+  };
+
+  function startOver() {
+    // First click asks, second click clears (so a filled form is never wiped by accident).
+    if (!confirmReset) {
+      setConfirmReset(true);
+      setTimeout(() => setConfirmReset(false), 4000);
+      return;
+    }
+    setConfirmReset(false);
+    try { sessionStorage.removeItem(DRAFT_KEY); } catch (_) {}
+    setForm({ ...EMPTY_FORM });
+    setSelMem('');
+    setMemError('');
+    setErrors({});
+    setStep(1);
   }
 
-  function goToStep(n) {
-    if (n > 1) {
-      const isUoA = form.atUoA === 'Yes';
-      const missing =
-        !form.firstName.trim() || !form.lastName.trim() || !form.email.trim() || !form.atUoA ||
-        (isUoA && !form.upi.trim()) ||
-        (!isUoA && !form.university);
-      if (missing) {
-        toast.error('Please fill in all required fields (*) before continuing.');
-        return;
-      }
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(form.email.trim())) {
-        toast.error('That email address doesn\'t look right — please double-check it.');
-        return;
-      }
-    }
-    setStep(n);
+  // One question covers everyone. Choosing the University of Auckland reveals the UPI field; the
+  // old yes/no answer (atUoA) is still derived from the choice, so the saved columns do not change.
+  function chooseUniversity(value) {
+    setForm(f => ({ ...f, university: value, atUoA: value ? (value.includes('UoA') ? 'Yes' : 'No') : '' }));
+    setErrors(prev => (prev.university ? { ...prev, university: undefined } : prev));
   }
+
+  function setField(key, value) {
+    setForm(f => ({ ...f, [key]: value }));
+    // A field that had an error is cleared as soon as the person starts fixing it.
+    setErrors(prev => (prev[key] ? { ...prev, [key]: undefined } : prev));
+  }
+
+  // Validate one field when the person leaves it, so mistakes show up before "Continue".
+  function checkEmailOnBlur() {
+    if (form.email.trim() && !EMAIL_RE.test(form.email.trim())) {
+      setErrors(prev => ({ ...prev, email: validateDetails(form).email }));
+    }
+  }
+
+  // Membership is an explicit choice (nothing is pre-selected), so nobody pays by accident.
+  function continueFromMembership() {
+    if (!selMem) {
+      setMemError('Choose Full or Social to continue.');
+      setTimeout(() => { const msg = document.getElementById('err-mem'); if (msg) msg.focus(); }, 0);
+      return;
+    }
+    setStep(2);
+  }
+
+  function continueFromDetails() {
+    const errs = validateDetails(form);
+    setErrors(errs);
+    const keys = Object.keys(errs);
+    if (keys.length) {
+      toast.error(keys.length === 1 ? 'One field needs your attention.' : `${keys.length} fields need your attention.`);
+      const el = document.getElementById(FIELD_IDS[keys[0]]);
+      if (el) el.focus();
+      return;
+    }
+    setStep(3);
+  }
+
+  const errProps = key => (errors[key] ? { 'aria-invalid': true, 'aria-describedby': `err-${key}` } : {});
+  const fieldError = name => (errors[name] ? <div className="fg-err" id={`err-${name}`} role="alert">{errors[name]}</div> : null);
 
   async function handleSubmit() {
     setSubmitting(true);
@@ -181,10 +315,18 @@ export default function Join({ onSuccess }) {
       promoOptIn:     form.promoOptIn ? 'Yes' : 'No',
     };
 
+    if (selMem === 'full' && !(stripeRef.current && cardElRefs.current.number)) {
+      setCardError('Stripe failed to load. Check your internet connection or ad blocker.');
+      setSubmitting(false);
+      return;
+    }
+
     if (selMem === 'full' && stripeRef.current && cardElRefs.current.number) {
       if (!form.cardholderName.trim()) {
         setCardError('Please enter the cardholder name.');
         setSubmitting(false);
+        const el = document.getElementById('join-cardholderName');
+        if (el) el.focus();
         return;
       }
       try {
@@ -228,6 +370,7 @@ export default function Join({ onSuccess }) {
     }
 
     // Send to Google Sheets via Apps Script web app (fire-and-forget, no-cors)
+    let saved = true;
     if (SITE.sheetsUrl) {
       try {
         await fetch(SITE.sheetsUrl, {
@@ -236,7 +379,7 @@ export default function Join({ onSuccess }) {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(data),
         });
-      } catch (_) {}
+      } catch (_) { saved = false; }
     }
 
     // Keep a minimal local receipt only — no phone numbers or student IDs in
@@ -251,25 +394,39 @@ export default function Join({ onSuccess }) {
       });
       localStorage.setItem('alsaReceipts', JSON.stringify(receipts));
     } catch (_) {}
+    try { sessionStorage.removeItem(DRAFT_KEY); } catch (_) {}
 
     setSubmitting(false);
     const payNote = selMem === 'full'
       ? `Your NZD $10 payment went through securely via Stripe${data.stripePaymentIntentId ? ` (ref ${data.stripePaymentIntentId})` : ''}. A receipt is on its way to your inbox.`
-      : 'Social Membership is free — you\'re all set. Welcome aboard!';
-    onSuccess(data.email, payNote);
+      : 'Social Membership is free, so you\'re all set. Welcome aboard!';
+    onSuccess(
+      data.email,
+      saved ? payNote : `${payNote} One thing: we couldn't reach our member list just now, so please email ${SITE.email} with your name and we'll add you by hand.`,
+    );
     setStep(1);
-    setSelMem('full');
-    setForm({ firstName: '', lastName: '', email: '', phone: '', atUoA: '', upi: '', universityId: '', university: '', field: '', year: '', continuing2027: '', cardholderName: '', promoOptIn: false });
+    setSelMem('');
+    setMemError('');
+    setErrors({});
+    setForm({ ...EMPTY_FORM });
   }
 
   const isSocial = selMem === 'social';
+  const chosenTier = MEMBERSHIP_TIERS.find(tier => tier.id === selMem);
+  const cardReady = cardDone.cardNumber && cardDone.cardExpiry && cardDone.cardCvc && form.cardholderName.trim().length > 0;
+  const payBlocked = submitting || (!isSocial && !cardReady);
+
+  const helpRow = withReset => (
+    <div className="form-help-row">
+      <span>Questions? Email <a href={`mailto:${SITE.email}`}>{SITE.email}</a></span>
+      {withReset && <button type="button" className="link-btn" onClick={startOver}>{confirmReset ? 'Click again to clear the form' : 'Start over'}</button>}
+    </div>
+  );
+  const fullTier = MEMBERSHIP_TIERS.find(t => t.id === 'full');
+  const priceLine = fullTier ? `${fullTier.pricePrefix || ''}${fullTier.price}${fullTier.period}` : '';
 
   return (
     <section id="join">
-      <div className="join-bg1" />
-      <div className="join-bg2" />
-      <div className="join-deco" />
-
       <div className="join-wrap">
         <motion.div
           className="join-head"
@@ -278,11 +435,11 @@ export default function Join({ onSuccess }) {
           viewport={{ once: true, margin: '-100px' }}
           transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
         >
-          <div className="sec-eyebrow" style={{ color: 'rgba(245,184,0,.7)', justifyContent: 'center' }}>
-            Become a Member
-          </div>
-          <h2 className="sec-h">Join the ALSA Family</h2>
-          <p>Three quick steps and you're in — every event, every member discount, and a few hundred new mates across Auckland.</p>
+          <h2 className="sec-h">Join the ALSA family</h2>
+          <p>
+            Full membership is {priceLine}, Social is free. Pick one, tell us a little about you,
+            and you're in, with friends at every Auckland uni. Questions? <a href="#faq">Read the FAQ</a>.
+          </p>
         </motion.div>
 
         <motion.div
@@ -292,7 +449,7 @@ export default function Join({ onSuccess }) {
           viewport={{ once: true, margin: '-50px' }}
           transition={{ duration: 0.5, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
         >
-          <div className="form-progress">
+          <div className="form-progress" role="progressbar" aria-label="Membership form progress" aria-valuemin={1} aria-valuemax={3} aria-valuenow={step}>
             <motion.div
               className="form-prog-bar"
               style={{ width: '100%', transformOrigin: 'left center' }}
@@ -305,61 +462,102 @@ export default function Join({ onSuccess }) {
           <div className="form-body">
             <AnimatePresence mode="wait">
               {step === 1 && (
-                <motion.div key="s1" variants={stepVariants} initial="enter" animate="center" exit="exit">
-                  <div className="step-label">Step 1 of 3</div>
-                  <div className="step-title">First, a bit about you</div>
+                <motion.form key="s1" noValidate onSubmit={e => { e.preventDefault(); continueFromMembership(); }} variants={stepVariants} initial="enter" animate="center" exit="exit" onAnimationComplete={def => { if (def === 'center') focusStepHeading(); }}>
+                  <div className="step-label">Step 1 of 3 · Membership</div>
+                  <div className="step-title" tabIndex={-1}>Pick your membership</div>
+                  <div className="mem-grid" role="radiogroup" aria-label="Membership type">
+                    {MEMBERSHIP_TIERS.map(tier => (
+                      <motion.label
+                        key={tier.id}
+                        className={`mem-card ${selMem === tier.id ? 'chosen' : ''}`}
+                        whileHover={{ y: -2 }}
+                      >
+                        <input
+                          type="radio"
+                          name="mem"
+                          value={tier.id}
+                          checked={selMem === tier.id}
+                          onChange={() => { setSelMem(tier.id); setMemError(''); }}
+                        />
+                        <div className={`mem-badge ${tier.badgeClass}`}>{tier.badge}</div>
+                        <div className="mem-price">
+                          {tier.pricePrefix && <sup>{tier.pricePrefix}</sup>}
+                          {tier.price}
+                          <span className="per">{tier.period}</span>
+                        </div>
+                        <ul className="mem-perks">
+                          {tier.perks.map(perk => <li key={perk}>{perk}</li>)}
+                        </ul>
+                      </motion.label>
+                    ))}
+                  </div>
+                  {memError && <div className="fg-err" id="err-mem" role="alert" tabIndex={-1}>{memError}</div>}
+                  <p className="form-note">
+                    Changed your mind? Email {SITE.email} within 14 days of paying and, if you haven't been to a members-only event yet, we'll refund the $10. More answers are in the <a href="#faq">FAQ</a>.
+                  </p>
+                  <div className="form-nav">
+                    <motion.button className="btn-next" type="submit" whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}>
+                      Continue →
+                    </motion.button>
+                  </div>
+                  {helpRow(false)}
+                </motion.form>
+              )}
+
+              {step === 2 && (
+                <motion.form key="s2" noValidate onSubmit={e => { e.preventDefault(); continueFromDetails(); }} variants={stepVariants} initial="enter" animate="center" exit="exit" onAnimationComplete={def => { if (def === 'center') focusStepHeading(); }}>
+                  <div className="step-label">Step 2 of 3 · Your details</div>
+                  <div className="step-title" tabIndex={-1}>A bit about you</div>
                   <div className="fgrid">
                     <div className="fg">
-                      <label htmlFor="join-firstName">First Name *</label>
-                      <input id="join-firstName" autoComplete="given-name" maxLength={60} type="text" placeholder="e.g. Amara" value={form.firstName} onChange={e => setField('firstName', e.target.value)} />
+                      <label htmlFor="join-firstName">First name *</label>
+                      <input id="join-firstName" autoComplete="given-name" maxLength={60} type="text" placeholder="e.g. Amara" value={form.firstName} onChange={e => setField('firstName', e.target.value)} {...errProps('firstName')} />
+                      {fieldError('firstName')}
                     </div>
                     <div className="fg">
-                      <label htmlFor="join-lastName">Last Name *</label>
-                      <input id="join-lastName" autoComplete="family-name" maxLength={60} type="text" placeholder="e.g. Silva" value={form.lastName} onChange={e => setField('lastName', e.target.value)} />
+                      <label htmlFor="join-lastName">Last name *</label>
+                      <input id="join-lastName" autoComplete="family-name" maxLength={60} type="text" placeholder="e.g. Silva" value={form.lastName} onChange={e => setField('lastName', e.target.value)} {...errProps('lastName')} />
+                      {fieldError('lastName')}
                     </div>
                     <div className="fg">
-                      <label htmlFor="join-email">Email Address *</label>
-                      <input id="join-email" autoComplete="email" maxLength={254} type="email" placeholder="you@example.com" value={form.email} onChange={e => setField('email', e.target.value)} />
+                      <label htmlFor="join-email">Email address *</label>
+                      <input id="join-email" autoComplete="email" maxLength={254} type="email" placeholder="you@example.com" value={form.email} onChange={e => setField('email', e.target.value)} onBlur={checkEmailOnBlur} {...errProps('email')} />
+                      {fieldError('email')}
                     </div>
                     <div className="fg">
-                      <label htmlFor="join-phone">Phone Number</label>
+                      <label htmlFor="join-phone">Phone number</label>
                       <input id="join-phone" autoComplete="tel" maxLength={20} type="tel" placeholder="+64 21 000 0000" value={form.phone} onChange={e => setField('phone', e.target.value)} />
                     </div>
                     <div className="fg full">
-                      <label htmlFor="join-atUoA">Are you currently studying at the University of Auckland? *</label>
-                      <select id="join-atUoA" value={form.atUoA} onChange={e => setField('atUoA', e.target.value)}>
-                        <option value="">Select an option</option>
-                        <option value="Yes">Yes</option>
-                        <option value="No">No</option>
+                      <label htmlFor="join-university">Where do you study? *</label>
+                      <select id="join-university" value={form.university} onChange={e => chooseUniversity(e.target.value)} {...errProps('university')}>
+                        <option value="">Select your university</option>
+                        {UNIVERSITIES.map(u => <option key={u}>{u}</option>)}
                       </select>
+                      {fieldError('university')}
+                      {!errors.university && <div className="fg-help">Not at uni yet? Choose Other. Unsure? Read the <a href="#faq">FAQ</a>.</div>}
                     </div>
 
                     {form.atUoA === 'Yes' && <>
                       <div className="fg">
-                        <label htmlFor="join-upi">UPI *<span className="fg-hint"> e.g. lbal981</span></label>
-                        <input id="join-upi" maxLength={12} type="text" placeholder="e.g. lbal981" value={form.upi} onChange={e => setField('upi', e.target.value)} />
+                        <label htmlFor="join-upi">UPI *<span className="fg-hint"> your UoA login, e.g. lbal981</span></label>
+                        <input id="join-upi" maxLength={12} type="text" placeholder="e.g. lbal981" value={form.upi} onChange={e => setField('upi', e.target.value)} {...errProps('upi')} />
+                        {fieldError('upi')}
                       </div>
                       <div className="fg">
-                        <label htmlFor="join-universityId">Student ID</label>
+                        <label htmlFor="join-universityId">Student ID <span className="fg-hint">(optional)</span></label>
                         <input id="join-universityId" maxLength={20} type="text" placeholder="e.g. 123456789" value={form.universityId} onChange={e => setField('universityId', e.target.value)} />
                       </div>
                     </>}
 
                     {form.atUoA === 'No' && <>
                       <div className="fg">
-                        <label htmlFor="join-university">Your University *</label>
-                        <select id="join-university" value={form.university} onChange={e => setField('university', e.target.value)}>
-                          <option value="">Select your university</option>
-                          {UNIVERSITIES.filter(u => !u.includes('UoA')).map(u => <option key={u}>{u}</option>)}
-                        </select>
-                      </div>
-                      <div className="fg">
-                        <label htmlFor="join-universityId-2">Student ID</label>
+                        <label htmlFor="join-universityId-2">Student ID <span className="fg-hint">(optional)</span></label>
                         <input id="join-universityId-2" maxLength={20} type="text" placeholder="Student ID number" value={form.universityId} onChange={e => setField('universityId', e.target.value)} />
                       </div>
                     </>}
 
-                    {form.atUoA && <>
+                    {form.atUoA && <details className="fg-more"><summary>A few optional details</summary><div className="fgrid fg-more-grid">
                       <div className="fg">
                         <label htmlFor="join-field">What are you studying?</label>
                         <select id="join-field" value={form.field} onChange={e => setField('field', e.target.value)}>
@@ -368,7 +566,7 @@ export default function Join({ onSuccess }) {
                         </select>
                       </div>
                       <div className="fg">
-                        <label htmlFor="join-year">Year of Study in 2026</label>
+                        <label htmlFor="join-year">Year of study</label>
                         <select id="join-year" value={form.year} onChange={e => setField('year', e.target.value)}>
                           <option value="">Select year</option>
                           {STUDY_YEARS.map(y => <option key={y}>{y}</option>)}
@@ -376,7 +574,7 @@ export default function Join({ onSuccess }) {
                       </div>
                       {form.atUoA === 'Yes' && (
                         <div className="fg full">
-                          <label htmlFor="join-continuing2027">Will you still be a student in 2027?</label>
+                          <label htmlFor="join-continuing2027">Will you still be a student next year?</label>
                           <select id="join-continuing2027" value={form.continuing2027} onChange={e => setField('continuing2027', e.target.value)}>
                             <option value="">Select an option</option>
                             <option value="Yes">Yes</option>
@@ -384,7 +582,7 @@ export default function Join({ onSuccess }) {
                           </select>
                         </div>
                       )}
-                    </>}
+                    </div></details>}
 
                     <div className="fg full">
                       <label className="promo-optin">
@@ -400,63 +598,36 @@ export default function Join({ onSuccess }) {
                         </span>
                         <span className="promo-optin-copy">
                           <span className="promo-optin-title">Email me about upcoming ALSA events</span>
-                          <span className="promo-optin-sub">Optional. We'll only email when something new is on — unsubscribe anytime by replying.</span>
+                          <span className="promo-optin-sub">Optional. We'll only email when something new is on. Unsubscribe anytime by replying.</span>
                         </span>
                       </label>
                     </div>
                   </div>
                   <div className="form-nav">
-                    <div className="step-dots">
-                      <div className="sdot active" /><div className="sdot" /><div className="sdot" />
-                    </div>
-                    <motion.button className="btn-next" onClick={() => goToStep(2)} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}>
-                      Choose Membership →
+                    <button type="button" className="btn-back" onClick={() => setStep(1)}>← Back</button>
+                    <motion.button className="btn-next" type="submit" whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}>
+                      {isSocial ? 'Review and confirm →' : 'Continue to payment →'}
                     </motion.button>
                   </div>
-                </motion.div>
-              )}
-
-              {step === 2 && (
-                <motion.div key="s2" variants={stepVariants} initial="enter" animate="center" exit="exit">
-                  <div className="step-label">Step 2 of 3</div>
-                  <div className="step-title">Choose Your Membership</div>
-                  <div className="mem-grid">
-                    {MEMBERSHIP_TIERS.map(tier => (
-                      <motion.label
-                        key={tier.id}
-                        className={`mem-card ${selMem === tier.id ? 'chosen' : ''}`}
-                        onClick={() => setSelMem(tier.id)}
-                        whileHover={{ y: -4 }}
-                      >
-                        <input type="radio" name="mem" value={tier.id} readOnly checked={selMem === tier.id} />
-                        <div className={`mem-badge ${tier.badgeClass}`}>{tier.badge}</div>
-                        <div className="mem-price">
-                          {tier.pricePrefix && <sup>{tier.pricePrefix}</sup>}
-                          {tier.price}
-                          <span className="per">{tier.period}</span>
-                        </div>
-                        <ul className="mem-perks">
-                          {tier.perks.map(perk => <li key={perk}>{perk}</li>)}
-                        </ul>
-                      </motion.label>
-                    ))}
-                  </div>
-                  <div className="form-nav" style={{ marginTop: '28px' }}>
-                    <button className="btn-back" onClick={() => setStep(1)}>← Back</button>
-                    <div className="step-dots">
-                      <div className="sdot done" /><div className="sdot active" /><div className="sdot" />
-                    </div>
-                    <motion.button className="btn-next" onClick={() => setStep(3)} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}>
-                      Continue →
-                    </motion.button>
-                  </div>
-                </motion.div>
+                  {helpRow(true)}
+                </motion.form>
               )}
 
               {step === 3 && (
-                <motion.div key="s3" variants={stepVariants} initial="enter" animate="center" exit="exit">
-                  <div className="step-label">Step 3 of 3</div>
-                  <div className="step-title">{isSocial ? 'Confirm Registration' : 'Secure Payment'}</div>
+                <motion.form key="s3" noValidate onSubmit={e => { e.preventDefault(); handleSubmit(); }} variants={stepVariants} initial="enter" animate="center" exit="exit" onAnimationComplete={def => { if (def === 'center') focusStepHeading(); }}>
+                  <div className="step-label">Step 3 of 3 · {isSocial ? 'Confirm' : 'Payment'}</div>
+                  <div className="step-title" tabIndex={-1}>{isSocial ? 'Confirm your registration' : 'Secure payment'}</div>
+                  <dl className="review-box">
+                    <div><dt>Membership</dt><dd>{isSocial ? 'Social, free' : 'Full, NZD $10 for the year'} <button type="button" className="link-btn" onClick={() => setStep(1)}>Edit</button></dd></div>
+                    <div><dt>Name</dt><dd>{`${form.firstName} ${form.lastName}`.trim()} <button type="button" className="link-btn" onClick={() => setStep(2)}>Edit</button></dd></div>
+                    <div><dt>Email</dt><dd>{form.email} <button type="button" className="link-btn" onClick={() => setStep(2)}>Edit</button></dd></div>
+                    <div><dt>Studying at</dt><dd>{form.university}{form.year ? `, ${form.year}` : ''} <button type="button" className="link-btn" onClick={() => setStep(2)}>Edit</button></dd></div>
+                  </dl>
+                  {chosenTier && (
+                    <ul className="mem-perks review-perks" aria-label={`What ${isSocial ? 'Social' : 'Full'} membership includes`}>
+                      {chosenTier.perks.map(perk => <li key={perk}>{perk}</li>)}
+                    </ul>
+                  )}
 
                   {isSocial ? (
                     <div style={{ textAlign: 'center', padding: '36px 0' }}>
@@ -468,7 +639,7 @@ export default function Join({ onSuccess }) {
                         <img src={lionFace} alt="" style={{ width: '76px', height: '76px', objectFit: 'contain' }} />
                       </motion.div>
                       <p style={{ color: 'var(--muted)', lineHeight: 1.75, maxWidth: '380px', margin: '0 auto' }}>
-                        Social Membership is completely free! Click confirm to join the ALSA community.
+                        Social Membership is completely free! Confirm to join the ALSA community. A confirmation email follows.
                       </p>
                     </div>
                   ) : (
@@ -492,7 +663,7 @@ export default function Join({ onSuccess }) {
                       </div>
                       <div className="card-fields">
                         <div className="fg full">
-                          <label htmlFor="join-cardholderName">Cardholder Name *</label>
+                          <label htmlFor="join-cardholderName">Cardholder name *</label>
                           <input
                             id="join-cardholderName"
                             autoComplete="cc-name"
@@ -503,39 +674,42 @@ export default function Join({ onSuccess }) {
                             onChange={e => setField('cardholderName', e.target.value)}
                           />
                         </div>
-                        <div className="fg full">
-                          <label>Card Number *</label>
+                        <div className="fg full" role="group" aria-labelledby="lbl-card-number">
+                          <span className="fg-lbl" id="lbl-card-number">Card number *</span>
                           <div ref={setNumberRef} className="stripe-field" />
                         </div>
-                        <div className="fg">
-                          <label>Expiry *</label>
+                        <div className="fg" role="group" aria-labelledby="lbl-card-expiry">
+                          <span className="fg-lbl" id="lbl-card-expiry">Expiry *</span>
                           <div ref={setExpiryRef} className="stripe-field" />
                         </div>
-                        <div className="fg">
-                          <label>CVC *</label>
+                        <div className="fg" role="group" aria-labelledby="lbl-card-cvc">
+                          <span className="fg-lbl" id="lbl-card-cvc">CVC *</span>
                           <div ref={setCvcRef} className="stripe-field" />
                         </div>
                       </div>
-                      {cardError && <div id="card-errors">{cardError}</div>}
+                      <div id="card-errors" role="alert" aria-live="polite">{cardError}</div>
+                      <p className="form-note">
+                        Refunds: email {SITE.email} within 14 days of paying, before your first members-only event. See the <a href="#faq">FAQ</a> for how paying works.
+                      </p>
                     </>
                   )}
 
+                  {!isSocial && !cardReady && <p className="form-note" id="pay-hint">Add the cardholder name and card details to switch on the pay button.</p>}
                   <div className="form-nav" style={{ marginTop: '28px' }}>
-                    <button className="btn-back" onClick={() => setStep(2)}>← Back</button>
-                    <div className="step-dots">
-                      <div className="sdot done" /><div className="sdot done" /><div className="sdot active" />
-                    </div>
+                    <button type="button" className="btn-back" onClick={() => setStep(2)}>← Back</button>
                     <motion.button
                       className={`btn-next ${!isSocial ? 'btn-pay' : ''}`}
-                      onClick={handleSubmit}
-                      disabled={submitting}
-                      whileHover={{ scale: submitting ? 1 : 1.04 }}
+                      type="submit"
+                      disabled={payBlocked}
+                      aria-describedby={!isSocial && !cardReady ? 'pay-hint' : undefined}
+                      whileHover={{ scale: submitting ? 1 : 1.02 }}
                       whileTap={{ scale: submitting ? 1 : 0.97 }}
                     >
-                      {submitting ? 'Processing…' : isSocial ? 'Confirm & Join Free →' : 'Pay NZD $10 →'}
+                      {submitting ? 'Processing…' : isSocial ? 'Confirm and join free →' : 'Pay NZD $10 →'}
                     </motion.button>
                   </div>
-                </motion.div>
+                  {helpRow(true)}
+                </motion.form>
               )}
             </AnimatePresence>
           </div>

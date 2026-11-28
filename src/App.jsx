@@ -9,7 +9,6 @@ import { ToastProvider } from './context/ToastContext';
 
 // ── Above-the-fold (loaded eagerly so first paint is complete) ────────────────
 import ScrollProgress from './components/ScrollProgress';
-import CustomCursor   from './components/CustomCursor';
 import Modal          from './components/Modal';
 import Nav            from './components/Nav';
 import Hero           from './components/Hero';
@@ -24,11 +23,12 @@ const Sponsors     = lazy(() => import('./components/Sponsors'));
 const FAQ          = lazy(() => import('./components/FAQ'));
 const Join         = lazy(() => import('./components/Join'));
 const Contact      = lazy(() => import('./components/Contact'));
+const StickyJoin   = lazy(() => import('./components/StickyJoin'));
 const Footer       = lazy(() => import('./components/Footer'));
 const ScrollToTop  = lazy(() => import('./components/ScrollToTop'));
 
 // Reserves vertical space while a chunk loads so layout doesn't jump.
-const SectionPlaceholder = () => <div style={{ minHeight: '60vh' }} />;
+const SectionPlaceholder = () => <div style={{ minHeight: '60vh' }} aria-busy="true" />;
 
 export default function App() {
   const [modal, setModal] = useState({ open: false, email: '', payNote: '' });
@@ -39,22 +39,22 @@ export default function App() {
 
   return (
     <ToastProvider>
+      <a className="skip-link" href="#main">Skip to content</a>
       <ScrollProgress />
-      <CustomCursor />
 
       <Nav />
 
-      <main>
+      <main id="main">
         <Hero />
         <About />
         <Events />
         <Suspense fallback={<SectionPlaceholder />}>
           <Gallery />
           <Testimonials />
+          <Join onSuccess={handleSuccess} />
+          <FAQ />
           <Team />
           <Sponsors />
-          <FAQ />
-          <Join onSuccess={handleSuccess} />
           <Contact />
         </Suspense>
       </main>
@@ -62,6 +62,7 @@ export default function App() {
       <Suspense fallback={null}>
         <Footer />
         <ScrollToTop />
+        <StickyJoin />
       </Suspense>
 
       <Modal

@@ -1,7 +1,9 @@
+import { useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { NAV_LINKS, SITE } from '../data/site';
 import logoFull from '../Logos/logo full lion.png';
 import logoText from '../Logos/logo text.png';
+import useOverlay from '../hooks/useOverlay';
 
 const MENU_LINKS = NAV_LINKS.filter(l => l.href !== '#join');
 
@@ -13,6 +15,9 @@ function scrollToHash(href) {
 }
 
 export default function MobileMenu({ open, onClose }) {
+  const overlayRef = useRef(null);
+  useOverlay(open, onClose, overlayRef);
+
   const handleClick = href => e => {
     e.preventDefault();
     onClose();
@@ -23,7 +28,11 @@ export default function MobileMenu({ open, onClose }) {
     <AnimatePresence>
       {open && (
         <motion.div
+          ref={overlayRef}
           className="mm-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Site menu"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -53,7 +62,7 @@ export default function MobileMenu({ open, onClose }) {
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: 0.1, duration: 0.3 }}
             >
-              <span className="mm-label">Become a Member</span>
+              <span className="mm-label">Join ALSA</span>
               <span className="mm-arrow">→</span>
             </motion.a>
 

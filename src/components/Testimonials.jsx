@@ -18,9 +18,6 @@ const card = {
 export default function Testimonials() {
   return (
     <section id="testimonials">
-      <div className="testi-bg-orb one" />
-      <div className="testi-bg-orb two" />
-
       <motion.div
         className="section-head light"
         initial={{ opacity: 0, y: 30 }}
@@ -28,9 +25,6 @@ export default function Testimonials() {
         viewport={{ once: true, margin: '-80px' }}
         transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
       >
-        <div className="sec-eyebrow" style={{ color: 'rgba(245,184,0,.7)', justifyContent: 'center' }}>
-          Member Voices
-        </div>
         <h2 className="sec-h" style={{ color: 'white' }}>Straight from the family</h2>
         <Ornament width={150} className="testi-ornament" />
       </motion.div>

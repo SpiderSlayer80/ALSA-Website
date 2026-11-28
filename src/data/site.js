@@ -10,7 +10,7 @@ export const SITE = {
   instagram: 'https://instagram.com/uoa.alsa',
   instagramHandle: '@uoa.alsa',
   facebook: 'https://facebook.com/alsanz',
-  location: 'Auckland, New Zealand 🇳🇿',
+  location: 'Auckland, New Zealand',
   year: '2026',
   // Replace with your Stripe publishable key from Stripe Dashboard → Developers → API Keys
   stripeKey: 'pk_test_51TQJK7KtECflMRWtFDN5ENA7AaCY6U4nqrNOeumNi0UVtcKCrv30FOkujDmfp4j33qbrq9at1dioXMN0abHrvLMy00lT3HUDlp',
@@ -20,14 +20,16 @@ export const SITE = {
 
 // ─── Navigation ──────────────────────────────────────────────────────────────
 export const NAV_LINKS = [
-  { label: 'Home', href: '#home' },
   { label: 'About', href: '#about' },
   { label: 'Events', href: '#events' },
   { label: 'Gallery', href: '#gallery' },
   { label: 'Team', href: '#team' },
-  { label: 'Sponsors', href: '#sponsors' },
   { label: 'Contact', href: '#contact' },
 ];
+
+// Every section the page scrolls through, in page order. The nav highlights a link only when
+// the section in view is one of NAV_LINKS; on the others (join, faq, ...) nothing is lit.
+export const PAGE_SECTIONS = ['home', 'about', 'events', 'gallery', 'testimonials', 'join', 'faq', 'team', 'sponsors', 'contact'];
 
 export const HERO_WORDS = ['Hello', 'ආයුබෝවන්', 'வணக்கம்'];
 
@@ -184,6 +186,14 @@ export const FAQ = [
     a: 'Yes, and we\'d love to chat. We work with Sri Lankan businesses, restaurants and brands around Auckland. Send us a message through the contact form and we\'ll get our sponsorship deck to you.',
   },
   {
+    q: 'I haven\'t started at uni yet. Can I still join?',
+    a: 'Yes. You don\'t need a student login to join: choose your university (or Other) and pick Social, which is free. If you have questions before you arrive, send us a message through the contact form.',
+  },
+  {
+    q: 'How do I pay, and do I get a receipt?',
+    a: 'Full membership is paid by card on this page, securely through Stripe, and the receipt arrives by email straight after. Social membership is free, so there is nothing to pay.',
+  },
+  {
     q: 'How do I get refunded if I change my mind?',
     a: 'No hard feelings. Email uoa.alsa2020@gmail.com within 14 days of paying and, as long as you haven\'t been to a members-only event yet, we\'ll refund your $10 in full.',
   },
@@ -283,7 +293,7 @@ export const GALLERY_EVENTS = [
     albumUrl: 'https://drive.google.com/drive/folders/1Fi_yw1JHrNOMOi9uNFf1jUlhTNxnBfqz?usp=sharing',
   },
   {
-    title: 'Karoke Night 2024',
+    title: 'Karaoke Night 2024',
     date: '24TH JULY 2024',
     year: 2024,
     photo: 'src/Covers/Karoke Night 2024.jpg',
@@ -391,7 +401,7 @@ export const GALLERY_EVENTS = [
 export const MEMBERSHIP_TIERS = [
   {
     id: 'full',
-    badge: 'Most Popular',
+    badge: 'Full access',
     badgeClass: 'badge-full',
     price: '$10',
     pricePrefix: 'NZD ',
@@ -399,7 +409,7 @@ export const MEMBERSHIP_TIERS = [
     perks: [
       'Access to all ALSA events',
       'Member discounts & deals',
-      'Voting rights at AGM',
+      'A vote at the annual general meeting (AGM)',
       'Official ALSA member card',
       'Priority event registration',
     ],
@@ -447,7 +457,7 @@ export const FIELDS_OF_STUDY = [
 export const CONTACT_INFO = [
   { icon: 'email',     label: 'Email',     value: 'uoa.alsa2020@gmail.com',                        href: 'mailto:uoa.alsa2020@gmail.com',      external: false },
   { icon: 'instagram', label: 'Instagram', value: '@uoa.alsa',                                     href: 'https://instagram.com/uoa.alsa',     external: true  },
-  { icon: 'facebook',  label: 'Facebook',  value: 'Auckland Lankan Students Association',          href: 'https://facebook.com/alsa.uoa',        external: true  },
+  { icon: 'facebook',  label: 'Facebook',  value: 'Auckland Lankan Students Association',          href: SITE.facebook,        external: true  },
 ];
 
 // ─── Footer navigation ────────────────────────────────────────────────────────
@@ -460,13 +470,13 @@ export const FOOTER_NAV = [
       { label: 'Events', href: '#events' },
       { label: 'Gallery', href: '#gallery' },
       { label: 'Team', href: '#team' },
+      { label: 'Sponsors', href: '#sponsors' },
     ],
   },
   {
     heading: 'Community',
     links: [
-      { label: 'Full Membership (NZD $10)', href: '#join' },
-      { label: 'Social Membership (Free)', href: '#join' },
+      { label: 'Join: Full NZD $10, Social free', href: '#join' },
       { label: 'Sponsorship', href: '#contact' },
       { label: 'FAQ', href: '#faq' },
     ],

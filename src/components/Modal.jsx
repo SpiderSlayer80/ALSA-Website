@@ -1,23 +1,21 @@
 // Modal — success overlay shown after a membership form submission.
 // Displays the member's email and a payment note (paid vs free).
 // Clicking the backdrop or the button closes it.
-import { useEffect } from 'react';
+import { useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import lionFace from '../Logos/logo lion face.png';
+import useOverlay from '../hooks/useOverlay';
 
 export default function Modal({ open, email, payNote, onClose }) {
-  // Escape closes the dialog, like every other overlay on the site.
-  useEffect(() => {
-    if (!open) return;
-    const onKey = e => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+  // Focus moves into the dialog, stays inside it, Escape closes it, and focus returns afterwards.
+  const overlayRef = useRef(null);
+  useOverlay(open, onClose, overlayRef);
 
   return (
     <AnimatePresence>
       {open && (
         <motion.div
+          ref={overlayRef}
           className="overlay open"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
