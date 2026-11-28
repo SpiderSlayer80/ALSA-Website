@@ -5,12 +5,13 @@
 //   • Copyright bar with credit
 import { motion } from 'framer-motion';
 import { SITE, FOOTER_NAV } from '../data/site';
-import lionFace from '../Logos/logo lion face.png';
+import logoLion from '../Logos/logo full lion.png';
 import instagramIcon from '../svg icons/instagram.svg';
 import facebookIcon  from '../svg icons/facebook.svg';
 import gmailIcon     from '../svg icons/gmail.svg';
 import nzFlag        from '../flags/New Zealand flag.svg';
 import lkFlag        from '../flags/Sri Lankan flag.svg';
+import { ArrowRightIcon } from './icons';
 
 export default function Footer() {
   return (
@@ -28,16 +29,15 @@ export default function Footer() {
             <p>Social is free and Full is NZD $10 a year. Tick the email box when you join and we'll tell you when something's on.</p>
           </div>
           <a href="#join" className="btn-g">
-            Join ALSA <span className="btn-arrow">→</span>
+            Join ALSA <ArrowRightIcon />
           </a>
         </motion.div>
 
         <div className="footer-top">
           <div>
-            <div className="footer-brand">{SITE.name}</div>
+            <div className="footer-brand"><img src={logoLion} alt="" className="footer-lion" width="65" height="48" loading="lazy" decoding="async" />{SITE.name}</div>
             <p className="footer-tagline">
-              {SITE.fullName}. Uniting Sri Lankan students across Auckland.{' '}
-              <img src={lionFace} alt="" className="inline-lion" loading="lazy" decoding="async" />
+              {SITE.fullName}. Uniting Sri Lankan students across Auckland.
             </p>
             <div className="footer-flags" aria-hidden="true">
               <img src={lkFlag} alt="" className="footer-flag" loading="lazy" decoding="async" />
@@ -45,13 +45,13 @@ export default function Footer() {
             </div>
             <div className="fsocs" style={{ marginTop: '20px' }}>
               <a href={SITE.instagram} className="fsoc" target="_blank" rel="noreferrer" aria-label="Instagram">
-                <img src={instagramIcon} alt="Instagram" />
+                <img loading="lazy" decoding="async" src={instagramIcon} alt="Instagram" />
               </a>
               <a href={SITE.facebook} className="fsoc" target="_blank" rel="noreferrer" aria-label="Facebook">
-                <img src={facebookIcon} alt="Facebook" />
+                <img loading="lazy" decoding="async" src={facebookIcon} alt="Facebook" />
               </a>
               <a href={`mailto:${SITE.email}`} className="fsoc" aria-label="Email">
-                <img src={gmailIcon} alt="Email" />
+                <img loading="lazy" decoding="async" src={gmailIcon} alt="Email" />
               </a>
             </div>
           </div>
@@ -73,7 +73,7 @@ export default function Footer() {
 
         <hr className="footer-hr" />
         <div className="footer-bottom">
-          <p className="footer-hello" aria-hidden="true"><span lang="si">ආයුබෝවන්</span><span lang="ta">வணக்கம்</span><span lang="en">Hello</span></p>
+          <p className="footer-hello" aria-hidden="true"><span lang="si">ආයුබෝවන්</span><span lang="ta">வணக்கம்</span><span lang="en">Welcome</span></p>
           <p className="footer-copy">© {SITE.year} {SITE.fullName}. All rights reserved.</p>
         </div>
       </div>

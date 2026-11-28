@@ -5,6 +5,9 @@ import { useToast } from '../context/ToastContext';
 import emailIcon     from '../svg icons/gmail.svg';
 import instagramIcon from '../svg icons/instagram.svg';
 import facebookIcon  from '../svg icons/facebook.svg';
+import lionMark from '../Logos/logo lion face.png?w=720';
+import { ArrowRightIcon } from './icons';
+import LazyImg from './LazyImg';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const ICONS = { email: emailIcon, instagram: instagramIcon, facebook: facebookIcon };
@@ -65,6 +68,7 @@ export default function Contact() {
 
   return (
     <section id="contact" className="contact t-bright">
+      <LazyImg src={lionMark} alt="" className="contact-lion" aria-hidden="true" />
       <div className="lattice" aria-hidden="true" />
       <div className="contact-layout">
         <motion.div
@@ -108,8 +112,8 @@ export default function Contact() {
 
         <motion.div
           className="cf-wrap"
-          initial={{ opacity: 0, x: 40 }}
-          whileInView={{ opacity: 1, x: 0 }}
+          initial={{ opacity: 0, y: 16 }}
+          whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: '-100px' }}
           transition={{ duration: 0.5, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
         >
@@ -148,7 +152,7 @@ export default function Contact() {
             whileHover={{ scale: sending ? 1 : 1.02 }}
             whileTap={{ scale: sending ? 1 : 0.98 }}
           >
-            {sending ? 'Sending…' : 'Send Message →'}
+            {sending ? 'Sending…' : <>Send message <ArrowRightIcon /></>}
           </motion.button>
           </form>
           )}

@@ -3,8 +3,9 @@
 // Clicking the backdrop or the button closes it.
 import { useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import lionFace from '../Logos/logo lion face.png';
+import lionFace from '../Logos/logo lion face.png?w=200';
 import useOverlay from '../hooks/useOverlay';
+import { ArrowRightIcon } from './icons';
 
 export default function Modal({ open, email, payNote, onClose }) {
   // Focus moves into the dialog, stays inside it, Escape closes it, and focus returns afterwards.
@@ -27,16 +28,16 @@ export default function Modal({ open, email, payNote, onClose }) {
             role="dialog"
             aria-modal="true"
             aria-labelledby="welcome-title"
-            initial={{ opacity: 0, scale: 0.85, y: 20 }}
+            initial={{ opacity: 0, scale: 0.96, y: 8 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.85, y: 20 }}
-            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+            exit={{ opacity: 0, scale: 0.98, transition: { duration: 0.16 } }}
+            transition={{ duration: 0.26, ease: [0.23, 1, 0.32, 1] }}
             onClick={e => e.stopPropagation()}
           >
             <motion.span
               className="modal-icon"
               animate={{ rotate: [0, -10, 10, -10, 0], scale: [1, 1.15, 1] }}
-              transition={{ duration: 1.4, ease: 'easeInOut' }}
+              transition={{ duration: 0.9, delay: 0.15, ease: 'easeInOut' }}
             >
               <img src={lionFace} alt="ALSA" />
             </motion.span>
@@ -54,7 +55,7 @@ export default function Modal({ open, email, payNote, onClose }) {
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.96 }}
             >
-              Awesome, let's go! →
+              Awesome, let's go! <ArrowRightIcon />
             </motion.button>
           </motion.div>
         </motion.div>

@@ -55,12 +55,49 @@ const vercelApiPlugin = () => ({
   },
 });
 
+// Responsive images without a new dependency: import any photo with `?w=<width>`
+// (e.g. `import hero from '../Photos/a.jpg?w=1200'`, or `query: '?w=360'` in import.meta.glob)
+// and the build ships a WebP resized to that width, with the phone's EXIF rotation applied.
+// The dev server serves the original file so it stays fast.
+const resizeImagesPlugin = () => {
+  let isBuild = false;
+  const PREFIX = '\0alsa-img:';
+  return {
+    name: 'alsa-resize-images',
+    enforce: 'pre',
+    configResolved(config) { isBuild = config.command === 'build'; },
+    async resolveId(source, importer) {
+      const m = source.match(/^(.*\.(?:jpe?g|png|webp))\?w=(\d+)$/i);
+      if (!m) return null;
+      const resolved = await this.resolve(m[1], importer, { skipSelf: true });
+      return resolved ? `${PREFIX}${resolved.id}?w=${m[2]}` : null;
+    },
+    async load(id) {
+      if (!id.startsWith(PREFIX)) return null;
+      const [file, width] = id.slice(PREFIX.length).split('?w=');
+      if (!isBuild) return `export default ${JSON.stringify('/@fs/' + file.replace(/^\/+/, ''))};`;
+      const { default: sharp } = await import('sharp');
+      const source = await sharp(file)
+        .rotate()
+        .resize({ width: Number(width), withoutEnlargement: true })
+        .webp({ quality: 74, effort: 5 })
+        .toBuffer();
+      const name = `${path.basename(file).replace(/\.[^.]+$/, '').replace(/\s+/g, '-')}-${width}.webp`;
+      const ref = this.emitFile({ type: 'asset', name, source });
+      return `export default import.meta.ROLLUP_FILE_URL_${ref};`;
+    },
+  };
+};
+
 export default defineConfig({
   plugins: [
     react(),
     vercelApiPlugin(),
-    // Auto-compresses images on build — JPEGs drop to ~80% quality, PNGs losslessly optimised
+    resizeImagesPlugin(),
+    // Auto-compresses the remaining images on build. The resized WebPs above are already
+    // encoded, so they are skipped here rather than compressed twice.
     ViteImageOptimizer({
+      exclude: /\.webp$/i,
       jpg: { quality: 75 },
       jpeg: { quality: 75 },
       png: { quality: 80 },

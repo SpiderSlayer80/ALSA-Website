@@ -1,9 +1,10 @@
 import { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { GALLERY_EVENTS } from '../data/site';
-import { CameraIcon } from './icons';
+import { CameraIcon, ArrowRightIcon } from './icons';
+import LazyImg from './LazyImg';
 
-const covers = import.meta.glob('../Covers/*', { eager: true, as: 'url' });
+const covers = import.meta.glob('../Covers/*', { eager: true, query: '?w=820', import: 'default' });
 function getCover(filename) {
   if (!filename) return null;
   // Strip any leading path the user may have typed — only the filename matters
@@ -51,14 +52,13 @@ function GalleryCard({ ev, variants, style, mini = false, activeCard, setActiveC
       transition={{ duration: 0.3 }}
     >
       {cover ? (
-        <img
+        <LazyImg
           src={cover}
           alt={ev.title}
-          loading="lazy"
           className={loaded ? 'is-loaded' : undefined}
           onLoad={() => setLoaded(true)}
           onError={() => setLoaded(true)}
-          ref={el => { if (el && el.complete) setLoaded(true); }}
+          ref={el => { if (el && el.complete && el.currentSrc) setLoaded(true); }}
         />
       ) : (
         <div className="g-ph">
@@ -71,7 +71,7 @@ function GalleryCard({ ev, variants, style, mini = false, activeCard, setActiveC
       <div className="g-overlay">
         <div className="g-tag">{ev.date}</div>
         <div className="g-cap" style={mini ? { fontSize: '0.88rem' } : {}}>{ev.title}</div>
-        {interactive && <div className="g-hint" aria-hidden="true">View photos →</div>}
+        {interactive && <div className="g-hint" aria-hidden="true">View photos <ArrowRightIcon /></div>}
       </div>
     </Tag>
   );

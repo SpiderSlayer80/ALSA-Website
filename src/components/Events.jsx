@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { EVENTS, SITE } from '../data/site';
-import { CalendarIcon, PinIcon, TicketIcon, InfoIcon } from './icons';
+import { CalendarIcon, PinIcon, TicketIcon, InfoIcon, ArrowRightIcon } from './icons';
 import { todayISO, splitShortDate } from '../utils/dates';
-import nuPhoto from '../Photos/IMG_1861.JPG?url'; // ?url: Vite cannot parse an uppercase .JPG as a module
+import nuPhoto from '../Photos/IMG_1861.JPG?w=900'; // ?w: resized WebP at build (vite.config.js)
 
 // Load any image dropped into src/event posters/ as a static URL at build time.
-const posters = import.meta.glob('../event posters/*', { eager: true, as: 'url' });
+const posters = import.meta.glob('../event posters/*', { eager: true, query: '?w=900', import: 'default' });
 function getPoster(filename) {
   if (!filename) return null;
   return posters[`../event posters/${filename}`] ?? null;
@@ -15,7 +15,7 @@ function getPoster(filename) {
 
 const fadeUp = {
   hidden: { opacity: 0, y: 30 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.65, ease: [0.22, 1, 0.36, 1] } },
+  show: { opacity: 1, y: 0, transition: { duration: 0.5, ease: [0.23, 1, 0.32, 1] } },
 };
 
 export default function Events() {
@@ -73,7 +73,7 @@ function NoUpcomingCard() {
       transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
     >
       <div className="nu-photo">
-        <img
+        <img loading="lazy" decoding="async"
           src={nuPhoto}
           alt="Students laughing during a string-and-bun game at an ALSA event"
           loading="lazy"
@@ -113,7 +113,7 @@ function NoUpcomingCard() {
             Follow {SITE.instagramHandle}
           </a>
           <a href="#join" className="nu-cta nu-cta-ghost">
-            Join ALSA <span aria-hidden="true">→</span>
+            Join ALSA <ArrowRightIcon />
           </a>
         </div>
       </div>
@@ -167,7 +167,7 @@ function UpcomingFeature({ event }) {
           aria-label={ticketed ? `Buy tickets for ${event.title}` : `Show details for ${event.title}`}
         >
           {poster ? (
-            <img src={poster} alt={event.title} className="fe-poster" />
+            <img loading="lazy" decoding="async" src={poster} alt={event.title} className="fe-poster" />
           ) : (
             <div className="fe-poster-placeholder">
               <span className="fpp-day">{splitShortDate(event.date).day}</span>
@@ -261,7 +261,7 @@ function UpcomingFeature({ event }) {
                 {open ? 'Hide details' : 'View details'}
               </button>
             )}
-            <a href="#contact" className="fe-cta-link">Questions? Get in touch →</a>
+            <a href="#contact" className="fe-cta-link">Questions? Get in touch <ArrowRightIcon /></a>
           </div>
         </div>
       </div>

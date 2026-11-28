@@ -4,11 +4,13 @@ import { TEAM } from '../data/site';
 import TiltCard from './TiltCard';
 import HallOfFame from './HallOfFame';
 import useOverlay from '../hooks/useOverlay';
+import { CloseIcon } from './icons';
+import LazyImg from './LazyImg';
 
 // Load exec photos as plain URLs — `as: 'url'` prevents Vite from trying to
 // parse image files as JS modules (fixes uppercase .JPG / .HEIC errors).
-const photos = import.meta.glob('../exec photos/*', { eager: true, as: 'url' });
-const intros = import.meta.glob('../Exec Intros/*', { eager: true, as: 'url' });
+const photos = import.meta.glob('../exec photos/*', { eager: true, query: '?w=360', import: 'default' });
+const intros = import.meta.glob('../Exec Intros/*', { eager: true, query: '?w=1100', import: 'default' });
 
 function getPhoto(filename) {
   if (!filename) return null;
@@ -50,7 +52,7 @@ function MemberCard({ m, onOpen }) {
           className="team-avatar"
         >
           {photoSrc ? (
-            <img src={photoSrc} alt={m.name} style={{ objectPosition: m.crop ?? 'center top' }} />
+            <LazyImg src={photoSrc} alt={m.name} style={{ objectPosition: m.crop ?? 'center top' }} />
           ) : (
             m.name.split(/\s+/).filter(Boolean).map(w => Array.from(w)[0]).join('').slice(0, 2)
           )}
@@ -169,7 +171,7 @@ export default function Team() {
               animate={{ opacity: 1, transition: { delay: 0.15 } }}
               exit={{ opacity: 0 }}
             >
-              ×
+              <CloseIcon size={24} />
             </motion.button>
             <motion.img
               key={active.src}

@@ -9,11 +9,11 @@
 // laurel badges and a more ceremonial layout — to honour the founders.
 import { useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { TrophyIcon } from './icons';
+import { TrophyIcon, ChevronDownIcon } from './icons';
 import useOverlay from '../hooks/useOverlay';
-import lionFace from '../Logos/logo lion face.png';
+import lionFace from '../Logos/logo lion face.png?w=120';
 
-const allPhotos = import.meta.glob('../past execs/**/*', { eager: true, as: 'url' });
+const allPhotos = import.meta.glob('../past execs/**/*', { eager: true, query: '?w=640', import: 'default' });
 
 // Order roles for individual-format years so leadership shows up first.
 const ROLE_RANK = [
@@ -90,7 +90,7 @@ function buildYears() {
 
 const sectionVariants = {
   hidden: { opacity: 0, height: 0 },
-  show: { opacity: 1, height: 'auto', transition: { duration: 0.6, ease: [0.22, 1, 0.36, 1] } },
+  show: { opacity: 1, height: 'auto', transition: { duration: 0.4, ease: [0.23, 1, 0.32, 1] } },
 };
 
 const memberVariants = {
@@ -128,7 +128,7 @@ export default function HallOfFame() {
         <span className="hof-toggle-text">
           <span className="hof-toggle-title">Hall of Fame</span>
         </span>
-        <span className="hof-toggle-chev">{open ? '↑' : '↓'}</span>
+        <span className="hof-toggle-chev" aria-hidden="true"><ChevronDownIcon size={20} /></span>
       </motion.button>
 
       <AnimatePresence initial={false}>
@@ -252,7 +252,7 @@ function FoundingTeam({ data, onPeek }) {
             onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPeek({ src: m.url, name: m.name }); } }}
           >
             <div className="hof-founding-frame">
-              <img src={m.url} alt={m.name} />
+              <img loading="lazy" decoding="async" src={m.url} alt={m.name} />
             </div>
             <div className="hof-founding-name">{m.name}</div>
             <div className="hof-founding-role">{m.role}</div>
@@ -285,7 +285,7 @@ function IndividualGrid({ data, onPeek }) {
             onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPeek({ src: m.url, name: m.name }); } }}
           >
             <div className="hof-photo">
-              <img src={m.url} alt={m.name} />
+              <img loading="lazy" decoding="async" src={m.url} alt={m.name} />
             </div>
             <div className="hof-name">{m.name}</div>
             <div className="hof-role">{m.role}</div>
@@ -317,7 +317,7 @@ function TeamGrid({ data, onPeek }) {
             onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPeek({ src: t.url, name: `${data.year} ${t.team}` }); } }}
           >
             <div className="hof-team-photo">
-              <img src={t.url} alt={`${data.year} ${t.team} team`} />
+              <img loading="lazy" decoding="async" src={t.url} alt={`${data.year} ${t.team} team`} />
             </div>
             <div className="hof-team-label">{t.team}</div>
           </motion.div>

@@ -2,8 +2,10 @@
 // To add a sponsor, drop a photo in src/sponsors/ and edit SPONSORS in src/data/site.js.
 import { SPONSORS } from '../data/site';
 import { useReveal } from '../hooks/useReveal';
+import { ArrowRightIcon } from './icons';
+import LazyImg from './LazyImg';
 
-const sponsorImages = import.meta.glob('../sponsors/*', { eager: true, as: 'url' });
+const sponsorImages = import.meta.glob('../sponsors/*', { eager: true, query: '?w=480', import: 'default' });
 function getSponsorPhoto(filename) {
   if (!filename) return null;
   return sponsorImages[`../sponsors/${filename}`] ?? null;
@@ -20,7 +22,7 @@ export default function Sponsors() {
         <h2 className="sec-h" data-r>Our partners and sponsors</h2>
         <p className="section-sub" data-r style={{ '--i': 1 }}>
           Local Sri Lankan businesses powering our community.{' '}
-          <a href="#contact" className="inline-link">Become a sponsor →</a>
+          <a href="#contact" className="inline-link">Become a sponsor <ArrowRightIcon /></a>
         </p>
       </div>
 
@@ -31,7 +33,7 @@ export default function Sponsors() {
             <li key={`${s.name}-${i}`} className="sponsor-chip" data-r style={{ '--i': i }}>
               <div className="sponsor-photo">
                 {photo ? (
-                  <img src={photo} alt={s.name} loading="lazy" />
+                  <LazyImg src={photo} alt={s.name} />
                 ) : (
                   <div className="sponsor-photo-fallback" aria-hidden="true">{s.name.charAt(0)}</div>
                 )}

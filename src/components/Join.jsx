@@ -10,9 +10,10 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { SITE, MEMBERSHIP_TIERS, UNIVERSITIES, STUDY_YEARS, FIELDS_OF_STUDY } from '../data/site';
 import { useToast } from '../context/ToastContext';
-import { LockIcon } from './icons';
-import lionFace from '../Logos/logo lion face.png';
-import joinPhoto from '../Photos/IMG_2102.JPG?url'; // ?url: Vite cannot parse an uppercase .JPG as a module
+import { LockIcon, ArrowRightIcon, ArrowLeftIcon } from './icons';
+import lionFace from '../Logos/logo lion face.png?w=180';
+import joinPhoto from '../Photos/IMG_2102.JPG?w=900'; // ?w: resized WebP at build (vite.config.js)
+import LazyImg from './LazyImg';
 
 // Maps step number → how much of the progress bar is filled (animated with scaleX, so layout is untouched).
 const PROG = { 1: 0.33, 2: 0.66, 3: 1 };
@@ -163,15 +164,19 @@ export default function Join({ onSuccess }) {
         }
         stripeRef.current = window.Stripe(SITE.stripeKey);
         const elements = stripeRef.current.elements({
-          fonts: [{ cssSrc: 'https://fonts.googleapis.com/css2?family=Outfit:wght@400' }],
+          fonts: [{ cssSrc: 'https://fonts.googleapis.com/css2?family=Figtree:wght@500' }],
         });
+        // matches the site's body font, ink and placeholder colours
         const style = {
           base: {
-            fontFamily: 'Outfit,sans-serif',
+            fontFamily: 'Figtree, system-ui, sans-serif',
             fontSize: '16px',
-            color: '#0a1628',
-            '::placeholder': { color: '#6b6b6b' },
+            fontWeight: '500',
+            color: '#0a1230',
+            iconColor: '#0d2660',
+            '::placeholder': { color: '#5d6784' },
           },
+          invalid: { color: '#b3261e', iconColor: '#b3261e' },
         };
         cardElRefs.current.number = elements.create('cardNumber', { style, showIcon: true });
         cardElRefs.current.expiry = elements.create('cardExpiry', { style });
@@ -445,7 +450,7 @@ export default function Join({ onSuccess }) {
           </p>
         </motion.div>
         <figure className="join-photo">
-          <img src={joinPhoto} alt="ALSA members holding the Sri Lankan flag" loading="lazy" decoding="async" />
+          <LazyImg src={joinPhoto} alt="ALSA members holding the Sri Lankan flag" />
         </figure>
         </div>
 
@@ -462,7 +467,7 @@ export default function Join({ onSuccess }) {
               style={{ width: '100%', transformOrigin: 'left center' }}
               initial={false}
               animate={{ scaleX: PROG[step] }}
-              transition={{ duration: 0.55, ease: [0.4, 0, 0.2, 1] }}
+              transition={{ duration: 0.42, ease: [0.77, 0, 0.175, 1] }}
             />
           </div>
 
@@ -504,7 +509,7 @@ export default function Join({ onSuccess }) {
                   </p>
                   <div className="form-nav">
                     <motion.button className="btn-next" type="submit" whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}>
-                      Continue →
+                      Continue <ArrowRightIcon />
                     </motion.button>
                   </div>
                   {helpRow(false)}
@@ -611,9 +616,9 @@ export default function Join({ onSuccess }) {
                     </div>
                   </div>
                   <div className="form-nav">
-                    <button type="button" className="btn-back" onClick={() => setStep(1)}>← Back</button>
+                    <button type="button" className="btn-back" onClick={() => setStep(1)}><ArrowLeftIcon /> Back</button>
                     <motion.button className="btn-next" type="submit" whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}>
-                      {isSocial ? 'Review and confirm →' : 'Continue to payment →'}
+                      {isSocial ? 'Review and confirm' : 'Continue to payment'} <ArrowRightIcon />
                     </motion.button>
                   </div>
                   {helpRow(true)}
@@ -703,7 +708,7 @@ export default function Join({ onSuccess }) {
 
                   {!isSocial && !cardReady && <p className="form-note" id="pay-hint">Add the cardholder name and card details to switch on the pay button.</p>}
                   <div className="form-nav" style={{ marginTop: '28px' }}>
-                    <button type="button" className="btn-back" onClick={() => setStep(2)}>← Back</button>
+                    <button type="button" className="btn-back" onClick={() => setStep(2)}><ArrowLeftIcon /> Back</button>
                     <motion.button
                       className={`btn-next ${!isSocial ? 'btn-pay' : ''}`}
                       type="submit"
@@ -712,7 +717,7 @@ export default function Join({ onSuccess }) {
                       whileHover={{ scale: submitting ? 1 : 1.02 }}
                       whileTap={{ scale: submitting ? 1 : 0.97 }}
                     >
-                      {submitting ? 'Processing…' : isSocial ? 'Confirm and join free →' : 'Pay NZD $10 →'}
+                      {submitting ? 'Processing…' : <>{isSocial ? 'Confirm and join free' : 'Pay NZD $10'} <ArrowRightIcon /></>}
                     </motion.button>
                   </div>
                   {helpRow(true)}

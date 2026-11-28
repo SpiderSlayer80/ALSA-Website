@@ -29,9 +29,9 @@ export const NAV_LINKS = [
 
 // Every section the page scrolls through, in page order. The nav highlights a link only when
 // the section in view is one of NAV_LINKS; on the others (join, faq, ...) nothing is lit.
-export const PAGE_SECTIONS = ['home', 'about', 'events', 'gallery', 'testimonials', 'join', 'faq', 'team', 'sponsors', 'contact'];
+export const PAGE_SECTIONS = ['home', 'about', 'events', 'gallery', 'join', 'faq', 'team', 'sponsors', 'contact'];
 
-export const HERO_WORDS = ['Hello', 'ආයුබෝවන්', 'வணக்கம்'];
+export const HERO_WORDS = ['Welcome', 'ආයුබෝවන්', 'வணக்கம்'];
 
 // ─── About pillars ───────────────────────────────────────────────────────────
 export const PILLARS = [
@@ -118,30 +118,6 @@ export const EVENTS = [
     ],
     notifyMembers: false,
     hidden: true,
-  },
-];
-
-// ─── Testimonials ─────────────────────────────────────────────────────────────
-export const TESTIMONIALS = [
-  {
-    quote: 'ALSA made Auckland feel like home in my first week. The welcome night, the group chats and the senior mentors all made a real difference.',
-    name: 'Nethmi Perera',
-    role: 'Engineering, Year 2 · UoA',
-  },
-  {
-    quote: 'Avurudu at UoA was unforgettable. It honestly felt like being back home, and I\'m so grateful for this community.',
-    name: 'Dinesh Rathnayake',
-    role: 'Commerce, Year 3 · AUT',
-  },
-  {
-    quote: 'The cricket days, the food festivals, the friendships I\'ve built through ALSA make every cent of the membership worth it.',
-    name: 'Tharushi Silva',
-    role: 'Med Sci, Year 4 · UoA',
-  },
-  {
-    quote: 'I joined as a shy first year and ended up on the executive committee three years later. ALSA genuinely shapes your university experience.',
-    name: 'Ashen Weerasinghe',
-    role: 'Alumnus · Massey',
   },
 ];
 

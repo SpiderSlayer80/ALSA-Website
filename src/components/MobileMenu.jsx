@@ -2,8 +2,9 @@ import { useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { NAV_LINKS, SITE } from '../data/site';
 import logoFull from '../Logos/logo full lion.png';
-import logoText from '../Logos/logo text.png';
+import logoText from '../Logos/logo text.png?w=440';
 import useOverlay from '../hooks/useOverlay';
+import { ArrowRightIcon, CloseIcon } from './icons';
 
 const MENU_LINKS = NAV_LINKS.filter(l => l.href !== '#join');
 
@@ -38,9 +39,8 @@ export default function MobileMenu({ open, onClose }) {
           exit={{ opacity: 0 }}
           transition={{ duration: 0.22 }}
         >
-          <div className="mm-glow" aria-hidden />
 
-          <button className="mm-close" onClick={onClose} aria-label="Close">✕</button>
+          <button className="mm-close" onClick={onClose} aria-label="Close"><CloseIcon size={24} /></button>
 
           <motion.div
             className="mm-brand"
@@ -48,7 +48,7 @@ export default function MobileMenu({ open, onClose }) {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
           >
-            <img src={logoFull} alt="" className="mm-lion" />
+            <img src={logoFull} alt="" className="mm-lion" width="65" height="48" />
             <img src={logoText} alt="ALSA" className="mm-text-logo" />
             <span className="mm-tag">Auckland Lankan Students</span>
           </motion.div>
@@ -60,10 +60,10 @@ export default function MobileMenu({ open, onClose }) {
               onClick={handleClick('#join')}
               initial={{ opacity: 0, x: -12 }}
               animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.1, duration: 0.3 }}
+              transition={{ delay: 0.06, duration: 0.28, ease: [0.23, 1, 0.32, 1] }}
             >
               <span className="mm-label">Join ALSA</span>
-              <span className="mm-arrow">→</span>
+              <span className="mm-arrow"><ArrowRightIcon size={20} /></span>
             </motion.a>
 
             {MENU_LINKS.map((l, i) => (
@@ -73,11 +73,10 @@ export default function MobileMenu({ open, onClose }) {
                 onClick={handleClick(l.href)}
                 initial={{ opacity: 0, x: -12 }}
                 animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.12 + i * 0.04, duration: 0.3 }}
+                transition={{ delay: 0.08 + i * 0.03, duration: 0.28, ease: [0.23, 1, 0.32, 1] }}
               >
-                <span className="mm-num">0{i + 1}</span>
                 <span className="mm-label">{l.label}</span>
-                <span className="mm-arrow">→</span>
+                <span className="mm-arrow"><ArrowRightIcon size={20} /></span>
               </motion.a>
             ))}
           </nav>

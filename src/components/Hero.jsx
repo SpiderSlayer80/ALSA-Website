@@ -4,9 +4,10 @@
 import { useEffect, useRef } from 'react';
 import { SITE, EVENTS } from '../data/site';
 import { todayISO, splitShortDate } from '../utils/dates';
-import lionFace from '../Logos/logo lion face.png';
-import photoCrowd from '../Photos/20250313_131748.jpg';
-import photoSign from '../Photos/Post.jpg';
+import lionFace from '../Logos/logo lion face.png?w=140';
+import photoCrowd from '../Photos/20250313_131748.jpg?w=1100';
+import photoSign from '../Photos/Post.jpg?w=640';
+import { ArrowRightIcon } from './icons';
 
 export default function Hero() {
   const ref = useRef(null);
@@ -29,12 +30,12 @@ export default function Hero() {
           <p className="hero-hello" data-r style={{ '--i': 0 }}>
             <span lang="si">ආයුබෝවන්</span>
             <span lang="ta">வணக்கம்</span>
-            <span lang="en">Hello</span>
+            <span lang="en">Welcome</span>
           </p>
           <h1 data-r style={{ '--i': 1 }}>A home <em>away from</em> home.</h1>
           <p className="hero-desc" data-r style={{ '--i': 2 }}>{SITE.description}</p>
           <div className="hero-actions" data-r style={{ '--i': 3 }}>
-            <a href="#join" className="btn btn-gold">Join ALSA <span className="btn-arrow" aria-hidden="true">→</span></a>
+            <a href="#join" className="btn btn-gold">Join ALSA <ArrowRightIcon /></a>
             <a href="#events" className="btn btn-ghost">See what's on</a>
           </div>
 
@@ -61,7 +62,7 @@ export default function Hero() {
                 {nextEvent ? `${nextEvent.time} · ${nextEvent.location}` : `Follow ${SITE.instagramHandle} to be first to hear`}
               </span>
             </span>
-            <span className="ht-arrow" aria-hidden="true">→</span>
+            <span className="ht-arrow" aria-hidden="true"><ArrowRightIcon size={22} /></span>
           </a>
         </div>
 

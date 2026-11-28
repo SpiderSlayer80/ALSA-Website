@@ -4,7 +4,8 @@
 import { useState, useEffect } from 'react';
 import { SITE, NAV_LINKS, PAGE_SECTIONS } from '../data/site';
 import MobileMenu from './MobileMenu';
-import logoFace from '../Logos/logo lion face.png';
+import logoLion from '../Logos/logo full lion.png';
+import { ArrowRightIcon } from './icons';
 
 export default function Nav() {
   const [scrolled, setScrolled] = useState(false);
@@ -61,7 +62,7 @@ export default function Nav() {
     <>
       <nav id="nav" className={scrolled ? 'scrolled' : ''}>
         <a href="#home" className="logo" onClick={handleNavClick('#home')}>
-          <img src={logoFace} className="logo-mark" alt="" decoding="async" width="40" height="40" />
+          <img src={logoLion} className="logo-mark" alt="" decoding="async" width="54" height="40" />
           <span className="logo-text">{SITE.name}</span>
         </a>
 
@@ -79,7 +80,7 @@ export default function Nav() {
           ))}
           <li>
             <a href="#join" className="nav-cta" onClick={handleNavClick('#join')}>
-              Join ALSA <span aria-hidden="true">→</span>
+              Join ALSA <ArrowRightIcon />
             </a>
           </li>
         </ul>

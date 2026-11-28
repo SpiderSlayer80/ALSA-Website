@@ -108,6 +108,37 @@ export const InfoIcon = props => (
   </Svg>
 );
 
+/* Interface glyphs: drawn so they match the set instead of borrowing the text font's arrow. */
+export const ArrowRightIcon = ({ size = 18, ...rest }) => (
+  <Svg size={size} {...rest} className={['icon-arrow', rest.className].filter(Boolean).join(' ')}>
+    <path d="M4.5 12h14.2M13.2 6.5 18.7 12l-5.5 5.5" />
+  </Svg>
+);
+
+export const ArrowLeftIcon = ({ size = 18, ...rest }) => (
+  <Svg size={size} {...rest} className="icon-arrow">
+    <path d="M19.5 12H5.3M10.8 6.5 5.3 12l5.5 5.5" />
+  </Svg>
+);
+
+export const ChevronDownIcon = props => (
+  <Svg {...props}>
+    <path d="m6.5 9.5 5.5 5.5 5.5-5.5" />
+  </Svg>
+);
+
+export const PlusIcon = props => (
+  <Svg {...props}>
+    <path d="M12 5v14M5 12h14" />
+  </Svg>
+);
+
+export const CloseIcon = props => (
+  <Svg {...props}>
+    <path d="M6.2 6.2 17.8 17.8M17.8 6.2 6.2 17.8" />
+  </Svg>
+);
+
 /* Liya-vela ornament — the curling vine motif from Kandyan woodwork, used as a
    section flourish. Wide and shallow: give it width via the `width` prop. */
 export const Ornament = ({ width = 150, className = '' }) => (

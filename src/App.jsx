@@ -17,7 +17,6 @@ import Events         from './components/Events';
 
 // ── Below-the-fold (deferred — split into a separate chunk) ───────────────────
 const Gallery      = lazy(() => import('./components/Gallery'));
-const Testimonials = lazy(() => import('./components/Testimonials'));
 const Team         = lazy(() => import('./components/Team'));
 const Sponsors     = lazy(() => import('./components/Sponsors'));
 const FAQ          = lazy(() => import('./components/FAQ'));
@@ -50,7 +49,6 @@ export default function App() {
         <Events />
         <Suspense fallback={<SectionPlaceholder />}>
           <Gallery />
-          <Testimonials />
           <Join onSuccess={handleSuccess} />
           <FAQ />
           <Team />

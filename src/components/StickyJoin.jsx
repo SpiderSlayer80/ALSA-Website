@@ -1,6 +1,7 @@
 // StickyJoin — a small "Join ALSA" pill that floats at the bottom-right of phone screens once the
-// hero has scrolled away, and hides again while the Join section itself is on screen. On desktop
-// the nav already carries a "Join Now" button, so this stays hidden there (see global.css).
+// hero has scrolled away, and hides again while the Join section or the footer (which has its own
+// Join button) is on screen. On desktop the nav carries a Join button, so this stays hidden there
+// (see site.css).
 import { useEffect, useState } from 'react';
 
 export default function StickyJoin() {
@@ -16,21 +17,25 @@ export default function StickyJoin() {
     const init = () => {
       const home = document.getElementById('home');
       const join = document.getElementById('join');
-      if (!home || !join) {
+      const footer = document.querySelector('footer');
+      if (!home || !join || !footer) {
         if (tries++ < 40) retry = setTimeout(init, 300);
         return;
       }
       let homeVisible = true;
       let joinVisible = false;
+      let footerVisible = false;
       io = new IntersectionObserver(entries => {
         entries.forEach(e => {
           if (e.target === home) homeVisible = e.isIntersecting;
           if (e.target === join) joinVisible = e.isIntersecting;
+          if (e.target === footer) footerVisible = e.isIntersecting;
         });
-        setShow(!homeVisible && !joinVisible);
+        setShow(!homeVisible && !joinVisible && !footerVisible);
       }, { threshold: 0.05 });
       io.observe(home);
       io.observe(join);
+      io.observe(footer);
     };
     init();
 
