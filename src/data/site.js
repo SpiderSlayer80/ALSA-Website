@@ -122,25 +122,30 @@ export const EVENTS = [
 ];
 
 // ─── Team / Committee ─────────────────────────────────────────────────────────
-// crop: CSS object-position value controlling which part of the photo shows inside
-// the circle. Format is "X% Y%" or named values like "center top".
-// Examples: 'center top' (default), 'center 20%', '30% 10%', 'right top'
+// face: where the person's face is in their photo, so the site can cut a round portrait around it.
+//   x = how far across the face's centre is (0 = left edge, 100 = right edge)
+//   y = how far down the face's centre is (0 = top, 100 = bottom)
+//   size = how wide the face is, as a % of the photo's width (a selfie is ~40, a full-length shot ~8)
+//   The portrait is cut from the full-size photo when the site builds, so it stays sharp.
+//   New member? Open their photo, estimate the three numbers, then check it in `npm run dev`.
+// crop: only used when a member has no `face` yet. A CSS object-position value ("center top",
+//   "30% 10%") that picks which part of the photo shows inside the circle.
 export const TEAM = [
-  { name: 'Binuk',     role: 'President',             group: 'Executive Committee', photo: 'Binuk.jpg',     accent: '#F5B800', crop: 'center 50%' },
-  { name: 'Kalishika', role: 'Vice President',        group: 'Executive Committee', photo: 'Kalshika.JPG',  accent: '#F5B800', crop: 'center top' },
-  { name: 'Thisas',    role: 'Secretary',             group: 'Executive Committee', photo: 'Thisas.jpg',    accent: '#F5B800', crop: 'center top' },
-  { name: 'Lakindu',   role: 'Marketing Manager',     group: 'Managers',   photo: 'Lakindu.jpg',   accent: '#F5B800', crop: '100% 50%' },
-  { name: 'Shazana',   role: 'Events Manager',        group: 'Managers',   photo: 'Shazana.jpeg',  accent: '#F5B800', crop: 'center top' },
-  { name: 'Dinith',    role: 'Finance Manager',       group: 'Managers',   photo: 'Dinith.jpeg',   accent: '#F5B800', crop: 'center top' },
-  { name: 'Mahimi',    role: 'Events Co-ordinator',   group: 'Committee', photo: 'Mahimi.JPG',    accent: '#2255cc', crop: 'center top' },
-  { name: 'Ravindu',   role: 'Events Co-ordinator',   group: 'Committee', photo: 'Ravindu.jpeg',  accent: '#2255cc', crop: 'center top' },
-  { name: 'Misha',     role: 'Graphic Designer',      group: 'Committee', photo: 'Misha.jpg',     accent: '#2255cc', crop: 'center' },
-  { name: 'Sharon',    role: 'Graphic Designer',      group: 'Committee', photo: 'Sharon.jpeg',   accent: '#2255cc', crop: 'center' },
-  { name: 'Riveen',    role: 'Treasurer',             group: 'Committee', photo: 'Riveen.JPG',    accent: '#2255cc', crop: 'center top' },
-  { name: 'Shakeel',   role: 'Treasurer',             group: 'Committee', photo: 'Shakeel.jpeg',  accent: '#2255cc', crop: '5% top' },
-  { name: 'Shenan',    role: 'Junior Representative', group: 'Junior Reps', photo: 'Shenan.jpg',   accent: '#2255cc', crop: 'center top' },
-  { name: 'Navik',     role: 'Junior Representative', group: 'Junior Reps', photo: 'Navik.jpg',    accent: '#2255cc', crop: 'center top' },
-  { name: 'Chethani',  role: 'Junior Representative', group: 'Junior Reps', photo: 'Chethani.jpg', accent: '#2255cc', crop: 'center top' },
+  { name: 'Binuk',     role: 'President',             group: 'Executive Committee', photo: 'Binuk.jpg',     accent: '#F5B800', crop: 'center 50%', face: { x: 51, y: 52, size: 21 } },
+  { name: 'Kalishika', role: 'Vice President',        group: 'Executive Committee', photo: 'Kalshika.JPG',  accent: '#F5B800', crop: 'center top', face: { x: 37, y: 25, size: 50 } },
+  { name: 'Thisas',    role: 'Secretary',             group: 'Executive Committee', photo: 'Thisas.jpg',    accent: '#F5B800', crop: 'center top', face: { x: 52, y: 36, size: 11 } },
+  { name: 'Lakindu',   role: 'Marketing Manager',     group: 'Managers',   photo: 'Lakindu.jpg',   accent: '#F5B800', crop: '100% 50%', face: { x: 21, y: 43, size: 7 } },
+  { name: 'Shazana',   role: 'Events Manager',        group: 'Managers',   photo: 'Shazana.jpeg',  accent: '#F5B800', crop: 'center top', face: { x: 49, y: 29, size: 9 } },
+  { name: 'Dinith',    role: 'Finance Manager',       group: 'Managers',   photo: 'Dinith.jpeg',   accent: '#F5B800', crop: 'center top', face: { x: 49, y: 34, size: 15 } },
+  { name: 'Mahimi',    role: 'Events Co-ordinator',   group: 'Committee', photo: 'Mahimi.JPG',    accent: '#2255cc', crop: 'center top', face: { x: 53, y: 27, size: 21 } },
+  { name: 'Ravindu',   role: 'Events Co-ordinator',   group: 'Committee', photo: 'Ravindu.jpeg',  accent: '#2255cc', crop: 'center top', face: { x: 41, y: 57, size: 9 } },
+  { name: 'Misha',     role: 'Graphic Designer',      group: 'Committee', photo: 'Misha.jpg',     accent: '#2255cc', crop: 'center', face: { x: 50, y: 48, size: 14 } },
+  { name: 'Sharon',    role: 'Graphic Designer',      group: 'Committee', photo: 'Sharon.jpeg',   accent: '#2255cc', crop: 'center', face: { x: 47, y: 44, size: 30 } },
+  { name: 'Riveen',    role: 'Treasurer',             group: 'Committee', photo: 'Riveen.JPG',    accent: '#2255cc', crop: 'center top', face: { x: 36, y: 36, size: 27 } },
+  { name: 'Shakeel',   role: 'Treasurer',             group: 'Committee', photo: 'Shakeel.jpeg',  accent: '#2255cc', crop: '5% top', face: { x: 33, y: 45, size: 17 } },
+  { name: 'Shenan',    role: 'Junior Representative', group: 'Junior Reps', photo: 'Shenan.jpg',   accent: '#2255cc', crop: 'center top', face: { x: 47, y: 43, size: 16 } },
+  { name: 'Navik',     role: 'Junior Representative', group: 'Junior Reps', photo: 'Navik.jpg',    accent: '#2255cc', crop: 'center top', face: { x: 46, y: 26, size: 12 } },
+  { name: 'Chethani',  role: 'Junior Representative', group: 'Junior Reps', photo: 'Chethani.jpg', accent: '#2255cc', crop: 'center top', face: { x: 52, y: 40, size: 13 } },
 ];
 
 // ─── FAQ ──────────────────────────────────────────────────────────────────────

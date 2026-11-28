@@ -59,6 +59,34 @@ const vercelApiPlugin = () => ({
 // (e.g. `import hero from '../Photos/a.jpg?w=1200'`, or `query: '?w=360'` in import.meta.glob)
 // and the build ships a WebP resized to that width, with the phone's EXIF rotation applied.
 // The dev server serves the original file so it stays fast.
+//
+// Adding `&face` (used for the exec photos) cuts a square portrait around the face first, from
+// the full-size original, so even a full-length photo becomes a sharp head-and-shoulders shot.
+// The face position comes from that person's `face` entry in TEAM in src/data/site.js.
+const SITE_DATA = path.resolve(process.cwd(), 'src/data/site.js');
+const FACE_ZOOM = 2.8;   // crop width = face width x this (the face fills about a third of the circle)
+const FACE_LIFT = 0.08;  // the face sits this fraction of the crop above centre, leaving room for shoulders
+
+async function loadFaces() {
+  const mod = await import(`${pathToFileURL(SITE_DATA).href}?t=${Date.now()}`);
+  const faces = {};
+  for (const m of mod.TEAM || []) if (m.photo && m.face) faces[m.photo] = m.face;
+  return faces;
+}
+
+async function faceCrop(sharp, file, face) {
+  const meta = await sharp(file).metadata();
+  const turned = (meta.orientation || 1) >= 5; // EXIF says the phone was held sideways
+  const W = turned ? meta.height : meta.width;
+  const H = turned ? meta.width : meta.height;
+  const side = Math.round(Math.min(W, H, (W * face.size * FACE_ZOOM) / 100));
+  const cx = (W * face.x) / 100;
+  const cy = (H * face.y) / 100 + side * FACE_LIFT;
+  const left = Math.round(Math.min(Math.max(cx - side / 2, 0), W - side));
+  const top = Math.round(Math.min(Math.max(cy - side / 2, 0), H - side));
+  return { left, top, width: side, height: side };
+}
+
 const resizeImagesPlugin = () => {
   let isBuild = false;
   const PREFIX = '\0alsa-img:';
@@ -67,22 +95,30 @@ const resizeImagesPlugin = () => {
     enforce: 'pre',
     configResolved(config) { isBuild = config.command === 'build'; },
     async resolveId(source, importer) {
-      const m = source.match(/^(.*\.(?:jpe?g|png|webp))\?w=(\d+)$/i);
+      const m = source.match(/^(.*\.(?:jpe?g|png|webp))\?w=(\d+)(&face)?$/i);
       if (!m) return null;
       const resolved = await this.resolve(m[1], importer, { skipSelf: true });
-      return resolved ? `${PREFIX}${resolved.id}?w=${m[2]}` : null;
+      return resolved ? `${PREFIX}${resolved.id}?w=${m[2]}${m[3] || ''}` : null;
     },
     async load(id) {
       if (!id.startsWith(PREFIX)) return null;
-      const [file, width] = id.slice(PREFIX.length).split('?w=');
-      if (!isBuild) return `export default ${JSON.stringify('/@fs/' + file.replace(/^\/+/, ''))};`;
+      const [file, query] = id.slice(PREFIX.length).split('?w=');
+      const width = Number.parseInt(query, 10);
+      const wantsFace = query.endsWith('&face');
+      const face = wantsFace ? (await loadFaces())[path.basename(file)] : null;
+      if (wantsFace) this.addWatchFile(SITE_DATA);
+      // dev: serve the original, unless a face crop is needed (then crop it here too, so the
+      // committee sees the same portrait in `npm run dev` as on the live site)
+      if (!isBuild && !face) return `export default ${JSON.stringify('/@fs/' + file.replace(/^\/+/, ''))};`;
       const { default: sharp } = await import('sharp');
-      const source = await sharp(file)
-        .rotate()
-        .resize({ width: Number(width), withoutEnlargement: true })
-        .webp({ quality: 74, effort: 5 })
+      let img = sharp(file).rotate();
+      if (face) img = img.extract(await faceCrop(sharp, file, face));
+      const source = await img
+        .resize({ width, withoutEnlargement: true })
+        .webp({ quality: 76, effort: 5 })
         .toBuffer();
-      const name = `${path.basename(file).replace(/\.[^.]+$/, '').replace(/\s+/g, '-')}-${width}.webp`;
+      if (!isBuild) return `export default ${JSON.stringify(`data:image/webp;base64,${source.toString('base64')}`)};`;
+      const name = `${path.basename(file).replace(/\.[^.]+$/, '').replace(/\s+/g, '-')}-${width}${face ? '-face' : ''}.webp`;
       const ref = this.emitFile({ type: 'asset', name, source });
       return `export default import.meta.ROLLUP_FILE_URL_${ref};`;
     },
