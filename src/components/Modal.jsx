@@ -43,7 +43,7 @@ export default function Modal({ open, email, payNote, onClose }) {
             <h3 id="welcome-title">Welcome to ALSA!</h3>
             <p>
               You're officially one of us. A confirmation is on its way to{' '}
-              <strong style={{ color: 'var(--blue)' }}>{email}</strong>.
+              <strong style={{ color: 'var(--maroon)' }}>{email}</strong>.
               <br /><br />
               {payNote}
             </p>

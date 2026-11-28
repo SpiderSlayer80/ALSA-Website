@@ -1,52 +1,28 @@
-// Testimonials — a staggered "wall of voices" on a dark background.
-// All quotes are visible at once (no carousel): each card sits at a slightly
-// different vertical offset, like photos pinned to a board.
-import { motion } from 'framer-motion';
+// Testimonials — real attributed quotes, set as type. The first is the lead; the rest sit under a
+// gold rule. (Quotes are shown exactly as supplied and are never edited.)
 import { TESTIMONIALS } from '../data/site';
-import { Ornament } from './icons';
-
-const wall = {
-  hidden: {},
-  show: { transition: { staggerChildren: 0.12, delayChildren: 0.1 } },
-};
-
-const card = {
-  hidden: { opacity: 0, y: 34 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.22, 1, 0.36, 1] } },
-};
+import { useReveal } from '../hooks/useReveal';
 
 export default function Testimonials() {
+  const ref = useReveal();
   return (
-    <section id="testimonials">
-      <motion.div
-        className="section-head light"
-        initial={{ opacity: 0, y: 30 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: '-80px' }}
-        transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-      >
-        <h2 className="sec-h" style={{ color: 'white' }}>Straight from the family</h2>
-        <Ornament width={150} className="testi-ornament" />
-      </motion.div>
+    <section id="testimonials" className="testis t-bright" ref={ref}>
+      <div className="lattice" aria-hidden="true" />
+      <div className="section-head">
+        <h2 className="sec-h" data-r>In their own words</h2>
+      </div>
 
-      <motion.div
-        className="testi-wall"
-        variants={wall}
-        initial="hidden"
-        whileInView="show"
-        viewport={{ once: true, margin: '-60px' }}
-      >
-        {TESTIMONIALS.map((t, idx) => (
-          <motion.blockquote key={t.name} className={`testi-card tc-${idx % 4}`} variants={card}>
+      <div className="quotes">
+        {TESTIMONIALS.map((t, i) => (
+          <blockquote key={t.name} className={`quote${i === 0 ? ' quote-lead' : ''}`} data-r style={{ '--i': i + 1 }}>
             <p>{t.quote}</p>
-            <footer>
-              <span className="testi-rule" aria-hidden="true" />
-              <strong>{t.name}</strong>
-              <span className="testi-role">{t.role}</span>
-            </footer>
-          </motion.blockquote>
+            <div className="quote-by">
+              {t.name}
+              <span>{t.role}</span>
+            </div>
+          </blockquote>
         ))}
-      </motion.div>
+      </div>
     </section>
   );
 }

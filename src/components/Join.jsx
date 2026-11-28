@@ -12,6 +12,7 @@ import { SITE, MEMBERSHIP_TIERS, UNIVERSITIES, STUDY_YEARS, FIELDS_OF_STUDY } fr
 import { useToast } from '../context/ToastContext';
 import { LockIcon } from './icons';
 import lionFace from '../Logos/logo lion face.png';
+import joinPhoto from '../Photos/IMG_2102.JPG?url'; // ?url: Vite cannot parse an uppercase .JPG as a module
 
 // Maps step number → how much of the progress bar is filled (animated with scaleX, so layout is untouched).
 const PROG = { 1: 0.33, 2: 0.66, 3: 1 };
@@ -426,8 +427,10 @@ export default function Join({ onSuccess }) {
   const priceLine = fullTier ? `${fullTier.pricePrefix || ''}${fullTier.price}${fullTier.period}` : '';
 
   return (
-    <section id="join">
+    <section id="join" className="join t-tint">
+      <div className="lattice" aria-hidden="true" />
       <div className="join-wrap">
+        <div className="join-side">
         <motion.div
           className="join-head"
           initial={{ opacity: 0, y: 30 }}
@@ -435,12 +438,16 @@ export default function Join({ onSuccess }) {
           viewport={{ once: true, margin: '-100px' }}
           transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
         >
-          <h2 className="sec-h">Join the ALSA family</h2>
+          <h2 className="sec-h">Join ALSA</h2>
           <p>
             Full membership is {priceLine}, Social is free. Pick one, tell us a little about you,
             and you're in, with friends at every Auckland uni. Questions? <a href="#faq">Read the FAQ</a>.
           </p>
         </motion.div>
+        <figure className="join-photo">
+          <img src={joinPhoto} alt="ALSA members holding the Sri Lankan flag" loading="lazy" decoding="async" />
+        </figure>
+        </div>
 
         <motion.div
           className="form-shell"

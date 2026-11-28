@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { EVENTS, SITE } from '../data/site';
 import { CalendarIcon, PinIcon, TicketIcon, InfoIcon } from './icons';
 import { todayISO, splitShortDate } from '../utils/dates';
-import nuPhoto from '../Photos/IMG_2102.JPG?url'; // ?url: Vite cannot parse an uppercase .JPG as a module
+import nuPhoto from '../Photos/IMG_1861.JPG?url'; // ?url: Vite cannot parse an uppercase .JPG as a module
 
 // Load any image dropped into src/event posters/ as a static URL at build time.
 const posters = import.meta.glob('../event posters/*', { eager: true, as: 'url' });
@@ -33,8 +33,7 @@ export default function Events() {
   }, [today]);
 
   return (
-    <section id="events">
-      <div className="events-bg-grid" />
+    <section id="events" className="events t-paper">
 
       <motion.div
         className="section-head"
@@ -43,11 +42,11 @@ export default function Events() {
         viewport={{ once: true, margin: '-100px' }}
         transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
       >
-        <h2 className="sec-h" style={{ color: 'var(--blue)' }}>Events</h2>
+        <h2 className="sec-h">What's on</h2>
         <p className="section-sub">
           {upcoming.length > 0
             ? "What's coming up next."
-            : "Here's what we've been up to."}
+            : <>Nothing is on the calendar right now. The last few are in the <a className="inline-link" href="#gallery">gallery</a>.</>}
         </p>
       </motion.div>
 
@@ -76,7 +75,7 @@ function NoUpcomingCard() {
       <div className="nu-photo">
         <img
           src={nuPhoto}
-          alt="ALSA members holding the Sri Lankan flag"
+          alt="Students laughing during a string-and-bun game at an ALSA event"
           loading="lazy"
           decoding="async"
         />

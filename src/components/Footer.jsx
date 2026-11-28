@@ -73,6 +73,7 @@ export default function Footer() {
 
         <hr className="footer-hr" />
         <div className="footer-bottom">
+          <p className="footer-hello" aria-hidden="true"><span lang="si">ආයුබෝවන්</span><span lang="ta">வணக்கம்</span><span lang="en">Hello</span></p>
           <p className="footer-copy">© {SITE.year} {SITE.fullName}. All rights reserved.</p>
         </div>
       </div>

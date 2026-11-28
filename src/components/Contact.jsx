@@ -64,7 +64,8 @@ export default function Contact() {
   }
 
   return (
-    <section id="contact">
+    <section id="contact" className="contact t-bright">
+      <div className="lattice" aria-hidden="true" />
       <div className="contact-layout">
         <motion.div
           initial={{ opacity: 0, x: -40 }}

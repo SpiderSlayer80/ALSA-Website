@@ -97,7 +97,8 @@ export default function Gallery() {
   };
 
   return (
-    <section id="gallery" onClick={() => setActiveCard(null)}>
+    <section id="gallery" className="gallery t-dark" onClick={() => setActiveCard(null)}>
+      <div className="lattice" aria-hidden="true" />
       <motion.div
         className="section-head"
         initial={{ opacity: 0, y: 30 }}
@@ -106,13 +107,13 @@ export default function Gallery() {
         transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
         onClick={e => e.stopPropagation()}
       >
-        <h2 className="sec-h" style={{ color: 'var(--blue)' }}>Our Events Gallery</h2>
+        <h2 className="sec-h">Our events gallery</h2>
         <p className="section-sub">Select an event to see its photos.</p>
       </motion.div>
 
       {/* ── Main featured grid ── */}
       <motion.div
-        className="g-grid"
+        className="g-masonry"
         variants={container}
         initial="hidden"
         whileInView="show"
@@ -124,7 +125,6 @@ export default function Gallery() {
             key={ev.title + ev.year}
             ev={ev}
             variants={item}
-            style={i === 0 ? { gridColumn: 'span 2', gridRow: 'span 2' } : undefined}
             mini={i > 0}
             activeCard={activeCard}
             setActiveCard={setActiveCard}
@@ -142,7 +142,7 @@ export default function Gallery() {
       >
         <div className="g-browse-header">
           <div className="g-browse-rule" />
-          <span className="g-browse-label">Browse by Year</span>
+          <span className="g-browse-label">Browse by year</span>
           <div className="g-browse-rule" />
         </div>
 
@@ -155,7 +155,7 @@ export default function Gallery() {
               aria-pressed={activeYear === y}
               onClick={() => handleYear(y)}
             >
-              {y} <span className="g-count">({GALLERY_EVENTS.filter(e => e.year === y).length})</span>
+              {y}
             </button>
           ))}
         </div>

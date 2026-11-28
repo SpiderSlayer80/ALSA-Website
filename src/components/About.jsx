@@ -1,69 +1,55 @@
-import { motion } from 'framer-motion';
+// About — the statement, the club in one paragraph, and what it does, as a plain ruled list
+// (not four equal cards). Sits on the gold field.
 import { PILLARS } from '../data/site';
+import { useReveal } from '../hooks/useReveal';
 import { LampIcon, PeopleIcon, CapIcon, CricketIcon } from './icons';
 import nzFlag from '../flags/New Zealand flag.svg';
 import lkFlag from '../flags/Sri Lankan flag.svg';
 
 const PILLAR_ICONS = {
-  lamp:    <LampIcon size={26} />,
-  people:  <PeopleIcon size={26} />,
-  cap:     <CapIcon size={26} />,
-  cricket: <CricketIcon size={26} />,
-};
-
-const container = {
-  hidden: {},
-  show: { transition: { staggerChildren: 0.09, delayChildren: 0.05 } },
-};
-
-const item = {
-  hidden: { opacity: 0, y: 28 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] } },
+  lamp: <LampIcon size={38} />,
+  people: <PeopleIcon size={38} />,
+  cap: <CapIcon size={38} />,
+  cricket: <CricketIcon size={38} />,
 };
 
 export default function About() {
+  const ref = useReveal();
   return (
-    <section id="about">
-      <motion.div
-        className="about-intro"
-        initial={{ opacity: 0, y: 30 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: '-100px' }}
-        transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-      >
-        <h2 className="sec-h about-h">
-          Sri Lankan students.<br />
-          <span className="sec-h-accent">One Auckland network.</span>
+    <section id="about" className="about t-gold" ref={ref}>
+      <div className="lattice" aria-hidden="true" />
+      <div className="wrap">
+        <h2 className="sec-h about-h" data-r>
+          Sri Lankan students.<br />One Auckland network.
         </h2>
-        <div className="about-flag-divider" aria-hidden="true">
-          <span className="afd-line" />
-          <img src={lkFlag} alt="" className="afd-flag" loading="lazy" decoding="async" />
-          <img src={nzFlag} alt="" className="afd-flag" loading="lazy" decoding="async" />
-          <span className="afd-line" />
-        </div>
-        <p className="about-lead">
-          ALSA started in 2020 so Sri Lankan students in Auckland could find each
-          other. Five years on, we're the largest Sri Lankan student collective in
-          New Zealand: undergrads, postgrads and alumni across every major
-          university, still run entirely by students, for students.
-        </p>
-      </motion.div>
+        <div className="about-grid">
+          <div>
+            <div className="about-flags" aria-hidden="true" data-r style={{ '--i': 1 }}>
+              <img src={lkFlag} alt="" loading="lazy" decoding="async" />
+              <span className="afd-line" />
+              <img src={nzFlag} alt="" loading="lazy" decoding="async" />
+            </div>
+            <p className="about-lead" data-r style={{ '--i': 2 }}>
+              ALSA started in 2020 so Sri Lankan students in Auckland could find each
+              other. Five years on, we're the largest Sri Lankan student collective in
+              New Zealand: undergrads, postgrads and alumni across every major
+              university, still run entirely by students, for students.
+            </p>
+          </div>
 
-      <motion.div
-        className="pillars-v2"
-        variants={container}
-        initial="hidden"
-        whileInView="show"
-        viewport={{ once: true, margin: '-80px' }}
-      >
-        {PILLARS.map(pillar => (
-          <motion.article key={pillar.title} className="pillar-v2" variants={item}>
-            <div className="pillar-icon">{PILLAR_ICONS[pillar.icon] || pillar.icon}</div>
-            <h3 className="pillar-title">{pillar.title}</h3>
-            <p className="pillar-desc">{pillar.text}</p>
-          </motion.article>
-        ))}
-      </motion.div>
+          <ul className="pillars">
+            {PILLARS.map((pillar, i) => (
+              <li key={pillar.title} className="pillar" data-r style={{ '--i': i + 1 }}>
+                <span className="pillar-icon">{PILLAR_ICONS[pillar.icon] || pillar.icon}</span>
+                <div>
+                  <h3>{pillar.title}</h3>
+                  <p>{pillar.text}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
     </section>
   );
 }

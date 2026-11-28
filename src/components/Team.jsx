@@ -48,13 +48,6 @@ function MemberCard({ m, onOpen }) {
       >
         <div
           className="team-avatar"
-          style={{
-            background: photoSrc
-              ? 'transparent'
-              : `linear-gradient(135deg, ${m.accent}, ${m.accent}aa)`,
-            boxShadow: `0 8px 24px ${m.accent}44`,
-            border: `3px solid ${m.accent}66`,
-          }}
         >
           {photoSrc ? (
             <img src={photoSrc} alt={m.name} style={{ objectPosition: m.crop ?? 'center top' }} />
@@ -101,7 +94,8 @@ export default function Team() {
   const hiddenCount = grouped.filter(g => !visibleGroups.includes(g)).reduce((n, g) => n + g.members.length, 0);
 
   return (
-    <section id="team">
+    <section id="team" className="team t-blue">
+      <div className="lattice" aria-hidden="true" />
       <motion.div
         className="section-head"
         initial={{ opacity: 0, y: 30 }}
@@ -109,8 +103,8 @@ export default function Team() {
         viewport={{ once: true, margin: '-80px' }}
         transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
       >
-        <h2 className="sec-h" style={{ color: 'var(--blue)' }}>The Team Behind ALSA</h2>
-        <p className="section-sub">Members keeping this community alive year after year.</p>
+        <h2 className="sec-h">The team behind ALSA</h2>
+        <p className="section-sub">The students who run the events and read every message.</p>
       </motion.div>
 
       {visibleGroups.map(({ label, members }) => (

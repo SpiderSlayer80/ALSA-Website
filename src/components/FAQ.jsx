@@ -9,7 +9,9 @@ export default function FAQ() {
   const [open, setOpen] = useState(0);
 
   return (
-    <section id="faq">
+    <section id="faq" className="faq t-paper">
+      <div className="lattice" aria-hidden="true" />
+      <div className="faq-layout">
       <motion.div
         className="section-head"
         initial={{ opacity: 0, y: 30 }}
@@ -17,7 +19,7 @@ export default function FAQ() {
         viewport={{ once: true, margin: '-80px' }}
         transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
       >
-        <h2 className="sec-h" style={{ color: 'var(--blue)' }}>Frequently Asked</h2>
+        <h2 className="sec-h">Frequently asked</h2>
       </motion.div>
 
       <div className="faq-list">
@@ -62,6 +64,7 @@ export default function FAQ() {
             </motion.div>
           );
         })}
+      </div>
       </div>
     </section>
   );

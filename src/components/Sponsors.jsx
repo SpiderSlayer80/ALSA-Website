@@ -1,8 +1,7 @@
-// Sponsors — infinite horizontal scrolling marquee of partner/sponsor cards.
-// Each card shows the sponsor's photo and name.
+// Sponsors — the businesses that back ALSA, as a plain grid (it used to be a scrolling marquee).
 // To add a sponsor, drop a photo in src/sponsors/ and edit SPONSORS in src/data/site.js.
-import { motion } from 'framer-motion';
 import { SPONSORS } from '../data/site';
+import { useReveal } from '../hooks/useReveal';
 
 const sponsorImages = import.meta.glob('../sponsors/*', { eager: true, as: 'url' });
 function getSponsorPhoto(filename) {
@@ -11,29 +10,25 @@ function getSponsorPhoto(filename) {
 }
 
 export default function Sponsors() {
+  const ref = useReveal();
   if (!SPONSORS.length) return null;
 
   return (
-    <section id="sponsors">
-      <motion.div
-        className="section-head"
-        initial={{ opacity: 0, y: 30 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: '-80px' }}
-        transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-      >
-        <h2 className="sec-h" style={{ color: 'var(--blue)' }}>Our Partners & Sponsors</h2>
-        <p className="section-sub">
+    <section id="sponsors" className="sponsors t-paper" ref={ref}>
+      <div className="lattice" aria-hidden="true" />
+      <div className="section-head">
+        <h2 className="sec-h" data-r>Our partners and sponsors</h2>
+        <p className="section-sub" data-r style={{ '--i': 1 }}>
           Local Sri Lankan businesses powering our community.{' '}
           <a href="#contact" className="inline-link">Become a sponsor →</a>
         </p>
-      </motion.div>
+      </div>
 
       <ul className="sponsors-grid">
         {SPONSORS.map((s, i) => {
           const photo = getSponsorPhoto(s.photo);
           return (
-            <li key={`${s.name}-${i}`} className="sponsor-chip">
+            <li key={`${s.name}-${i}`} className="sponsor-chip" data-r style={{ '--i': i }}>
               <div className="sponsor-photo">
                 {photo ? (
                   <img src={photo} alt={s.name} loading="lazy" />
