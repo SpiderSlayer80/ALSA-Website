@@ -37,7 +37,7 @@ export default function MobileMenu({ open, onClose }) {
             className="mm-brand"
             initial={{ opacity: 0, y: -12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
           >
             <img src={logoFull} alt="" className="mm-lion" />
             <img src={logoText} alt="ALSA" className="mm-text-logo" />
@@ -51,7 +51,7 @@ export default function MobileMenu({ open, onClose }) {
               onClick={handleClick('#join')}
               initial={{ opacity: 0, x: -12 }}
               animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.12, duration: 0.4 }}
+              transition={{ delay: 0.1, duration: 0.3 }}
             >
               <span className="mm-label">Become a Member</span>
               <span className="mm-arrow">→</span>
@@ -64,7 +64,7 @@ export default function MobileMenu({ open, onClose }) {
                 onClick={handleClick(l.href)}
                 initial={{ opacity: 0, x: -12 }}
                 animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.18 + i * 0.06, duration: 0.4 }}
+                transition={{ delay: 0.12 + i * 0.04, duration: 0.3 }}
               >
                 <span className="mm-num">0{i + 1}</span>
                 <span className="mm-label">{l.label}</span>

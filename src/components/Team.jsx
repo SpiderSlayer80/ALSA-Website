@@ -59,7 +59,7 @@ function MemberCard({ m, onOpen }) {
           {photoSrc ? (
             <img src={photoSrc} alt={m.name} style={{ objectPosition: m.crop ?? 'center top' }} />
           ) : (
-            m.name.split(' ').map(w => w[0]).join('').slice(0, 2)
+            m.name.split(/\s+/).filter(Boolean).map(w => Array.from(w)[0]).join('').slice(0, 2)
           )}
         </div>
         <div className="team-name">{m.name}</div>
@@ -85,10 +85,11 @@ export default function Team() {
     };
   }, [active]);
 
+  // A group with no members is skipped, so an empty label never shows above an empty grid.
   const grouped = GROUP_ORDER.map(g => ({
     label: g,
     members: TEAM.filter(m => m.group === g),
-  }));
+  })).filter(g => g.members.length > 0);
 
   return (
     <section id="team">
@@ -97,7 +98,7 @@ export default function Team() {
         initial={{ opacity: 0, y: 30 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, margin: '-80px' }}
-        transition={{ duration: 0.7 }}
+        transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
       >
         <div className="sec-eyebrow" style={{ justifyContent: 'center' }}>Meet the Committee</div>
         <h2 className="sec-h" style={{ color: 'var(--blue)' }}>The Team Behind ALSA</h2>
@@ -111,7 +112,7 @@ export default function Team() {
             initial={{ opacity: 0, y: 16 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: '-40px' }}
-            transition={{ duration: 0.5 }}
+            transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
           >
             {label}
           </motion.div>

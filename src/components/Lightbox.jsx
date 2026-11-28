@@ -48,10 +48,10 @@ export default function Lightbox({ photos, index, onClose, onNav }) {
           <motion.div
             key={photo.id || photo.src}
             className="lb-frame"
-            initial={{ scale: 0.92, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            exit={{ scale: 0.92, opacity: 0 }}
-            transition={{ duration: 0.25, ease: 'easeOut' }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
             onClick={e => e.stopPropagation()}
           >
             <img src={photo.src} alt={photo.title || ''} />

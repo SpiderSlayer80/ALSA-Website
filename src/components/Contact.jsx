@@ -58,7 +58,7 @@ export default function Contact() {
           initial={{ opacity: 0, x: -40 }}
           whileInView={{ opacity: 1, x: 0 }}
           viewport={{ once: true, margin: '-100px' }}
-          transition={{ duration: 0.7 }}
+          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
         >
           <div className="sec-eyebrow">Get In Touch</div>
           <h2 className="sec-h">Contact ALSA</h2>
@@ -99,20 +99,20 @@ export default function Contact() {
           initial={{ opacity: 0, x: 40 }}
           whileInView={{ opacity: 1, x: 0 }}
           viewport={{ once: true, margin: '-100px' }}
-          transition={{ duration: 0.7, delay: 0.1 }}
+          transition={{ duration: 0.5, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
         >
           <h3>Send a Message</h3>
           <div className="cfg">
-            <label>Your Name</label>
-            <input type="text" placeholder="Full name" value={form.name} onChange={e => setField('name', e.target.value)} />
+            <label htmlFor="contact-name">Your Name</label>
+            <input id="contact-name" autoComplete="name" maxLength={80} type="text" placeholder="Full name" value={form.name} onChange={e => setField('name', e.target.value)} />
           </div>
           <div className="cfg">
-            <label>Email</label>
-            <input type="email" placeholder="your@email.com" value={form.email} onChange={e => setField('email', e.target.value)} />
+            <label htmlFor="contact-email">Email</label>
+            <input id="contact-email" autoComplete="email" maxLength={254} type="email" placeholder="your@email.com" value={form.email} onChange={e => setField('email', e.target.value)} />
           </div>
           <div className="cfg">
-            <label>Message</label>
-            <textarea placeholder="How can we help?" value={form.message} onChange={e => setField('message', e.target.value)} />
+            <label htmlFor="contact-message">Message</label>
+            <textarea id="contact-message" maxLength={2000} placeholder="How can we help?" value={form.message} onChange={e => setField('message', e.target.value)} />
           </div>
           <motion.button
             className="cf-send"

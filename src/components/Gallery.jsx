@@ -28,6 +28,8 @@ const miniItem = {
 
 function GalleryCard({ ev, variants, style, mini = false, activeCard, setActiveCard }) {
   const key = ev.title + ev.year;
+  // Fade the cover in once it has loaded (a failed image is shown too, so its alt text appears).
+  const [loaded, setLoaded] = useState(false);
   const isActive = activeCard === key;
   const cover = getCover(ev.photo);
 
@@ -37,11 +39,29 @@ function GalleryCard({ ev, variants, style, mini = false, activeCard, setActiveC
       className={`${mini ? 'g-mini-card' : 'g-card'} ${isActive ? 'g-card-active' : ''}`}
       style={style}
       onClick={() => setActiveCard(isActive ? null : key)}
-      whileHover={!isActive ? { scale: 1.02, y: -4 } : {}}
+      role="button"
+      tabIndex={0}
+      aria-expanded={isActive}
+      aria-label={`${ev.title}, ${ev.date}`}
+      onKeyDown={e => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          setActiveCard(isActive ? null : key);
+        }
+      }}
+      whileHover={!isActive ? { y: -2 } : {}}
       transition={{ duration: 0.3 }}
     >
       {cover ? (
-        <img src={cover} alt={ev.title} loading="lazy" />
+        <img
+          src={cover}
+          alt={ev.title}
+          loading="lazy"
+          className={loaded ? 'is-loaded' : undefined}
+          onLoad={() => setLoaded(true)}
+          onError={() => setLoaded(true)}
+          ref={el => { if (el && el.complete) setLoaded(true); }}
+        />
       ) : (
         <div className="g-ph">
           <div className="g-ph-icon"><CameraIcon size={mini ? 26 : 40} /></div>
@@ -126,7 +146,7 @@ export default function Gallery() {
         initial={{ opacity: 0, y: 30 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, margin: '-100px' }}
-        transition={{ duration: 0.7 }}
+        transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
         onClick={e => e.stopPropagation()}
       >
         <div className="sec-eyebrow" style={{ justifyContent: 'center' }}>Captured Moments</div>
@@ -162,7 +182,7 @@ export default function Gallery() {
         initial={{ opacity: 0, y: 24 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, margin: '-60px' }}
-        transition={{ duration: 0.6 }}
+        transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
       >
         <div className="g-browse-header">
           <div className="g-browse-rule" />

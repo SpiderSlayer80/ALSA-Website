@@ -8,7 +8,6 @@ import { useState, lazy, Suspense } from 'react';
 import { ToastProvider } from './context/ToastContext';
 
 // ── Above-the-fold (loaded eagerly so first paint is complete) ────────────────
-import Loader         from './components/Loader';
 import ScrollProgress from './components/ScrollProgress';
 import CustomCursor   from './components/CustomCursor';
 import Modal          from './components/Modal';
@@ -40,7 +39,6 @@ export default function App() {
 
   return (
     <ToastProvider>
-      <Loader />
       <ScrollProgress />
       <CustomCursor />
 

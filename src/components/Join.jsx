@@ -10,8 +10,8 @@ import { useToast } from '../context/ToastContext';
 import { LockIcon } from './icons';
 import lionFace from '../Logos/logo lion face.png';
 
-// Maps step number → progress bar width so the animated bar grows as steps advance.
-const PROG = { 1: '33%', 2: '66%', 3: '100%' };
+// Maps step number → how much of the progress bar is filled (animated with scaleX, so layout is untouched).
+const PROG = { 1: 0.33, 2: 0.66, 3: 1 };
 
 const stepVariants = {
   enter: { opacity: 0, x: 30 },
@@ -276,7 +276,7 @@ export default function Join({ onSuccess }) {
           initial={{ opacity: 0, y: 30 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: '-100px' }}
-          transition={{ duration: 0.7 }}
+          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
         >
           <div className="sec-eyebrow" style={{ color: 'rgba(245,184,0,.7)', justifyContent: 'center' }}>
             Become a Member
@@ -290,12 +290,14 @@ export default function Join({ onSuccess }) {
           initial={{ opacity: 0, y: 40 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: '-50px' }}
-          transition={{ duration: 0.7, delay: 0.15 }}
+          transition={{ duration: 0.5, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
         >
           <div className="form-progress">
             <motion.div
               className="form-prog-bar"
-              animate={{ width: PROG[step] }}
+              style={{ width: '100%', transformOrigin: 'left center' }}
+              initial={false}
+              animate={{ scaleX: PROG[step] }}
               transition={{ duration: 0.55, ease: [0.4, 0, 0.2, 1] }}
             />
           </div>
@@ -308,24 +310,24 @@ export default function Join({ onSuccess }) {
                   <div className="step-title">First, a bit about you</div>
                   <div className="fgrid">
                     <div className="fg">
-                      <label>First Name *</label>
-                      <input type="text" placeholder="e.g. Amara" value={form.firstName} onChange={e => setField('firstName', e.target.value)} />
+                      <label htmlFor="join-firstName">First Name *</label>
+                      <input id="join-firstName" autoComplete="given-name" maxLength={60} type="text" placeholder="e.g. Amara" value={form.firstName} onChange={e => setField('firstName', e.target.value)} />
                     </div>
                     <div className="fg">
-                      <label>Last Name *</label>
-                      <input type="text" placeholder="e.g. Silva" value={form.lastName} onChange={e => setField('lastName', e.target.value)} />
+                      <label htmlFor="join-lastName">Last Name *</label>
+                      <input id="join-lastName" autoComplete="family-name" maxLength={60} type="text" placeholder="e.g. Silva" value={form.lastName} onChange={e => setField('lastName', e.target.value)} />
                     </div>
                     <div className="fg">
-                      <label>Email Address *</label>
-                      <input type="email" placeholder="you@example.com" value={form.email} onChange={e => setField('email', e.target.value)} />
+                      <label htmlFor="join-email">Email Address *</label>
+                      <input id="join-email" autoComplete="email" maxLength={254} type="email" placeholder="you@example.com" value={form.email} onChange={e => setField('email', e.target.value)} />
                     </div>
                     <div className="fg">
-                      <label>Phone Number</label>
-                      <input type="tel" placeholder="+64 21 000 0000" value={form.phone} onChange={e => setField('phone', e.target.value)} />
+                      <label htmlFor="join-phone">Phone Number</label>
+                      <input id="join-phone" autoComplete="tel" maxLength={20} type="tel" placeholder="+64 21 000 0000" value={form.phone} onChange={e => setField('phone', e.target.value)} />
                     </div>
                     <div className="fg full">
-                      <label>Are you currently studying at the University of Auckland? *</label>
-                      <select value={form.atUoA} onChange={e => setField('atUoA', e.target.value)}>
+                      <label htmlFor="join-atUoA">Are you currently studying at the University of Auckland? *</label>
+                      <select id="join-atUoA" value={form.atUoA} onChange={e => setField('atUoA', e.target.value)}>
                         <option value="">Select an option</option>
                         <option value="Yes">Yes</option>
                         <option value="No">No</option>
@@ -334,48 +336,48 @@ export default function Join({ onSuccess }) {
 
                     {form.atUoA === 'Yes' && <>
                       <div className="fg">
-                        <label>UPI *<span className="fg-hint"> e.g. lbal981</span></label>
-                        <input type="text" placeholder="e.g. lbal981" value={form.upi} onChange={e => setField('upi', e.target.value)} />
+                        <label htmlFor="join-upi">UPI *<span className="fg-hint"> e.g. lbal981</span></label>
+                        <input id="join-upi" maxLength={12} type="text" placeholder="e.g. lbal981" value={form.upi} onChange={e => setField('upi', e.target.value)} />
                       </div>
                       <div className="fg">
-                        <label>Student ID</label>
-                        <input type="text" placeholder="e.g. 123456789" value={form.universityId} onChange={e => setField('universityId', e.target.value)} />
+                        <label htmlFor="join-universityId">Student ID</label>
+                        <input id="join-universityId" maxLength={20} type="text" placeholder="e.g. 123456789" value={form.universityId} onChange={e => setField('universityId', e.target.value)} />
                       </div>
                     </>}
 
                     {form.atUoA === 'No' && <>
                       <div className="fg">
-                        <label>Your University *</label>
-                        <select value={form.university} onChange={e => setField('university', e.target.value)}>
+                        <label htmlFor="join-university">Your University *</label>
+                        <select id="join-university" value={form.university} onChange={e => setField('university', e.target.value)}>
                           <option value="">Select your university</option>
                           {UNIVERSITIES.filter(u => !u.includes('UoA')).map(u => <option key={u}>{u}</option>)}
                         </select>
                       </div>
                       <div className="fg">
-                        <label>Student ID</label>
-                        <input type="text" placeholder="Student ID number" value={form.universityId} onChange={e => setField('universityId', e.target.value)} />
+                        <label htmlFor="join-universityId-2">Student ID</label>
+                        <input id="join-universityId-2" maxLength={20} type="text" placeholder="Student ID number" value={form.universityId} onChange={e => setField('universityId', e.target.value)} />
                       </div>
                     </>}
 
                     {form.atUoA && <>
                       <div className="fg">
-                        <label>What are you studying?</label>
-                        <select value={form.field} onChange={e => setField('field', e.target.value)}>
+                        <label htmlFor="join-field">What are you studying?</label>
+                        <select id="join-field" value={form.field} onChange={e => setField('field', e.target.value)}>
                           <option value="">Select field</option>
                           {FIELDS_OF_STUDY.map(f => <option key={f}>{f}</option>)}
                         </select>
                       </div>
                       <div className="fg">
-                        <label>Year of Study in 2026</label>
-                        <select value={form.year} onChange={e => setField('year', e.target.value)}>
+                        <label htmlFor="join-year">Year of Study in 2026</label>
+                        <select id="join-year" value={form.year} onChange={e => setField('year', e.target.value)}>
                           <option value="">Select year</option>
                           {STUDY_YEARS.map(y => <option key={y}>{y}</option>)}
                         </select>
                       </div>
                       {form.atUoA === 'Yes' && (
                         <div className="fg full">
-                          <label>Will you still be a student in 2027?</label>
-                          <select value={form.continuing2027} onChange={e => setField('continuing2027', e.target.value)}>
+                          <label htmlFor="join-continuing2027">Will you still be a student in 2027?</label>
+                          <select id="join-continuing2027" value={form.continuing2027} onChange={e => setField('continuing2027', e.target.value)}>
                             <option value="">Select an option</option>
                             <option value="Yes">Yes</option>
                             <option value="No">No</option>
@@ -407,7 +409,7 @@ export default function Join({ onSuccess }) {
                     <div className="step-dots">
                       <div className="sdot active" /><div className="sdot" /><div className="sdot" />
                     </div>
-                    <motion.button className="btn-next" onClick={() => goToStep(2)} whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.97 }}>
+                    <motion.button className="btn-next" onClick={() => goToStep(2)} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}>
                       Choose Membership →
                     </motion.button>
                   </div>
@@ -444,7 +446,7 @@ export default function Join({ onSuccess }) {
                     <div className="step-dots">
                       <div className="sdot done" /><div className="sdot active" /><div className="sdot" />
                     </div>
-                    <motion.button className="btn-next" onClick={() => setStep(3)} whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.97 }}>
+                    <motion.button className="btn-next" onClick={() => setStep(3)} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}>
                       Continue →
                     </motion.button>
                   </div>
@@ -461,7 +463,7 @@ export default function Join({ onSuccess }) {
                       <motion.div
                         style={{ marginBottom: '18px', display: 'inline-block' }}
                         animate={{ y: [0, -8, 0], rotate: [0, 4, -4, 0] }}
-                        transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
+                        transition={{ duration: 0.8, ease: 'easeInOut' }}
                       >
                         <img src={lionFace} alt="" style={{ width: '76px', height: '76px', objectFit: 'contain' }} />
                       </motion.div>
@@ -490,8 +492,11 @@ export default function Join({ onSuccess }) {
                       </div>
                       <div className="card-fields">
                         <div className="fg full">
-                          <label>Cardholder Name *</label>
+                          <label htmlFor="join-cardholderName">Cardholder Name *</label>
                           <input
+                            id="join-cardholderName"
+                            autoComplete="cc-name"
+                            maxLength={80}
                             type="text"
                             placeholder="Name on card"
                             value={form.cardholderName}

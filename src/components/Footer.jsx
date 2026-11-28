@@ -1,11 +1,10 @@
 // Footer — site footer with three areas:
-//   • Newsletter signup CTA (email input + toast on subscribe)
+//   • A pointer to the Join form, where members opt in to event emails
+//     (the old footer "Subscribe" box showed a success toast but sent nothing, so it was removed)
 //   • Brand blurb, social icon links, and two-column FOOTER_NAV link groups
 //   • Copyright bar with credit
-import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { SITE, FOOTER_NAV } from '../data/site';
-import { useToast } from '../context/ToastContext';
 import lionFace from '../Logos/logo lion face.png';
 import instagramIcon from '../svg icons/instagram.svg';
 import facebookIcon  from '../svg icons/facebook.svg';
@@ -14,19 +13,6 @@ import nzFlag        from '../flags/New Zealand flag.svg';
 import lkFlag        from '../flags/Sri Lankan flag.svg';
 
 export default function Footer() {
-  const toast = useToast();
-  const [email, setEmail] = useState('');
-
-  function subscribe(e) {
-    e.preventDefault();
-    if (!email || !email.includes('@')) {
-      toast.error('Please enter a valid email.');
-      return;
-    }
-    toast.success(`Subscribed ${email} to the ALSA newsletter.`);
-    setEmail('');
-  }
-
   return (
     <footer>
       <div className="footer-inner">
@@ -35,23 +21,15 @@ export default function Footer() {
           initial={{ opacity: 0, y: 30 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: '-50px' }}
-          transition={{ duration: 0.6 }}
+          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
         >
           <div>
             <h3>Stay in the loop</h3>
-            <p>Monthly updates on events, member spotlights and opportunities. No spam.</p>
+            <p>Event updates go to members who tick the email box when they join.</p>
           </div>
-          <form className="footer-form" onSubmit={subscribe}>
-            <input
-              type="email"
-              placeholder="your@email.com"
-              value={email}
-              onChange={e => setEmail(e.target.value)}
-            />
-            <motion.button type="submit" whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.97 }}>
-              Subscribe
-            </motion.button>
-          </form>
+          <a href="#join" className="btn-g">
+            Join ALSA <span className="btn-arrow">→</span>
+          </a>
         </motion.div>
 
         <div className="footer-top">

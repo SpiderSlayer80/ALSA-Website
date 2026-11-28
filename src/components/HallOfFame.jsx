@@ -7,7 +7,7 @@
 //
 // 2020 is rendered with a unique "Founding Team" treatment — gold rings,
 // laurel badges and a more ceremonial layout — to honour the founders.
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { TrophyIcon } from './icons';
 import lionFace from '../Logos/logo lion face.png';
@@ -101,6 +101,13 @@ export default function HallOfFame() {
   const [open, setOpen] = useState(false);
   const [activeYear, setActiveYear] = useState(null);
   const [peek, setPeek] = useState(null); // { src, name }
+  // Escape closes the photo peek, like the other overlays.
+  useEffect(() => {
+    if (!peek) return;
+    const onKey = e => { if (e.key === 'Escape') setPeek(null); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [peek]);
 
   const years = useMemo(buildYears, []);
   const active = years.find(y => y.year === activeYear) || null;
@@ -167,7 +174,7 @@ export default function HallOfFame() {
                     initial={{ opacity: 0, y: 16 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -10 }}
-                    transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+                    transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
                   >
                     {active.isFounding ? (
                       <FoundingTeam data={active} onPeek={setPeek} />
@@ -240,6 +247,9 @@ function FoundingTeam({ data, onPeek }) {
             className="hof-founding-card hof-peekable"
             variants={memberVariants}
             onClick={() => onPeek({ src: m.url, name: m.name })}
+            role="button"
+            tabIndex={0}
+            onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPeek({ src: m.url, name: m.name }); } }}
           >
             <div className="hof-founding-frame">
               <div className="hof-founding-laurel hof-laurel-l">❧</div>
@@ -272,6 +282,9 @@ function IndividualGrid({ data, onPeek }) {
             className="hof-card hof-peekable"
             variants={memberVariants}
             onClick={() => onPeek({ src: m.url, name: m.name })}
+            role="button"
+            tabIndex={0}
+            onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPeek({ src: m.url, name: m.name }); } }}
           >
             <div className="hof-photo">
               <img src={m.url} alt={m.name} />
@@ -301,6 +314,9 @@ function TeamGrid({ data, onPeek }) {
             className="hof-team-card hof-peekable"
             variants={memberVariants}
             onClick={() => onPeek({ src: t.url, name: `${data.year} ${t.team}` })}
+            role="button"
+            tabIndex={0}
+            onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPeek({ src: t.url, name: `${data.year} ${t.team}` }); } }}
           >
             <div className="hof-team-photo">
               <img src={t.url} alt={`${data.year} ${t.team} team`} />

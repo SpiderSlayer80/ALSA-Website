@@ -11,9 +11,13 @@ function getSponsorPhoto(filename) {
 }
 
 export default function Sponsors() {
-  // Duplicate the list so the CSS marquee can loop seamlessly: when the first copy scrolls
-  // out of view, the second copy has already filled the gap — no visible jump.
-  const loop = [...SPONSORS, ...SPONSORS];
+  // The marquee needs two identical halves, each at least as wide as the screen, so it can
+  // loop seamlessly. With only one or two sponsors a simple doubled list leaves a gap, so each
+  // half repeats the list until it holds at least 8 chips.
+  if (!SPONSORS.length) return null;
+  const perHalf = Math.max(1, Math.ceil(8 / SPONSORS.length));
+  const half = Array.from({ length: perHalf }, () => SPONSORS).flat();
+  const loop = [...half, ...half];
 
   return (
     <section id="sponsors">
@@ -22,7 +26,7 @@ export default function Sponsors() {
         initial={{ opacity: 0, y: 30 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, margin: '-80px' }}
-        transition={{ duration: 0.7 }}
+        transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
       >
         <div className="sec-eyebrow" style={{ justifyContent: 'center' }}>Backed By</div>
         <h2 className="sec-h" style={{ color: 'var(--blue)' }}>Our Partners & Sponsors</h2>

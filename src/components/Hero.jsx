@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from 'react';
-import { motion, useScroll, useTransform, AnimatePresence } from 'framer-motion';
+import { motion, useScroll, useTransform, useReducedMotion, AnimatePresence } from 'framer-motion';
 import { SITE, EVENTS, HERO_WORDS } from '../data/site';
+import { todayISO, splitShortDate } from '../utils/dates';
 import lionFace from '../Logos/logo lion face.png';
 import logoFull from '../Logos/logo full lion.png';
 import logoText from '../Logos/logo text.png';
@@ -11,10 +12,11 @@ import photo3 from '../Photos/Post.jpg';
 export default function Hero() {
   const ref = useRef(null);
 
-  // Next visible event on or after today (site.js keeps dates as YYYY-MM-DD).
-  const today = new Date().toISOString().slice(0, 10);
+  // Next visible event on or after today, in the visitor's own timezone (site.js keeps
+  // dates as YYYY-MM-DD).
+  const today = todayISO();
   const nextEvent = [...EVENTS]
-    .filter(e => !e.hidden && e.dateISO >= today)
+    .filter(e => !e.hidden && typeof e.dateISO === 'string' && e.dateISO >= today)
     .sort((a, b) => a.dateISO.localeCompare(b.dateISO))[0] || null;
   const { scrollYProgress } = useScroll({
     target: ref,
@@ -22,39 +24,33 @@ export default function Hero() {
   });
 
   // Fewer scroll transforms = less JS work per frame
+  // (The orbs no longer parallax: their CSS float animation overrides the inline transform,
+  // so the scroll transform was recomputed every frame for no visible effect.)
   const yContent       = useTransform(scrollYProgress, [0, 1], [0, 80]);
-  const yOrb1          = useTransform(scrollYProgress, [0, 1], [0, -80]);
-  const yOrb2          = useTransform(scrollYProgress, [0, 1], [0, 80]);
   const opacityContent = useTransform(scrollYProgress, [0, 0.7], [1, 0]);
+  const reduce = useReducedMotion();
+
+  // Pause the hero's endless loops (word rotator, lion drift, scroll cue, orb floats)
+  // while the hero is scrolled out of view.
+  const [inView, setInView] = useState(true);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting));
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   const [wordIndex, setWordIndex] = useState(0);
 
   useEffect(() => {
+    if (!inView) return;
     const t = setInterval(() => setWordIndex(i => (i + 1) % HERO_WORDS.length), 2400);
     return () => clearInterval(t);
-  }, []);
-
-  // A few slow ember drifts — kept sparse and faint so the photos and lion
-  // carry the hero rather than a cloud of glitter.
-  const particles = Array.from({ length: 9 }, (_, i) => {
-    const sizeBucket = i % 3;
-    const size = [3, 5, 7][sizeBucket];
-    return {
-      id: i,
-      size,
-      left: (i * 31.7) % 100,
-      top:  (i * 23.3) % 100,
-      yRange: 36 + (i % 5) * 14,
-      xDrift: (i % 2 === 0 ? 1 : -1) * (10 + (i % 4) * 9),
-      duration: 8 + (i % 6),
-      delay: (i * 0.9) % 6,
-      peakOpacity: 0.22 + ((i % 4) * 0.08),
-      glow: sizeBucket === 2 ? 'particle-lg' : 'particle-sm',
-    };
-  });
+  }, [inView]);
 
   return (
-    <section id="home" ref={ref}>
+    <section id="home" ref={ref} className={inView ? undefined : 'hero-offscreen'}>
       <div className="hero-canvas">
         {/* Photos are static — no per-photo parallax to keep scroll smooth */}
         <div className="hero-photos">
@@ -71,51 +67,22 @@ export default function Hero() {
 
         <div className="hero-photo-overlay" />
 
-        {/* Only 2 orbs still parallax — orb3 is static */}
-        <motion.div className="hero-orb orb1" style={{ y: yOrb1 }} />
-        <motion.div className="hero-orb orb2" style={{ y: yOrb2 }} />
+        <div className="hero-orb orb1" />
+        <div className="hero-orb orb2" />
         <div className="hero-orb orb3" />
-        <div className="hero-grid" />
         <div className="hero-stripe" />
-
-        <div className="hero-particles">
-          {particles.map(p => (
-            <motion.span
-              key={p.id}
-              className={`particle ${p.glow}`}
-              style={{
-                left: `${p.left}%`,
-                top:  `${p.top}%`,
-                width:  `${p.size}px`,
-                height: `${p.size}px`,
-              }}
-              animate={{
-                y: [0, -p.yRange, 0],
-                x: [0, p.xDrift, 0],
-                opacity: [0, p.peakOpacity, 0],
-                scale: [0.6, 1.15, 0.6],
-              }}
-              transition={{
-                duration: p.duration,
-                repeat: Infinity,
-                delay: p.delay,
-                ease: 'easeInOut',
-              }}
-            />
-          ))}
-        </div>
       </div>
 
       {/* Decorative watermark lion — slowly drifts so the page feels alive */}
       <motion.div
         className="hero-lion-mark"
-        animate={{ y: [0, -14, 0], rotate: [0, 1.2, 0] }}
+        animate={inView ? { y: [0, -14, 0], rotate: [0, 1.2, 0] } : { y: 0, rotate: 0 }}
         transition={{ duration: 9, repeat: Infinity, ease: 'easeInOut' }}
       >
         <img src={logoFull} alt="" decoding="async" />
       </motion.div>
 
-      <motion.div className="hero-content" style={{ y: yContent, opacity: opacityContent }}>
+      <motion.div className="hero-content" style={reduce ? undefined : { y: yContent, opacity: opacityContent }}>
 
         <motion.img
           src={logoFull}
@@ -175,10 +142,10 @@ export default function Hero() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.48 }}
         >
-          <motion.a href="#join" className="btn-g" whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.97 }}>
+          <motion.a href="#join" className="btn-g" whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}>
             Become a Member <span className="btn-arrow">→</span>
           </motion.a>
-          <motion.a href="#about" className="btn-o" whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.97 }}>
+          <motion.a href="#about" className="btn-o" whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}>
             Our Story <span className="btn-arrow">↓</span>
           </motion.a>
         </motion.div>
@@ -195,8 +162,8 @@ export default function Hero() {
         >
           {nextEvent ? (
             <span className="ht-date">
-              <span className="ht-day">{nextEvent.date.split(' ')[0]}</span>
-              <span className="ht-month">{nextEvent.date.split(' ')[1]}</span>
+              <span className="ht-day">{splitShortDate(nextEvent.date).day}</span>
+              <span className="ht-month">{splitShortDate(nextEvent.date).month}</span>
             </span>
           ) : (
             <span className="ht-date ht-date-lion">
@@ -226,7 +193,7 @@ export default function Hero() {
         <span>Scroll</span>
         <motion.div
           className="scroll-cue-line"
-          animate={{ scaleY: [0, 1, 0], originY: [0, 0, 1] }}
+          animate={inView ? { scaleY: [0, 1, 0], originY: [0, 0, 1] } : { scaleY: 0 }}
           transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
         />
       </motion.div>

@@ -33,7 +33,7 @@ export default function About() {
         initial={{ opacity: 0, y: 30 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, margin: '-100px' }}
-        transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+        transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
       >
         <div className="sec-eyebrow about-eyebrow">About ALSA</div>
         <h2 className="sec-h about-h">
@@ -61,13 +61,11 @@ export default function About() {
         whileInView="show"
         viewport={{ once: true, margin: '-80px' }}
       >
-        {PILLARS.map((pillar, idx) => (
+        {PILLARS.map(pillar => (
           <motion.article key={pillar.title} className="pillar-v2" variants={item}>
-            <div className="pillar-num">{String(idx + 1).padStart(2, '0')}</div>
             <div className="pillar-icon">{PILLAR_ICONS[pillar.icon] || pillar.icon}</div>
             <h3 className="pillar-title">{pillar.title}</h3>
             <p className="pillar-desc">{pillar.text}</p>
-            <div className="pillar-shine" />
           </motion.article>
         ))}
       </motion.div>
@@ -77,12 +75,12 @@ export default function About() {
         initial={{ opacity: 0, y: 18 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true }}
-        transition={{ duration: 0.6, delay: 0.1 }}
+        transition={{ duration: 0.45, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
       >
-        <motion.a href="#join" className="btn-g" whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.97 }}>
+        <motion.a href="#join" className="btn-g" whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}>
           Become a Member <span className="btn-arrow">→</span>
         </motion.a>
-        <motion.a href="#events" className="btn-o btn-o-dark" whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.97 }}>
+        <motion.a href="#events" className="btn-o btn-o-dark" whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}>
           See What's Coming Up <span className="btn-arrow">→</span>
         </motion.a>
       </motion.div>
