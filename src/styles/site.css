@@ -355,6 +355,7 @@ section { position: relative; background: var(--bg); color: var(--fg); padding: 
 .fg input, .fg select, .fg textarea { width: 100%; min-height: 50px; padding: 12px 14px; border: 2px solid #b4bfd6; border-radius: 10px; background: #fff; font-size: 16px; transition: border-color 160ms var(--ease-out), box-shadow 160ms var(--ease-out), background-color 160ms var(--ease-out); }
 .fg textarea { min-height: 120px; resize: vertical; }
 .fg input::placeholder, .fg textarea::placeholder { color: #5d6784; }
+.fg select:disabled { color: #5d6784; background: #f1f5fd; cursor: not-allowed; }
 .fg input:focus, .fg select:focus, .fg textarea:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 4px rgba(26, 77, 184, 0.16); }
 .fg input[aria-invalid="true"], .fg select[aria-invalid="true"], .fg textarea[aria-invalid="true"] { border-color: #b42318; background: #fff7f6; }
 .fg-err { color: #b42318; font-size: 0.88rem; font-weight: 600; }

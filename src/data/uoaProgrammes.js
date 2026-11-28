@@ -417,3 +417,71 @@ export const PROGRAMME_ALIASES = {
   'Master of Public Health': ['MPH'],
   'Doctor of Philosophy': ['PhD'],
 };
+
+// ─── Where a student is in their programme ───────────────────────────────────
+// The Join form asks this in the programme's own words: Engineering, Laws, Pharmacy, Medicine,
+// Nursing, Optometry, Medical Imaging and Social Work are organised in "Parts" (Part I, II, ...);
+// Health Sciences in "Stages"; everything else in years. Researched November 2026 from each
+// programme's page under https://www.auckland.ac.nz/en/study/study-options/find-a-study-option/
+// ("Stage I/II/III" elsewhere in UoA pages means a course level, not a student's year).
+// Where Part I is a first year taken in another degree, the option says so.
+const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI'];
+const parts = (n, partOneNote) => ({
+  term: 'Part',
+  options: ROMAN.slice(0, n).map((r, i) => ({ value: `Part ${r}`, label: i === 0 && partOneNote ? `Part I (${partOneNote})` : `Part ${r}` })),
+});
+const years = (n, more) => ({
+  term: 'Year',
+  options: [
+    ...Array.from({ length: n }, (_, i) => ({ value: `Year ${i + 1}`, label: `Year ${i + 1}` })),
+    ...(more ? [{ value: `Year ${n + 1} or later`, label: `Year ${n + 1} or later` }] : []),
+  ],
+});
+const one = (label) => ({ term: 'Year', options: [{ value: label, label }] });
+
+const STAGES_BY_PROGRAMME = {
+  'Bachelor of Engineering (Honours)': parts(4),
+  'Bachelor of Laws': parts(4),
+  'Bachelor of Laws (Honours)': parts(4),
+  'Bachelor of Pharmacy': parts(4, 'first year of BSc, BHSc or BBiomedSc'),
+  'Bachelor of Medicine and Bachelor of Surgery': parts(6, 'first year of BHSc or BSc Biomedical Science'),
+  'Bachelor of Nursing': parts(3),
+  'Bachelor of Optometry': parts(5, 'first year of BSc'),
+  'Bachelor of Medical Imaging (Honours)': parts(4, 'first year of BSc'),
+  'Bachelor of Social Work (Honours)': parts(4),
+  'Bachelor of Education (Teaching)': {
+    term: 'Year',
+    options: [
+      { value: 'Year 1 (Part One)', label: 'Year 1 (Part One)' },
+      { value: 'Year 2 (Part One)', label: 'Year 2 (Part One)' },
+      { value: 'Year 3 (Part Two)', label: 'Year 3 (Part Two)' },
+    ],
+  },
+  'Bachelor of Health Sciences': {
+    term: 'Stage',
+    options: ['I', 'II', 'III'].map(r => ({ value: `Stage ${r}`, label: `Stage ${r}` })),
+  },
+  'Bachelor of Urban Planning (Honours)': years(4),
+  'Bachelor of Medical Science (Honours)': one('Honours year (after MBChB Part III)'),
+};
+
+const GRADUATED = { value: 'Graduated', label: 'Already graduated' };
+
+// { term: 'Part' | 'Stage' | 'Year', options: [{ value, label }] } for a programme name.
+// `value` is what goes in the member sheet; `label` is what the student sees.
+export function stagesFor(programme) {
+  let s = STAGES_BY_PROGRAMME[programme];
+  if (!s) {
+    const group = UOA_PROGRAMMES.find(g => g.items.includes(programme))?.group;
+    if (!group) s = years(6);                                          // "not listed"
+    else if (group === 'Conjoint degrees') s = years(5, true);         // points-based, usually 5+ years
+    else if (group === "Bachelor's degrees") s = programme.endsWith('(Honours)') ? one('Honours year') : years(3);
+    else if (group === 'Certificates and diplomas') s = ['New Start', 'Tertiary Foundation Certificate'].includes(programme) ? one('Foundation year') : years(2);
+    else if (group === 'Doctorates') s = years(4, true);
+    else s = years(2, true);                                           // postgraduate certificates, diplomas, master's
+  }
+  return { term: s.term, options: [...s.options, GRADUATED] };
+}
+
+export const stageQuestion = term =>
+  term === 'Part' ? 'Which Part are you in?' : term === 'Stage' ? 'Which Stage are you in?' : 'Which year are you in?';

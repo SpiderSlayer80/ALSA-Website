@@ -15,6 +15,10 @@ import lionFace from '../Logos/logo lion face.png?w=180';
 import joinPhoto from '../Photos/IMG_2102.JPG?w=900'; // ?w: resized WebP at build (vite.config.js)
 import LazyImg from './LazyImg';
 import ProgrammePicker, { NOT_LISTED, isProgrammeChoice } from './ProgrammePicker';
+import { stagesFor, stageQuestion } from '../data/uoaProgrammes';
+
+// Where a UoA student is in their programme, in its own words (Part II, Stage I, Year 3...).
+const stagesOf = form => stagesFor(form.field === NOT_LISTED ? '' : form.field);
 
 // Maps step number → how much of the progress bar is filled (animated with scaleX, so layout is untouched).
 const PROG = { 1: 0.33, 2: 0.66, 3: 1 };
@@ -92,7 +96,10 @@ function validateDetails(form) {
     else if (!/^[a-z]+\d+$/i.test(form.upi.trim())) e.upi = 'A UPI is a few letters then numbers, like lbal981. Check it for typos.';
     if (!form.field || !isProgrammeChoice(form.field)) e.field = 'Choose your programme from the list. Not there? Pick "My programme isn\'t listed".';
     else if (form.field === NOT_LISTED && !form.otherProgramme.trim()) e.otherProgramme = 'Type the name of your programme.';
-    if (!form.year) e.year = 'Choose your year of study.';
+    const st = stagesOf(form);
+    if (!form.year || !st.options.some(o => o.value === form.year)) {
+      e.year = st.term === 'Part' ? 'Choose which Part you are in.' : st.term === 'Stage' ? 'Choose which Stage you are in.' : 'Choose which year you are in.';
+    }
     if (!form.gradYear) e.gradYear = 'Choose the year you expect to graduate.';
   }
   return e;
@@ -280,6 +287,16 @@ export default function Join({ onSuccess }) {
       return { ...f, ...study, university: value, atUoA };
     });
     setErrors(prev => (prev.university || prev.otherUni ? { ...prev, university: undefined, otherUni: undefined } : prev));
+  }
+
+  // A new programme can use different stages (Parts, Stages or years): keep the answer only if it still fits.
+  function chooseProgramme(value) {
+    setForm(f => {
+      const next = { ...f, field: value };
+      if (f.year && !stagesOf(next).options.some(o => o.value === f.year)) next.year = '';
+      return next;
+    });
+    setErrors(prev => (prev.field ? { ...prev, field: undefined } : prev));
   }
 
   function setField(key, value) {
@@ -611,7 +628,7 @@ export default function Join({ onSuccess }) {
                         <ProgrammePicker
                           id="join-field"
                           value={form.field}
-                          onChange={v => setField('field', v)}
+                          onChange={chooseProgramme}
                           invalid={!!errors.field}
                           describedBy={errors.field ? 'err-field' : 'join-field-help'}
                         />
@@ -626,10 +643,10 @@ export default function Join({ onSuccess }) {
                         </div>
                       )}
                       <div className="fg">
-                        <label htmlFor="join-year">Year of study *</label>
-                        <select id="join-year" value={form.year} onChange={e => setField('year', e.target.value)} {...errProps('year')}>
-                          <option value="">Select year</option>
-                          {STUDY_YEARS.map(y => <option key={y}>{y}</option>)}
+                        <label htmlFor="join-year">{stageQuestion(stagesOf(form).term)} *</label>
+                        <select id="join-year" value={form.year} onChange={e => setField('year', e.target.value)} disabled={!form.field} {...errProps('year')}>
+                          <option value="">{form.field ? `Select ${{ Part: 'a Part', Stage: 'a Stage' }[stagesOf(form).term] || 'a year'}` : 'Choose your programme first'}</option>
+                          {stagesOf(form).options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                         </select>
                         {fieldError('year')}
                       </div>
