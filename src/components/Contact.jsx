@@ -77,10 +77,10 @@ export default function Contact() {
           viewport={{ once: true, margin: '-100px' }}
           transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
         >
-          <h2 className="sec-h">Contact ALSA</h2>
+          <h2 className="sec-h">Get in touch</h2>
           <p className="ci-desc">
-            Membership question, event idea, sponsorship pitch, whatever it is,
-            send it through. A real committee member reads every message.
+            A membership question, an event idea, a sponsorship pitch, or something you
+            are not sure who to ask about. The committee reads every message.
           </p>
           <div className="ci-list">
             {CONTACT_INFO.map((item, i) => (

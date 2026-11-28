@@ -26,7 +26,7 @@ export default function Footer() {
         >
           <div>
             <h3>Hear about events first</h3>
-            <p>Social is free and Full is NZD $10 a year. Tick the email box when you join and we'll tell you when something's on.</p>
+            <p>Join (Social is free) and tick the email box. We'll write when there's something on.</p>
           </div>
           <a href="#join" className="btn-g">
             Join ALSA <ArrowRightIcon />
@@ -37,7 +37,7 @@ export default function Footer() {
           <div>
             <div className="footer-brand"><img src={logoLion} alt="" className="footer-lion" width="65" height="48" loading="lazy" decoding="async" />{SITE.name}</div>
             <p className="footer-tagline">
-              {SITE.fullName}. Uniting Sri Lankan students across Auckland.
+              {SITE.fullName}. Run by students since 2020.
             </p>
             <div className="footer-flags" aria-hidden="true">
               <img src={lkFlag} alt="" className="footer-flag" loading="lazy" decoding="async" />

@@ -41,9 +41,9 @@ export default function Modal({ open, email, payNote, onClose }) {
             >
               <img src={lionFace} alt="ALSA" />
             </motion.span>
-            <h3 id="welcome-title">Welcome to ALSA!</h3>
+            <h3 id="welcome-title">You're in.</h3>
             <p>
-              You're officially one of us. A confirmation is on its way to{' '}
+              Welcome to ALSA. A confirmation is on its way to{' '}
               <strong style={{ color: 'var(--maroon)' }}>{email}</strong>.
               <br /><br />
               {payNote}
@@ -55,7 +55,7 @@ export default function Modal({ open, email, payNote, onClose }) {
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.96 }}
             >
-              Awesome, let's go! <ArrowRightIcon />
+              Back to the site <ArrowRightIcon />
             </motion.button>
           </motion.div>
         </motion.div>

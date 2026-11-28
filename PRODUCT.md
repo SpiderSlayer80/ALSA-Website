@@ -25,7 +25,7 @@ Make a Sri Lankan student in Auckland feel at home within one visit: show the co
 
 ## Positioning
 
-"The home away from home for Sri Lankan students in Auckland." Run entirely by students, for students. Founded 2020. Members across the main Auckland universities (UoA, AUT, Massey, Unitec and others listed in the join form).
+"The home away from home for Sri Lankan students in Auckland." Run entirely by students, for students. Founded 2020. Based at the University of Auckland. Students from other universities are welcome to join, but the site does not name or count other universities (owner's decision).
 
 ## Operating Context
 

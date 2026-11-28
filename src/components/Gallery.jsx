@@ -71,7 +71,7 @@ function GalleryCard({ ev, variants, style, mini = false, activeCard, setActiveC
       <div className="g-overlay">
         <div className="g-tag">{ev.date}</div>
         <div className="g-cap" style={mini ? { fontSize: '0.88rem' } : {}}>{ev.title}</div>
-        {interactive && <div className="g-hint" aria-hidden="true">View photos <ArrowRightIcon /></div>}
+        {interactive && <div className="g-hint" aria-hidden="true">Open album <ArrowRightIcon /></div>}
       </div>
     </Tag>
   );
@@ -107,8 +107,8 @@ export default function Gallery() {
         transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
         onClick={e => e.stopPropagation()}
       >
-        <h2 className="sec-h">Our events gallery</h2>
-        <p className="section-sub">Select an event to see its photos.</p>
+        <h2 className="sec-h">Photo albums</h2>
+        <p className="section-sub">Events going back to 2020. Open one to see the full album.</p>
       </motion.div>
 
       {/* ── Main featured grid ── */}

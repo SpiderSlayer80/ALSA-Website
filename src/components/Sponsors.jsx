@@ -19,10 +19,10 @@ export default function Sponsors() {
     <section id="sponsors" className="sponsors t-paper" ref={ref}>
       <div className="lattice" aria-hidden="true" />
       <div className="section-head">
-        <h2 className="sec-h" data-r>Our partners and sponsors</h2>
+        <h2 className="sec-h" data-r>Sponsors</h2>
         <p className="section-sub" data-r style={{ '--i': 1 }}>
-          Local Sri Lankan businesses powering our community.{' '}
-          <a href="#contact" className="inline-link">Become a sponsor <ArrowRightIcon /></a>
+          Local Sri Lankan businesses that help pay for ALSA events.{' '}
+          <a href="#contact" className="inline-link">Talk to us about sponsoring <ArrowRightIcon /></a>
         </p>
       </div>
 

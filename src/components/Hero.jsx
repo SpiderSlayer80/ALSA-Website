@@ -57,9 +57,9 @@ export default function Hero() {
             <span className="ht-divider" aria-hidden="true" />
             <span className="ht-body">
               <span className="ht-eyebrow">{nextEvent ? 'Up next' : 'Between events'}</span>
-              <span className="ht-title">{nextEvent ? nextEvent.title : 'Next event to be announced'}</span>
+              <span className="ht-title">{nextEvent ? nextEvent.title : 'The next date isn\'t set yet'}</span>
               <span className="ht-meta">
-                {nextEvent ? `${nextEvent.time} · ${nextEvent.location}` : `Follow ${SITE.instagramHandle} to be first to hear`}
+                {nextEvent ? `${nextEvent.time} · ${nextEvent.location}` : `It goes up on ${SITE.instagramHandle} first`}
               </span>
             </span>
             <span className="ht-arrow" aria-hidden="true"><ArrowRightIcon size={22} /></span>

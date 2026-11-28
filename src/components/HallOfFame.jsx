@@ -143,10 +143,9 @@ export default function HallOfFame() {
           >
             <div className="hof-inner">
               <div className="hof-intro">
-                <div className="hof-intro-eyebrow">Six years of community</div>
-                <h3 className="hof-intro-h">The teams that built ALSA</h3>
+                <h3 className="hof-intro-h">Every committee since 2020</h3>
                 <p className="hof-intro-p">
-                  From the founding committee in 2020 to today. Every team that's worn the lion before us.
+                  Six years of students who ran ALSA before this one. Tap a photo to see it larger.
                 </p>
               </div>
 
@@ -229,10 +228,9 @@ function FoundingTeam({ data, onPeek }) {
         <div className="hof-founding-crown">
           <img src={lionFace} alt="" style={{ width: '42px', height: '42px', objectFit: 'contain' }} />
         </div>
-        <div className="hof-founding-eyebrow">Est. 2020</div>
-        <h4 className="hof-founding-h">The Founding Committee</h4>
+        <h4 className="hof-founding-h">The founding committee, 2020</h4>
         <p className="hof-founding-p">
-          The pioneers who started it all. Without these six, none of this would exist.
+          The six students who started ALSA.
         </p>
       </div>
       <motion.div
@@ -256,7 +254,6 @@ function FoundingTeam({ data, onPeek }) {
             </div>
             <div className="hof-founding-name">{m.name}</div>
             <div className="hof-founding-role">{m.role}</div>
-            <div className="hof-founding-pioneer">Pioneer</div>
           </motion.div>
         ))}
       </motion.div>

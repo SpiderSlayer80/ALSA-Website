@@ -20,7 +20,7 @@ export default function About() {
       <div className="lattice" aria-hidden="true" />
       <div className="wrap">
         <h2 className="sec-h about-h" data-r>
-          Sri Lankan students.<br />One Auckland network.
+          Sri Lankan students<br />at the University of Auckland.
         </h2>
         <div className="about-grid">
           <div>
@@ -30,10 +30,9 @@ export default function About() {
               <img src={nzFlag} alt="" loading="lazy" decoding="async" />
             </div>
             <p className="about-lead" data-r style={{ '--i': 2 }}>
-              ALSA started in 2020 so Sri Lankan students in Auckland could find each
-              other. Five years on, we're the largest Sri Lankan student collective in
-              New Zealand: undergrads, postgrads and alumni across every major
-              university, still run entirely by students, for students.
+              ALSA started in 2020 so Sri Lankan students at the University of Auckland
+              could find each other. Six years on it is still run entirely by students, with a new
+              committee every year and members from first-years to postgrads and alumni.
             </p>
           </div>
 

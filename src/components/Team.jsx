@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { TEAM } from '../data/site';
+import { TEAM, SITE } from '../data/site';
 import TiltCard from './TiltCard';
 import HallOfFame from './HallOfFame';
 import useOverlay from '../hooks/useOverlay';
@@ -105,8 +105,8 @@ export default function Team() {
         viewport={{ once: true, margin: '-80px' }}
         transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
       >
-        <h2 className="sec-h">The team behind ALSA</h2>
-        <p className="section-sub">The students who run the events and read every message.</p>
+        <h2 className="sec-h">The {SITE.year} committee</h2>
+        <p className="section-sub">The students running ALSA this year. Tap a photo to read their intro.</p>
       </motion.div>
 
       {visibleGroups.map(({ label, members }) => (
@@ -142,7 +142,7 @@ export default function Team() {
       {showAll && hasLead && grouped.length > LEAD_GROUPS.length && (
         <div className="team-more">
           <button type="button" className="btn-o btn-o-dark" aria-expanded="true" onClick={() => setShowAll(false)}>
-            Show fewer
+            Show less
           </button>
         </div>
       )}

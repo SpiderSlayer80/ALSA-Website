@@ -45,7 +45,7 @@ export default function Events() {
         <h2 className="sec-h">What's on</h2>
         <p className="section-sub">
           {upcoming.length > 0
-            ? "What's coming up next."
+            ? <>Dates, places and tickets. New events go up on Instagram first.</>
             : <>Nothing is on the calendar right now. The last few are in the <a className="inline-link" href="#gallery">gallery</a>.</>}
         </p>
       </motion.div>
@@ -82,10 +82,10 @@ function NoUpcomingCard() {
       </div>
 
       <div className="nu-body">
-        <h3 className="nu-title">The next one's in the works</h3>
+        <h3 className="nu-title">The next one is being planned</h3>
         <p className="nu-sub">
-          Our {SITE.year} committee is busy planning the next ALSA gathering.
-          Follow along and you'll be first in line when it drops.
+          The {SITE.year} committee is working on it now. Dates go up on Instagram
+          first, so following {SITE.instagramHandle} is the quickest way to hear.
         </p>
 
         <div className="nu-cta-row">
@@ -156,7 +156,7 @@ function UpcomingFeature({ event }) {
     >
       <div className="fe-tagline">
         <span className="fe-dot" />
-        <span>Upcoming · Next on the calendar</span>
+        <span>Coming up</span>
       </div>
 
       <div className="fe-grid">
@@ -164,7 +164,7 @@ function UpcomingFeature({ event }) {
           type="button"
           className={`fe-poster-wrap ${ticketed ? 'is-ticketed' : ''} ${open ? 'is-open' : ''}`}
           onClick={onPosterClick}
-          aria-label={ticketed ? `Buy tickets for ${event.title}` : `Show details for ${event.title}`}
+          aria-label={ticketed ? `Get tickets for ${event.title} on Eventbrite` : `${open ? 'Hide' : 'Show'} details for ${event.title}`}
         >
           {poster ? (
             <img loading="lazy" decoding="async" src={poster} alt={event.title} className="fe-poster" />
@@ -179,7 +179,7 @@ function UpcomingFeature({ event }) {
             <div className="fe-hover-overlay">
               <div className="fe-hover-inner">
                 <span className="fe-hover-icon"><TicketIcon size={36} /></span>
-                <span className="fe-hover-text">Buy Tickets</span>
+                <span className="fe-hover-text">Get tickets</span>
                 <span className="fe-hover-sub">Opens Eventbrite</span>
               </div>
             </div>
@@ -189,7 +189,7 @@ function UpcomingFeature({ event }) {
             <div className="fe-hover-overlay fe-hover-info">
               <div className="fe-hover-inner">
                 <span className="fe-hover-icon"><InfoIcon size={32} /></span>
-                <span className="fe-hover-text">{open ? 'Hide details' : 'View details'}</span>
+                <span className="fe-hover-text">{open ? 'Hide details' : 'Show details'}</span>
               </div>
             </div>
           )}
@@ -204,7 +204,7 @@ function UpcomingFeature({ event }) {
             <li><span className="fe-meta-icon"><PinIcon size={15} /></span><span>{event.location}</span></li>
             <li>
               <span className="fe-meta-icon"><TicketIcon size={15} /></span>
-              <span>{ticketed ? 'Ticketed via Eventbrite' : 'Free entry, no tickets required'}</span>
+              <span>{ticketed ? 'Tickets on Eventbrite' : 'Free, no ticket needed'}</span>
             </li>
           </ul>
 
@@ -238,7 +238,7 @@ function UpcomingFeature({ event }) {
                   </li>
                 ))}
               </ul>
-              <p className="fe-tickets-foot">Secure checkout via Eventbrite.</p>
+              <p className="fe-tickets-foot">You pay on Eventbrite.</p>
             </div>
           )}
 
@@ -250,7 +250,7 @@ function UpcomingFeature({ event }) {
                 target="_blank"
                 rel="noreferrer"
               >
-                <TicketIcon size={16} /> Buy Tickets
+                <TicketIcon size={16} /> Get tickets
               </a>
             ) : (
               <button
@@ -258,10 +258,10 @@ function UpcomingFeature({ event }) {
                 className="fe-cta fe-cta-ghost"
                 onClick={() => setOpen(v => !v)}
               >
-                {open ? 'Hide details' : 'View details'}
+                {open ? 'Hide details' : 'Show details'}
               </button>
             )}
-            <a href="#contact" className="fe-cta-link">Questions? Get in touch <ArrowRightIcon /></a>
+            <a href="#contact" className="fe-cta-link">Ask us about it <ArrowRightIcon /></a>
           </div>
         </div>
       </div>
