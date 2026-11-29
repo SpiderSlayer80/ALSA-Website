@@ -199,6 +199,36 @@ export const SPONSORS = [
 // The first entry is displayed larger as the featured/most recent event.
 export const GALLERY_EVENTS = [
   // ── 2026 ──────────────────────────────────────────────────────────────────
+  // Dates were confirmed by the committee. albumUrl is the event's folder in the shared
+  // PHOTOS folder on Drive.
+  {
+    title: 'Quiz Night 2026',
+    date: '16 September 2026',
+    year: 2026,
+    photo: 'src/Covers/Quiz Night 2026.jpg',
+    albumUrl: 'https://drive.google.com/drive/folders/16yyGLlpyVjRz7fOGOtOjFiVo-cmepOFs?usp=sharing',
+  },
+  {
+    title: 'Cricket Tri Series 2026',
+    date: '12 September 2026',
+    year: 2026,
+    photo: 'src/Covers/Cricket Tri Series 2026.jpg',
+    albumUrl: 'https://drive.google.com/drive/folders/1Y4lDWtTqG9VlYUnPgym1R3DYKfs4cybV?usp=sharing',
+  },
+  {
+    title: 'Futsal 2026',
+    date: '1 August 2026',
+    year: 2026,
+    photo: 'src/Covers/Futsal 2026.jpg',
+    albumUrl: 'https://drive.google.com/drive/folders/14EwzewyXrr9-iUTVyLlEEf2zItPaCATg?usp=sharing',
+  },
+  {
+    title: 'Bouquet Making 2026',
+    date: '5 June 2026',
+    year: 2026,
+    photo: 'src/Covers/Bouquet Making 2026.jpg',
+    albumUrl: 'https://drive.google.com/drive/folders/1cxOC1ducG2dq77jgDJyUBcnS77J5TBdr?usp=sharing',
+  },
   {
     title: 'New Year\'s 2026',
     date: '24 April 2026',
