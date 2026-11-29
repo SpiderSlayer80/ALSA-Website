@@ -31,6 +31,41 @@ export const NAV_LINKS = [
 // the section in view is one of NAV_LINKS; on the others (join, faq, ...) nothing is lit.
 export const PAGE_SECTIONS = ['home', 'about', 'events', 'gallery', 'join', 'faq', 'team', 'sponsors', 'contact'];
 
+// ─── Hero: the scroll story ───────────────────────────────────────────────────
+// HERO_CHAPTERS: the big words on the gold card as the hero scrolls (the first one's text is
+// SITE.description). Keep titles short (one or two lines) and texts to about two lines.
+export const HERO_CHAPTERS = [
+  { title: 'A home away from home.', text: '' },
+  { title: 'Meet people.',  text: 'Seniors who remember their first week look out for the people just arriving.' },
+  { title: 'Celebrate.',    text: 'Avurudu games, Raaga on stage and kiribath.' },
+  { title: 'Play.',         text: 'The cricket match against AUIS, futsal, karaoke and a stein or two.' },
+  { title: 'Come along.',   text: 'Full membership is NZD $10 a year. Social is free.' },
+];
+
+// HERO_WALL: four columns of photographs that drift past the card (phones show the first two).
+// Each photo is a file in src/Photos that starts with "hero-", cut to 4:5 around the people.
+// Five tiles per column keeps the columns long enough for the whole scroll.
+const TILE = {
+  buns:      { photo: 'hero-avurudu-buns.jpg',    label: 'Avurudu 2026',        alt: 'Two ALSA members in batik shirts about to bite buns hanging from strings at Avurudu' },
+  four:      { photo: 'hero-avurudu-four.jpg',    label: 'Avurudu 2026',        alt: 'Four ALSA members smiling together at Avurudu' },
+  pair:      { photo: 'hero-avurudu-pair.jpg',    label: 'Avurudu 2026',        alt: 'Two ALSA members, one in a red saree, smiling at Avurudu' },
+  sarees:    { photo: 'hero-avurudu-sarees.jpg',  label: 'Avurudu 2026',        alt: 'Two ALSA members, one in a pink saree, smiling at Avurudu' },
+  strings:   { photo: 'hero-avurudu-strings.jpg', label: 'Avurudu 2026',        alt: 'An ALSA member smiling as she ties the strings for an Avurudu game' },
+  thumbs:    { photo: 'hero-avurudu-thumbs.jpg',  label: 'Avurudu 2026',        alt: 'Two ALSA members at Avurudu, one giving a thumbs up' },
+  flag:      { photo: 'hero-flag.jpg',            label: 'Meet & Greet 2026',   alt: 'Two ALSA members holding up the Sri Lankan flag at the Meet and Greet' },
+  threeGuys: { photo: 'hero-three-guys.jpg',      label: 'Meet & Greet 2026',   alt: 'Three ALSA members smiling together, one in a Sri Lanka cricket shirt' },
+  waka:      { photo: 'hero-waka.jpg',            label: 'Waka Ama 2026',       alt: 'Two ALSA members in life jackets on the beach before the waka ama race' },
+  futsal:    { photo: 'hero-futsal.jpg',          label: 'Futsal 2026',         alt: 'Futsal players cheering with their arms raised' },
+  bouquet:   { photo: 'hero-bouquet.jpg',         label: 'Bouquet Making 2026', alt: 'ALSA members holding the bouquets they made' },
+  cricket:   { photo: 'hero-cricket.jpg',         label: 'Cricket Tri Series 2026', alt: 'Cricketers in blue raising their bats in celebration' },
+};
+export const HERO_WALL = [
+  [TILE.pair,      TILE.futsal,    TILE.strings,  TILE.flag,    TILE.buns],
+  [TILE.cricket,   TILE.sarees,    TILE.waka,     TILE.thumbs,  TILE.four],
+  [TILE.bouquet,   TILE.threeGuys, TILE.four,     TILE.strings, TILE.futsal],
+  [TILE.thumbs,    TILE.flag,      TILE.sarees,   TILE.cricket, TILE.pair],
+];
+
 // ─── About pillars ───────────────────────────────────────────────────────────
 export const PILLARS = [
 // icon: key into the PILLAR_ICONS map in About.jsx (custom SVG line icons)
