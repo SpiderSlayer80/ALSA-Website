@@ -42,28 +42,33 @@ export const HERO_CHAPTERS = [
   { title: 'Come along.',   text: 'Full membership is NZD $10 a year. Social is free.' },
 ];
 
-// HERO_WALL: four columns of photographs that drift past the card (phones show the first two).
-// Each photo is a file in src/Photos that starts with "hero-", cut to 4:5 around the people.
-// Five tiles per column keeps the columns long enough for the whole scroll.
+// HERO_WALL: four columns of photographs that drift past the card (phones and small screens show the
+// first two). Each photo is a file in src/Photos that starts with "hero-". `ar` is the tile's shape:
+// 4 / 5 (portrait), 1 / 1 (square) or 4 / 3 (landscape); pick busy, bright shots, big groups in landscape.
+// Keep six tiles per column so the columns always cover the screen, and keep one photo out of the same
+// row in two columns.
+const P = '4 / 5', S = '1 / 1', L = '4 / 3';
 const TILE = {
-  buns:      { photo: 'hero-avurudu-buns.jpg',    label: 'Avurudu 2026',        alt: 'Two ALSA members in batik shirts about to bite buns hanging from strings at Avurudu' },
-  four:      { photo: 'hero-avurudu-four.jpg',    label: 'Avurudu 2026',        alt: 'Four ALSA members smiling together at Avurudu' },
-  pair:      { photo: 'hero-avurudu-pair.jpg',    label: 'Avurudu 2026',        alt: 'Two ALSA members, one in a red saree, smiling at Avurudu' },
-  sarees:    { photo: 'hero-avurudu-sarees.jpg',  label: 'Avurudu 2026',        alt: 'Two ALSA members, one in a pink saree, smiling at Avurudu' },
-  strings:   { photo: 'hero-avurudu-strings.jpg', label: 'Avurudu 2026',        alt: 'An ALSA member smiling as she ties the strings for an Avurudu game' },
-  thumbs:    { photo: 'hero-avurudu-thumbs.jpg',  label: 'Avurudu 2026',        alt: 'Two ALSA members at Avurudu, one giving a thumbs up' },
-  flag:      { photo: 'hero-flag.jpg',            label: 'Meet & Greet 2026',   alt: 'Two ALSA members holding up the Sri Lankan flag at the Meet and Greet' },
-  threeGuys: { photo: 'hero-three-guys.jpg',      label: 'Meet & Greet 2026',   alt: 'Three ALSA members smiling together, one in a Sri Lanka cricket shirt' },
-  waka:      { photo: 'hero-waka.jpg',            label: 'Waka Ama 2026',       alt: 'Two ALSA members in life jackets on the beach before the waka ama race' },
-  futsal:    { photo: 'hero-futsal.jpg',          label: 'Futsal 2026',         alt: 'Futsal players cheering with their arms raised' },
-  bouquet:   { photo: 'hero-bouquet.jpg',         label: 'Bouquet Making 2026', alt: 'ALSA members holding the bouquets they made' },
-  cricket:   { photo: 'hero-cricket.jpg',         label: 'Cricket Tri Series 2026', alt: 'Cricketers in blue raising their bats in celebration' },
+  futsalCrowd:  { photo: 'hero-futsal-crowd.jpg',   ar: L, alt: 'The whole futsal turnout lined up on the rooftop court, about sixty people in red, white and black' },
+  futsalCircle: { photo: 'hero-futsal-circle.jpg',  ar: S, alt: 'A circle of ALSA members on the futsal court listening to a speaker with a microphone' },
+  futsal:       { photo: 'hero-futsal.jpg',         ar: P, alt: 'Futsal players cheering with their arms raised' },
+  cricket:      { photo: 'hero-cricket.jpg',        ar: P, alt: 'Cricketers in blue raising their bats in celebration' },
+  meetCircle:   { photo: 'hero-meet-circle.jpg',    ar: L, alt: 'A big circle of students playing a game under the trees at the Meet and Greet' },
+  flag:         { photo: 'hero-flag.jpg',           ar: P, alt: 'Two ALSA members holding up the Sri Lankan flag at the Meet and Greet' },
+  threeGuys:    { photo: 'hero-three-guys.jpg',     ar: P, alt: 'Three ALSA members smiling together, one in a Sri Lanka cricket shirt' },
+  wakaCrew:     { photo: 'hero-waka-crew.jpg',      ar: S, alt: 'ALSA members in bright life jackets holding paddles, laughing before the waka ama race' },
+  wakaCrowd:    { photo: 'hero-waka-crowd.jpg',     ar: S, alt: 'A huddle of ALSA members in life jackets at the waka ama race' },
+  waka:         { photo: 'hero-waka.jpg',           ar: P, alt: 'Two ALSA members in life jackets on the beach before the waka ama race' },
+  bouquetCrowd: { photo: 'hero-bouquet-crowd.jpg',  ar: S, alt: 'ALSA members crowded round a table making flower bouquets' },
+  bouquet:      { photo: 'hero-bouquet.jpg',        ar: P, alt: 'Three ALSA members holding the bouquets they made' },
+  games:        { photo: 'hero-avurudu-games.jpg',  ar: L, alt: 'Five ALSA members in batik shirts kneeling in a row at Avurudu, each about to bite a bun hanging on a string' },
+  sarees:       { photo: 'hero-avurudu-sarees.jpg', ar: P, alt: 'Two ALSA members, one in a pink saree, smiling at Avurudu' },
 };
 export const HERO_WALL = [
-  [TILE.pair,      TILE.futsal,    TILE.strings,  TILE.flag,    TILE.buns],
-  [TILE.cricket,   TILE.sarees,    TILE.waka,     TILE.thumbs,  TILE.four],
-  [TILE.bouquet,   TILE.threeGuys, TILE.four,     TILE.strings, TILE.futsal],
-  [TILE.thumbs,    TILE.flag,      TILE.sarees,   TILE.cricket, TILE.pair],
+  [TILE.futsalCrowd,  TILE.flag,       TILE.wakaCrew,  TILE.cricket,   TILE.bouquetCrowd, TILE.games],
+  [TILE.meetCircle,   TILE.futsal,     TILE.sarees,    TILE.wakaCrowd, TILE.threeGuys,    TILE.futsalCircle],
+  [TILE.bouquet,      TILE.futsalCircle, TILE.waka,    TILE.meetCircle, TILE.flag,        TILE.futsalCrowd],
+  [TILE.wakaCrew,     TILE.sarees,     TILE.games,     TILE.bouquet,   TILE.cricket,      TILE.wakaCrowd],
 ];
 
 // ─── About pillars ───────────────────────────────────────────────────────────

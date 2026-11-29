@@ -63,6 +63,8 @@ export default function Hero() {
   return (
     <section id="home" className={`hero t-bright${reduce ? ' is-still' : ''}`} ref={ref}>
       <div className="hero-stage">
+        <div className="field-pattern" aria-hidden="true" />
+        <div className="field-disc" aria-hidden="true" />
         <div className="hero-wall" aria-hidden="false" role="group" aria-label="Photos from the 2026 season">
           {HERO_WALL.map((tiles, i) => (
             <div key={i} className={`wall-col ${i % 2 === 0 ? 'up' : 'down'}`}>
@@ -76,9 +78,8 @@ export default function Hero() {
                   const src = photos[`../Photos/${t.photo}`];
                   if (!src) return null;
                   return (
-                    <figure className="wall-tile" key={`${t.photo}-${k}`}>
+                    <figure className="wall-tile" key={`${t.photo}-${k}`} style={{ aspectRatio: t.ar }}>
                       <img src={src} alt={t.alt} decoding="async" draggable={false} {...(i === 0 && k === 0 ? { fetchpriority: 'high' } : {})} />
-                      <figcaption>{t.label}</figcaption>
                     </figure>
                   );
                 })}
