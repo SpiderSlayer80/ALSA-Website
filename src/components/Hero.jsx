@@ -119,7 +119,7 @@ export default function Hero() {
               <AnimatePresence mode="popLayout" initial={false} custom={dir}>
                 <motion.div key={chapter} className="swap-in" custom={dir} variants={swap} initial="enter" animate="center" exit="exit">
                   <div className="hero-title">{ch.title}</div>
-                  <p className="hero-text">{ch.text || SITE.description}</p>
+                  <p className="hero-text"><span className="t-long">{ch.text || SITE.description}</span><span className="t-short">{ch.short || ch.text || SITE.description}</span></p>
                 </motion.div>
               </AnimatePresence>
             </div>

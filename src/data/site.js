@@ -35,40 +35,51 @@ export const PAGE_SECTIONS = ['home', 'about', 'events', 'gallery', 'join', 'faq
 // HERO_CHAPTERS: the big words on the gold card as the hero scrolls (the first one's text is
 // SITE.description). Keep titles short (one or two lines) and texts to about two lines.
 export const HERO_CHAPTERS = [
-  { title: 'A home away from home.', text: '' },
+  // text '' means SITE.description; `short` is the one-line version phones show
+  { title: 'A home away from home.', text: '', short: 'The student-run club for Sri Lankan students at the University of Auckland.' },
   { title: 'Meet people.',  text: 'Seniors who remember their first week look out for the people just arriving.' },
   { title: 'Celebrate.',    text: 'Avurudu games, Raaga on stage and kiribath.' },
   { title: 'Play.',         text: 'The cricket match against AUIS, futsal, karaoke and a stein or two.' },
   { title: 'Come along.',   text: 'Full membership is NZD $10 a year. Social is free.' },
 ];
 
-// HERO_WALL: four columns of photographs that drift past the card (phones and small screens show the
-// first two). Each photo is a file in src/Photos that starts with "hero-". `ar` is the tile's shape:
-// 4 / 5 (portrait), 1 / 1 (square) or 4 / 3 (landscape); pick busy, bright shots, big groups in landscape.
-// Keep six tiles per column so the columns always cover the screen, and keep one photo out of the same
-// row in two columns.
+// HERO_WALL: four columns of photographs that drift past the card (phones show the first three). The
+// photos can be from any year. Each of the 24 slots is a DIFFERENT photograph: a file in src/Photos that starts with "hero-".
+// `ar` is the tile's shape: 4 / 5 (portrait), 1 / 1 (square) or 4 / 3 (landscape). Pick bright, busy shots,
+// big groups in landscape. Keep six tiles per column, and keep each column's shapes adding up to at least
+// 6.2 (portrait 1.25, square 1, landscape 0.75) so the columns always cover the screen.
 const P = '4 / 5', S = '1 / 1', L = '4 / 3';
 const TILE = {
-  futsalCrowd:  { photo: 'hero-futsal-crowd.jpg',   ar: L, alt: 'The whole futsal turnout lined up on the rooftop court, about sixty people in red, white and black' },
-  futsalCircle: { photo: 'hero-futsal-circle.jpg',  ar: S, alt: 'A circle of ALSA members on the futsal court listening to a speaker with a microphone' },
-  futsal:       { photo: 'hero-futsal.jpg',         ar: P, alt: 'Futsal players cheering with their arms raised' },
-  cricket:      { photo: 'hero-cricket.jpg',        ar: P, alt: 'Cricketers in blue raising their bats in celebration' },
-  meetCircle:   { photo: 'hero-meet-circle.jpg',    ar: L, alt: 'A big circle of students playing a game under the trees at the Meet and Greet' },
-  flag:         { photo: 'hero-flag.jpg',           ar: P, alt: 'Two ALSA members holding up the Sri Lankan flag at the Meet and Greet' },
-  threeGuys:    { photo: 'hero-three-guys.jpg',     ar: P, alt: 'Three ALSA members smiling together, one in a Sri Lanka cricket shirt' },
-  wakaCrew:     { photo: 'hero-waka-crew.jpg',      ar: S, alt: 'ALSA members in bright life jackets holding paddles, laughing before the waka ama race' },
-  wakaCrowd:    { photo: 'hero-waka-crowd.jpg',     ar: S, alt: 'A huddle of ALSA members in life jackets at the waka ama race' },
-  waka:         { photo: 'hero-waka.jpg',           ar: P, alt: 'Two ALSA members in life jackets on the beach before the waka ama race' },
-  bouquetCrowd: { photo: 'hero-bouquet-crowd.jpg',  ar: S, alt: 'ALSA members crowded round a table making flower bouquets' },
-  bouquet:      { photo: 'hero-bouquet.jpg',        ar: P, alt: 'Three ALSA members holding the bouquets they made' },
-  games:        { photo: 'hero-avurudu-games.jpg',  ar: L, alt: 'Five ALSA members in batik shirts kneeling in a row at Avurudu, each about to bite a bun hanging on a string' },
-  sarees:       { photo: 'hero-avurudu-sarees.jpg', ar: P, alt: 'Two ALSA members, one in a pink saree, smiling at Avurudu' },
+  futsalCrowd:   { photo: 'hero-futsal-crowd.jpg',    ar: L, alt: 'The whole futsal turnout lined up on the rooftop court, about sixty people in red, white and black' },
+  futsalCircle:  { photo: 'hero-futsal-circle.jpg',   ar: S, alt: 'A circle of ALSA members on the futsal court listening to a speaker with a microphone' },
+  futsal:        { photo: 'hero-futsal.jpg',          ar: P, alt: 'Futsal players cheering with their arms raised' },
+  futsalStands:  { photo: 'hero-futsal-stands.jpg',   ar: S, alt: 'A crowd of futsal players and ALSA members mingling beside the registration table' },
+  futsalPlayers: { photo: 'hero-futsal-players.jpg',  ar: P, alt: 'Futsal players in red shirts gathered round a speaker on the court' },
+  cricket:       { photo: 'hero-cricket.jpg',         ar: P, alt: 'Cricketers in blue raising their bats in celebration' },
+  cricketThree:  { photo: 'hero-cricket-three.jpg',   ar: S, alt: 'Three ALSA members in hoodies smiling at the cricket day' },
+  cricketWalk:   { photo: 'hero-cricket-walk.jpg',    ar: S, alt: 'Three ALSA cricketers in blue walking off the pitch in the sun' },
+  basketball:    { photo: 'hero-basketball.jpg',       ar: L, alt: 'A ten-person ALSA basketball team in colourful jerseys posing with the ball (2023 tournament)' },
+  meetCircle:    { photo: 'hero-meet-circle.jpg',     ar: L, alt: 'A big circle of students playing a game under the trees at the Meet and Greet' },
+  meetReaders:   { photo: 'hero-meet-readers.jpg',    ar: P, alt: 'Students in a close group reading cards together at the Meet and Greet' },
+  meetGirls:     { photo: 'hero-meet-girls.jpg',      ar: S, alt: 'Four friends posing together with the Meet and Greet crowd behind them' },
+  flag:          { photo: 'hero-flag.jpg',            ar: P, alt: 'Two ALSA members holding up the Sri Lankan flag at the Meet and Greet' },
+  flagTrio:      { photo: 'hero-flag-trio.jpg',       ar: L, alt: 'Three ALSA members holding the Sri Lankan flag in front of the Meet and Greet crowd' },
+  threeGuys:     { photo: 'hero-three-guys.jpg',      ar: P, alt: 'Three ALSA members smiling together, one in a Sri Lanka cricket shirt' },
+  waka:          { photo: 'hero-waka.jpg',            ar: P, alt: 'Two ALSA members in life jackets on the beach before the waka ama race' },
+  wakaCrew:      { photo: 'hero-waka-crew.jpg',       ar: S, alt: 'ALSA members in bright life jackets holding paddles, laughing before the waka ama race' },
+  wakaCrowd:     { photo: 'hero-waka-crowd.jpg',      ar: S, alt: 'A huddle of ALSA members in life jackets at the waka ama race' },
+  wakaBoats:     { photo: 'hero-waka-boats.jpg',      ar: L, alt: 'A waka ama crew paddling across the harbour with the city behind' },
+  wakaBeach:     { photo: 'hero-waka-beach.jpg',      ar: S, alt: 'Two ALSA members in life jackets smiling on the beach' },
+  wakaPaddles:   { photo: 'hero-waka-paddles.jpg',    ar: P, alt: 'A crowd of paddlers in life jackets on the sunny waka ama race grounds' },
+  bouquet:       { photo: 'hero-bouquet.jpg',         ar: P, alt: 'Three ALSA members holding the bouquets they made' },
+  bouquetCrowd:  { photo: 'hero-bouquet-crowd.jpg',   ar: S, alt: 'ALSA members crowded round a table making flower bouquets' },
+  cricket2022:   { photo: 'hero-cricket-2022.jpg',    ar: P, alt: 'Two ALSA cricketers in blue jerseys laughing together (2022 match against AUIS)' },
 };
 export const HERO_WALL = [
-  [TILE.futsalCrowd,  TILE.flag,       TILE.wakaCrew,  TILE.cricket,   TILE.bouquetCrowd, TILE.games],
-  [TILE.meetCircle,   TILE.futsal,     TILE.sarees,    TILE.wakaCrowd, TILE.threeGuys,    TILE.futsalCircle],
-  [TILE.bouquet,      TILE.futsalCircle, TILE.waka,    TILE.meetCircle, TILE.flag,        TILE.futsalCrowd],
-  [TILE.wakaCrew,     TILE.sarees,     TILE.games,     TILE.bouquet,   TILE.cricket,      TILE.wakaCrowd],
+  [TILE.futsalCrowd, TILE.flag,      TILE.wakaCrew,  TILE.cricket,   TILE.basketball, TILE.cricket2022],
+  [TILE.meetCircle,  TILE.futsal,    TILE.wakaCrowd, TILE.threeGuys, TILE.futsalStands, TILE.wakaPaddles],
+  [TILE.bouquet,     TILE.futsalCircle, TILE.wakaBoats, TILE.cricketWalk, TILE.waka,    TILE.meetGirls],
+  [TILE.wakaBeach,   TILE.flagTrio,  TILE.bouquetCrowd, TILE.futsalPlayers, TILE.meetReaders, TILE.cricketThree],
 ];
 
 // ─── About pillars ───────────────────────────────────────────────────────────
