@@ -30,6 +30,11 @@ const swap = {
   exit: dir => ({ y: dir > 0 ? '-70%' : '70%', opacity: 0, transition: { duration: 0.28, ease: EASE } }),
 };
 
+// the title as its lines (HERO_CHAPTERS `title`, split on "|"), with the accent line in gold
+function renderTitle(title, accent) {
+  return title.split('|').map((line, i) => <span key={i} className={`t-l${i === accent ? ' acc' : ''}`}>{line} </span>);
+}
+
 export default function Hero() {
   const ref = useRef(null);
   const reduce = useReducedMotion();
@@ -120,7 +125,7 @@ export default function Hero() {
             <div className="hero-swap" aria-hidden="true">
               <AnimatePresence mode="popLayout" initial={false} custom={dir}>
                 <motion.div key={chapter} className="swap-in" custom={dir} variants={swap} initial="enter" animate="center" exit="exit">
-                  <div className="hero-title">{ch.title}</div>
+                  <div className="hero-title">{renderTitle(ch.title, ch.accent)}</div>
                   <p className="hero-text"><span className="t-long">{ch.text || SITE.description}</span><span className="t-short">{ch.short || ch.text || SITE.description}</span></p>
                 </motion.div>
               </AnimatePresence>

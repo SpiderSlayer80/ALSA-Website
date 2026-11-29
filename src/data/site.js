@@ -32,15 +32,16 @@ export const NAV_LINKS = [
 export const PAGE_SECTIONS = ['home', 'about', 'events', 'gallery', 'join', 'faq', 'team', 'sponsors', 'contact'];
 
 // ─── Hero: the scroll story ───────────────────────────────────────────────────
-// HERO_CHAPTERS: the big words on the gold card as the hero scrolls (the first one's text is
-// SITE.description). Keep titles short (one or two lines) and texts to about two lines.
+// HERO_CHAPTERS: the big words as the hero scrolls. Every title is THREE short lines separated by "|"
+// (phones stack them; the desktop card runs them together), and `accent` is the number of the line shown in
+// gold (0 is the first). Keep each line short (about nine characters) so it fits a phone at poster size.
+// `text` is the line under the title ('' means SITE.description); `short` is the version phones show.
 export const HERO_CHAPTERS = [
-  // text '' means SITE.description; `short` is the one-line version phones show
-  { title: 'A home away from home.', text: '', short: 'The student-run club for Sri Lankan students at the University of Auckland.' },
-  { title: 'Meet people.',  text: 'Seniors who remember their first week look out for the people just arriving.' },
-  { title: 'Celebrate.',    text: 'Avurudu games, Raaga on stage and kiribath.' },
-  { title: 'Play.',         text: 'The cricket match against AUIS, futsal, karaoke and a stein or two.' },
-  { title: 'Come along.',   text: 'Full membership is NZD $10 a year. Social is free.' },
+  { title: 'A home|away from|home.',      accent: 1, text: '', short: 'The student-run club for Sri Lankan students at the University of Auckland.' },
+  { title: 'Meet|your|people.',           accent: 1, text: 'Seniors who remember their first week look out for new arrivals.' },
+  { title: 'Celebrate|with|us.',          accent: 1, text: 'Avurudu games, Raaga on stage and kiribath.' },
+  { title: 'Cricket,|futsal,|karaoke.',   accent: 1, text: 'Plus the match against AUIS, and a stein or two.' },
+  { title: 'Come|along|too.',             accent: 1, text: 'Full membership is NZD $10 a year. Social is free.' },
 ];
 
 // HERO_WALL: four columns of photographs that drift past the card (phones show the first three). The
