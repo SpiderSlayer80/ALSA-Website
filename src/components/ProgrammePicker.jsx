@@ -5,44 +5,9 @@
 // so nobody gets stuck. Motion: the list opens with a short ease-out from its top edge; moving
 // through it with the keyboard is instant (it happens dozens of times a session).
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { UOA_PROGRAMMES, PROGRAMME_ALIASES } from '../data/uoaProgrammes';
+import { UOA_PROGRAMMES, NOT_LISTED } from '../data/uoaProgrammes';
+import { norm, PROGRAMME_INDEX, searchProgrammes, exactProgramme } from '../utils/programmeSearch';
 import { ChevronDownIcon } from './icons';
-
-export const NOT_LISTED = "My programme isn't listed";
-
-const norm = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
-
-// Built once: every programme with its group and a normalised search text (name + short forms).
-const INDEX = UOA_PROGRAMMES.flatMap((g, gi) =>
-  [...g.items].sort((a, b) => a.localeCompare(b)).map(name => {
-    const aliases = name.split('/').flatMap(part => PROGRAMME_ALIASES[part] || []);
-    const n = norm(name);
-    return { name, group: g.group, gi, n, hay: `${n} ${aliases.map(norm).join(' ')}`, aliases: aliases.map(norm) };
-  }),
-);
-const BY_NORM = new Map(INDEX.map(p => [p.n, p.name]));
-const NAMES = new Set(INDEX.map(p => p.name));
-
-// true for a programme on the list, or the "not listed" choice
-export const isProgrammeChoice = name => NAMES.has(name) || name === NOT_LISTED;
-
-function search(query) {
-  const q = norm(query);
-  if (!q) return null; // no query: show the full grouped list
-  const tokens = q.split(' ');
-  const wordStart = (hay, t) => hay.startsWith(t) || hay.includes(` ${t}`);
-  return INDEX
-    .filter(p => tokens.every(t => p.hay.includes(t)))
-    .map(p => {
-      let score = 2;
-      if (p.n.startsWith(q) || p.aliases.includes(q)) score = 0;
-      else if (tokens.every(t => wordStart(p.hay, t))) score = 1;
-      return { ...p, score };
-    })
-    // best match first; among equals, the group order in the data file (bachelor's first, since
-    // most members are undergrads), then the shortest name, so "Bachelor of Science" beats its conjoints
-    .sort((a, b) => a.score - b.score || a.gi - b.gi || a.name.length - b.name.length || a.name.localeCompare(b.name));
-}
 
 function Highlight({ text, query }) {
   const tokens = norm(query).split(' ').filter(Boolean);
@@ -66,9 +31,9 @@ export default function ProgrammePicker({ id, value, onChange, invalid, describe
     if (document.activeElement !== inputRef.current) setQuery(value || '');
   }, [value]);
 
-  const results = useMemo(() => search(query), [query]);
+  const results = useMemo(() => searchProgrammes(query), [query]);
   // the options, in the order they are shown; "not listed" always closes the list
-  const options = useMemo(() => [...(results ?? INDEX).map(p => p.name), NOT_LISTED], [results]);
+  const options = useMemo(() => [...(results ?? PROGRAMME_INDEX).map(p => p.name), NOT_LISTED], [results]);
 
   useEffect(() => {
     if (!open || active < 0) return;
@@ -115,12 +80,12 @@ export default function ProgrammePicker({ id, value, onChange, invalid, describe
     setActive(-1);
     // typed the full name exactly? count it as picked
     if (!value && query.trim()) {
-      const exact = BY_NORM.get(norm(query));
+      const exact = exactProgramme(query);
       if (exact) choose(exact);
     }
   }
 
-  const count = results ? results.length : INDEX.length;
+  const count = results ? results.length : PROGRAMME_INDEX.length;
 
   let shown = 0; // running option index while rendering grouped rows
   const row = (name, extra) => {
@@ -177,7 +142,7 @@ export default function ProgrammePicker({ id, value, onChange, invalid, describe
               : <li className="pp-empty" role="presentation">No programme matches "{query.trim()}".</li>
             : UOA_PROGRAMMES.map(g => [
                 <li key={`h-${g.group}`} className="pp-head" role="presentation">{g.group}</li>,
-                ...INDEX.filter(p => p.group === g.group).map(p => row(p.name)),
+                ...PROGRAMME_INDEX.filter(p => p.group === g.group).map(p => row(p.name)),
               ])}
           {row(NOT_LISTED)}
         </ul>

@@ -4,21 +4,26 @@
 //   Step 2: Personal details, with an inline error under each field that needs fixing.
 //   Step 3: Payment (Stripe card element) or free confirmation.
 // On submit, data goes to the Apps Script endpoint and the success Modal is triggered via onSuccess().
-// A small non-sensitive draft (name, email, university, membership) is kept in sessionStorage so a
-// refresh mid-form does not lose it. Phone, student ID, UPI and card details are never stored.
-import { useState, useEffect, useRef, useCallback } from 'react';
+// The rules (required fields, the payload, the draft in sessionStorage) are in src/utils/joinForm.js;
+// the Stripe card fields are src/hooks/useStripeCard.js. This file is the steps and their markup.
+import { useState, useEffect, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { SITE, MEMBERSHIP_TIERS, UNIVERSITIES, STUDY_YEARS, FIELDS_OF_STUDY } from '../data/site';
+import { NOT_LISTED, stageQuestion } from '../data/uoaProgrammes';
 import { useToast } from '../context/ToastContext';
+import useStripeCard from '../hooks/useStripeCard';
 import { LockIcon, ArrowRightIcon, ArrowLeftIcon } from './icons';
 import lionFace from '../Logos/logo lion face.png?w=180';
 import joinPhoto from '../Photos/IMG_2102.JPG?w=900'; // ?w: resized WebP at build (vite.config.js)
 import LazyImg from './LazyImg';
-import ProgrammePicker, { NOT_LISTED, isProgrammeChoice } from './ProgrammePicker';
-import { stagesFor, stageQuestion } from '../data/uoaProgrammes';
+import ProgrammePicker from './ProgrammePicker';
+import { isValidEmail } from '../utils/validation';
+import {
+  ANOTHER_UNI, EMPTY_FORM, FIELD_IDS, gradYearChoices, stagesOf, validateDetails,
+  applyUniversity, applyProgramme, buildSignupPayload, loadDraft, saveDraft, clearDraft, successNote,
+} from '../utils/joinForm';
 
-// Where a UoA student is in their programme, in its own words (Part II, Stage I, Year 3...).
-const stagesOf = form => stagesFor(form.field === NOT_LISTED ? '' : form.field);
+const GRAD_YEARS = gradYearChoices();
 
 // Maps step number → how much of the progress bar is filled (animated with scaleX, so layout is untouched).
 const PROG = { 1: 0.33, 2: 0.66, 3: 1 };
@@ -28,93 +33,6 @@ const stepVariants = {
   center: { opacity: 1, x: 0, transition: { duration: 0.45, ease: [0.22, 1, 0.36, 1] } },
   exit: { opacity: 0, x: -30, transition: { duration: 0.3 } },
 };
-
-const EMPTY_FORM = {
-  firstName: '', lastName: '', email: '', phone: '',
-  atUoA: '',           // 'Yes' | 'No'
-  upi: '',             // UoA only
-  universityId: '',
-  university: '',      // one of UNIVERSITIES
-  otherUni: '',        // typed name when 'Another university' is chosen
-  field: '',          // UoA: a programme from the picker (or NOT_LISTED); others: a broad field
-  otherProgramme: '', // typed when the programme isn't listed
-  year: '',
-  gradYear: '',        // UoA only, required
-  continuing2027: '',  // 'Yes' | 'No' (stored under this column name; asked as "next year")
-  cardholderName: '',  // shown only on step 3
-  promoOptIn: false,   // opt-in to event announcement emails
-};
-
-const UOA = UNIVERSITIES[0];
-const ANOTHER_UNI = UNIVERSITIES[1];
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const DRAFT_KEY = 'alsaJoinDraft';
-const DRAFT_FIELDS = ['firstName', 'lastName', 'email', 'atUoA', 'university', 'otherUni', 'field', 'otherProgramme', 'year', 'gradYear', 'promoOptIn'];
-
-// Control ids, so the first invalid field can be focused after a failed "Continue".
-const FIELD_IDS = {
-  firstName: 'join-firstName',
-  lastName: 'join-lastName',
-  email: 'join-email',
-  university: 'join-university',
-  otherUni: 'join-otherUni',
-  upi: 'join-upi',
-  field: 'join-field',
-  otherProgramme: 'join-otherProgramme',
-  year: 'join-year',
-  gradYear: 'join-gradYear',
-};
-
-// Graduation year choices: this year and the next eight first, then recent past years for alumni.
-const THIS_YEAR = new Date().getFullYear();
-const GRAD_YEARS_AHEAD = Array.from({ length: 9 }, (_, i) => String(THIS_YEAR + i));
-const GRAD_YEARS_PAST = Array.from({ length: 6 }, (_, i) => String(THIS_YEAR - 1 - i));
-
-function loadDraft() {
-  try {
-    const raw = JSON.parse(sessionStorage.getItem(DRAFT_KEY) || 'null');
-    if (!raw || typeof raw !== 'object') return {};
-    // a draft saved before the university options changed: drop the stale choice
-    if (raw.university && !UNIVERSITIES.includes(raw.university)) { delete raw.university; delete raw.atUoA; }
-    return raw;
-  } catch (_) {
-    return {};
-  }
-}
-
-function validateDetails(form) {
-  const e = {};
-  if (!form.firstName.trim()) e.firstName = 'Enter your first name.';
-  if (!form.lastName.trim()) e.lastName = 'Enter your last name.';
-  if (!form.email.trim()) e.email = 'Enter your email address.';
-  else if (!EMAIL_RE.test(form.email.trim())) e.email = 'That email doesn\'t look right. Check for a missing @ or dot.';
-  if (!form.university) e.university = 'Choose where you study.';
-  else if (form.university === ANOTHER_UNI && !form.otherUni.trim()) e.otherUni = 'Tell us which university.';
-  if (form.atUoA === 'Yes') {
-    if (!form.upi.trim()) e.upi = 'Enter your UPI, for example lbal981.';
-    else if (!/^[a-z]+\d+$/i.test(form.upi.trim())) e.upi = 'A UPI is a few letters then numbers, like lbal981. Check it for typos.';
-    if (!form.field || !isProgrammeChoice(form.field)) e.field = 'Choose your programme from the list. Not there? Pick "My programme isn\'t listed".';
-    else if (form.field === NOT_LISTED && !form.otherProgramme.trim()) e.otherProgramme = 'Type the name of your programme.';
-    const st = stagesOf(form);
-    if (!form.year || !st.options.some(o => o.value === form.year)) {
-      e.year = st.term === 'Part' ? 'Choose which Part you are in.' : st.term === 'Stage' ? 'Choose which Stage you are in.' : 'Choose which year you are in.';
-    }
-    if (!form.gradYear) e.gradYear = 'Choose the year you expect to graduate.';
-  }
-  return e;
-}
-
-// Stripe's own card messages ("Your card number is incomplete.") are already plain language and
-// are shown as they are. Our own technical failures are replaced with something a person can act on.
-function friendlyCardError(message) {
-  return `${message}`.startsWith('Card mount failed') ||
-    `${message}`.startsWith('Stripe init failed') ||
-    `${message}`.startsWith('Payment error') ||
-    `${message}`.startsWith('Stripe failed to load')
-    ? `The secure card form couldn't load. Refresh the page and try again, or email ${SITE.email} and we'll sort it out.`
-    : message;
-}
 
 export default function Join({ onSuccess }) {
   const toast = useToast();
@@ -129,117 +47,12 @@ export default function Join({ onSuccess }) {
   const [errors, setErrors] = useState({});
   const [memError, setMemError] = useState('');
   const [confirmReset, setConfirmReset] = useState(false);
-  const [cardError, setCardErrorRaw] = useState('');
-  const setCardError = msg => setCardErrorRaw(msg ? friendlyCardError(msg) : '');
+  const { stripeRef, cardElRefs, setNumberRef, setExpiryRef, setCvcRef, cardError, setCardError, cardComplete } = useStripeCard();
   const [submitting, setSubmitting] = useState(false);
-  const [cardDone, setCardDone] = useState({ cardNumber: false, cardExpiry: false, cardCvc: false });
   const firstRender = useRef(true);
 
-  const stripeRef = useRef(null);
-  // Three Stripe elements — once you mount cardNumber, expiry/cvc are linked
-  // automatically and confirmCardPayment only needs the cardNumber reference.
-  const cardElRefs = useRef({ number: null, expiry: null, cvc: null });
-  const mountedRefs = useRef({ number: false, expiry: false, cvc: false });
-  const divRefs = useRef({ number: null, expiry: null, cvc: null });
-
   // Keep the draft up to date (non-sensitive fields only).
-  useEffect(() => {
-    try {
-      const fields = {};
-      DRAFT_FIELDS.forEach(k => { fields[k] = form[k]; });
-      sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ step: Math.min(step, 2), selMem, fields }));
-    } catch (_) {}
-  }, [form, step, selMem]);
-
-  // Stable callback refs — must NOT be recreated each render, or React will
-  // invoke them with (null) → (newNode) every render, unmounting the Stripe
-  // iframe and losing every keystroke the user typed.
-  const makeMountRef = key => node => {
-    divRefs.current[key] = node;
-    if (!node) {
-      if (mountedRefs.current[key] && cardElRefs.current[key]) {
-        try { cardElRefs.current[key].unmount(); } catch (_) {}
-        mountedRefs.current[key] = false;
-      }
-      return;
-    }
-    if (cardElRefs.current[key] && !mountedRefs.current[key]) {
-      try {
-        cardElRefs.current[key].mount(node);
-        mountedRefs.current[key] = true;
-      } catch (err) {
-        setCardError(`Card mount failed: ${err.message}`);
-      }
-    }
-  };
-
-  const setNumberRef = useCallback(makeMountRef('number'), []);
-  const setExpiryRef = useCallback(makeMountRef('expiry'), []);
-  const setCvcRef = useCallback(makeMountRef('cvc'), []);
-
-  // Initialize Stripe once — Stripe.js loads from a <script> tag in index.html,
-  // so we poll briefly in case the script hasn't finished loading on first render.
-  useEffect(() => {
-    let cancelled = false;
-    let attempts = 0;
-    const init = () => {
-      if (cancelled) return;
-      if (typeof window.Stripe !== 'function') {
-        if (attempts++ < 50) return setTimeout(init, 100);
-        setCardError('Stripe failed to load. Check your internet connection or ad blocker.');
-        return;
-      }
-      try {
-        if (!SITE.stripeKey || SITE.stripeKey.includes('YOUR_KEY')) {
-          setCardError('Stripe publishable key is not configured.');
-          return;
-        }
-        stripeRef.current = window.Stripe(SITE.stripeKey);
-        const elements = stripeRef.current.elements({
-          fonts: [{ cssSrc: 'https://fonts.googleapis.com/css2?family=Figtree:wght@500' }],
-        });
-        // matches the site's body font, ink and placeholder colours
-        const style = {
-          base: {
-            fontFamily: 'Figtree, system-ui, sans-serif',
-            fontSize: '16px',
-            fontWeight: '500',
-            color: '#0a1230',
-            iconColor: '#0d2660',
-            '::placeholder': { color: '#5d6784' },
-          },
-          invalid: { color: '#b3261e', iconColor: '#b3261e' },
-        };
-        cardElRefs.current.number = elements.create('cardNumber', { style, showIcon: true });
-        cardElRefs.current.expiry = elements.create('cardExpiry', { style });
-        cardElRefs.current.cvc    = elements.create('cardCvc',    { style });
-        // Surface validation errors from any of the three fields, and clear
-        // them when the field becomes valid — otherwise an "incomplete" error
-        // shown mid-typing persists even after the full number is entered.
-        const onChange = e => {
-          setCardError(e.error ? e.error.message : '');
-          setCardDone(d => ({ ...d, [e.elementType]: !!e.complete }));
-        };
-        cardElRefs.current.number.on('change', onChange);
-        cardElRefs.current.expiry.on('change', onChange);
-        cardElRefs.current.cvc.on('change',    onChange);
-
-        // Mount any divs that already exist (rare — only if Stripe was slow)
-        for (const key of ['number', 'expiry', 'cvc']) {
-          if (divRefs.current[key] && !mountedRefs.current[key]) {
-            try {
-              cardElRefs.current[key].mount(divRefs.current[key]);
-              mountedRefs.current[key] = true;
-            } catch (_) {}
-          }
-        }
-      } catch (err) {
-        setCardError(`Stripe init failed: ${err.message}`);
-      }
-    };
-    init();
-    return () => { cancelled = true; };
-  }, []);
+  useEffect(() => { saveDraft(step, selMem, form); }, [form, step, selMem]);
 
   // After the person moves to another step, put keyboard and screen-reader focus on the new
   // step's heading. The new step only exists once the old one has animated out, so the focus
@@ -269,7 +82,7 @@ export default function Join({ onSuccess }) {
       return;
     }
     setConfirmReset(false);
-    try { sessionStorage.removeItem(DRAFT_KEY); } catch (_) {}
+    clearDraft();
     setForm({ ...EMPTY_FORM });
     setSelMem('');
     setMemError('');
@@ -277,25 +90,15 @@ export default function Join({ onSuccess }) {
     setStep(1);
   }
 
-  // One question covers everyone. Choosing the University of Auckland reveals the UPI field; the
-  // old yes/no answer (atUoA) is still derived from the choice, so the saved columns do not change.
+  // One question covers everyone: the university choice also sets atUoA and clears answers that no longer apply.
   function chooseUniversity(value) {
-    setForm(f => {
-      const atUoA = value ? (value === UOA ? 'Yes' : 'No') : '';
-      // UoA and other students answer different study questions, so switching clears them
-      const study = atUoA !== f.atUoA ? { field: '', otherProgramme: '', year: '', gradYear: '' } : {};
-      return { ...f, ...study, university: value, atUoA };
-    });
+    setForm(f => applyUniversity(f, value));
     setErrors(prev => (prev.university || prev.otherUni ? { ...prev, university: undefined, otherUni: undefined } : prev));
   }
 
-  // A new programme can use different stages (Parts, Stages or years): keep the answer only if it still fits.
+  // A new programme can use different stages (Parts, Stages or years): the year is kept only if it still fits.
   function chooseProgramme(value) {
-    setForm(f => {
-      const next = { ...f, field: value };
-      if (f.year && !stagesOf(next).options.some(o => o.value === f.year)) next.year = '';
-      return next;
-    });
+    setForm(f => applyProgramme(f, value));
     setErrors(prev => (prev.field ? { ...prev, field: undefined } : prev));
   }
 
@@ -307,7 +110,7 @@ export default function Join({ onSuccess }) {
 
   // Validate one field when the person leaves it, so mistakes show up before "Continue".
   function checkEmailOnBlur() {
-    if (form.email.trim() && !EMAIL_RE.test(form.email.trim())) {
+    if (form.email.trim() && !isValidEmail(form.email)) {
       setErrors(prev => ({ ...prev, email: validateDetails(form).email }));
     }
   }
@@ -340,34 +143,7 @@ export default function Join({ onSuccess }) {
 
   async function handleSubmit() {
     setSubmitting(true);
-    const isUoA = form.atUoA === 'Yes';
-    const paid = selMem === 'full' ? 'Yes (via website)' : 'Social (Free)';
-    const data = {
-      // ── Sheet columns (match "Form responses 1" exactly) ──────────────────
-      timestamp:      new Date().toLocaleString('en-NZ'),
-      firstName:      form.firstName.trim(),
-      lastName:       form.lastName.trim(),
-      email:          form.email.trim(),
-      atUoA:          form.atUoA,
-      // UoA-specific columns (cols 6-11)
-      upi:            isUoA ? form.upi           : '',
-      universityId:   isUoA ? form.universityId  : '',
-      fieldUoA:       isUoA ? (form.field === NOT_LISTED ? form.otherProgramme.trim() : form.field) : '',
-      yearUoA:        isUoA ? form.year          : '',
-      continuing2027: isUoA && form.gradYear ? (Number(form.gradYear) > THIS_YEAR ? 'Yes' : 'No') : '', // still a student next year
-      gradYear:       isUoA ? form.gradYear      : '',
-      paidUoA:        isUoA ? paid               : '',
-      // Non-UoA columns (cols 12-16)
-      universityOther: !isUoA ? (form.university === ANOTHER_UNI ? form.otherUni.trim() : form.university) : '',
-      universityIdOther: !isUoA ? form.universityId : '',
-      fieldOther:     !isUoA ? form.field        : '',
-      yearOther:      !isUoA ? form.year         : '',
-      paidOther:      !isUoA ? paid              : '',
-      // Extra
-      phone:          form.phone,
-      membership:     selMem === 'full' ? 'Full Member' : 'Social Member',
-      promoOptIn:     form.promoOptIn ? 'Yes' : 'No',
-    };
+    const data = buildSignupPayload(form, selMem);
 
     if (selMem === 'full' && !(stripeRef.current && cardElRefs.current.number)) {
       setCardError('Stripe failed to load. Check your internet connection or ad blocker.');
@@ -393,7 +169,7 @@ export default function Join({ onSuccess }) {
         // Never render the raw response body — surface a friendly message and
         // let the server logs hold the details.
         let intentBody = null;
-        try { intentBody = await intentRes.json(); } catch (_) {}
+        try { intentBody = await intentRes.json(); } catch { /* not JSON: the friendly message below is used */ }
         if (!intentRes.ok || !intentBody?.clientSecret) {
           setCardError(intentBody?.error || 'The payment didn\'t start and nothing was charged. Try again in a minute.');
           setSubmitting(false);
@@ -414,6 +190,13 @@ export default function Join({ onSuccess }) {
           setSubmitting(false);
           return;
         }
+        // Only a confirmed charge counts. (3-D Secure is handled inside confirmCardPayment; anything other
+        // than 'succeeded' here means the money has not moved yet.)
+        if (paymentIntent.status !== 'succeeded') {
+          setCardError(`We could not confirm your payment yet. If your card was charged, email ${SITE.email} with the reference ${paymentIntent.id}.`);
+          setSubmitting(false);
+          return;
+        }
         data.paymentStatus = 'Paid';
         data.stripePaymentIntentId = paymentIntent.id;
       } catch (err) {
@@ -423,7 +206,8 @@ export default function Join({ onSuccess }) {
       }
     }
 
-    // Send to Google Sheets via Apps Script web app (fire-and-forget, no-cors)
+    // Send to the Google Sheet via the Apps Script web app. `no-cors` means the reply cannot be read, so
+    // `saved` is false only when the request itself fails (offline); the script's own errors are not visible here.
     let saved = true;
     if (SITE.sheetsUrl) {
       try {
@@ -436,28 +220,10 @@ export default function Join({ onSuccess }) {
       } catch (_) { saved = false; }
     }
 
-    // Keep a minimal local receipt only — no phone numbers or student IDs in
-    // localStorage, especially on shared university computers.
-    try {
-      const receipts = JSON.parse(localStorage.getItem('alsaReceipts') || '[]');
-      receipts.push({
-        timestamp: data.timestamp,
-        email: data.email,
-        membership: data.membership,
-        paymentRef: data.stripePaymentIntentId || '',
-      });
-      localStorage.setItem('alsaReceipts', JSON.stringify(receipts));
-    } catch (_) {}
-    try { sessionStorage.removeItem(DRAFT_KEY); } catch (_) {}
+    clearDraft();
 
     setSubmitting(false);
-    const payNote = selMem === 'full'
-      ? `Your NZD $10 payment went through${data.stripePaymentIntentId ? ` (Stripe ref ${data.stripePaymentIntentId})` : ''}. The receipt is on its way to your inbox.`
-      : 'Social membership is free, so there is nothing to pay.';
-    onSuccess(
-      data.email,
-      saved ? payNote : `${payNote} One problem: your details didn't reach our member list, so email ${SITE.email} with your name and we'll add you by hand.`,
-    );
+    onSuccess(data.email, successNote(selMem, data.stripePaymentIntentId, saved, SITE.email));
     setStep(1);
     setSelMem('');
     setMemError('');
@@ -467,7 +233,7 @@ export default function Join({ onSuccess }) {
 
   const isSocial = selMem === 'social';
   const chosenTier = MEMBERSHIP_TIERS.find(tier => tier.id === selMem);
-  const cardReady = cardDone.cardNumber && cardDone.cardExpiry && cardDone.cardCvc && form.cardholderName.trim().length > 0;
+  const cardReady = cardComplete && form.cardholderName.trim().length > 0;
   const payBlocked = submitting || (!isSocial && !cardReady);
 
   const helpRow = withReset => (
@@ -655,10 +421,10 @@ export default function Join({ onSuccess }) {
                         <select id="join-gradYear" value={form.gradYear} onChange={e => setField('gradYear', e.target.value)} {...errProps('gradYear')} aria-describedby={errors.gradYear ? 'err-gradYear' : 'join-gradYear-help'}>
                           <option value="">Select year</option>
                           <optgroup label="Graduating">
-                            {GRAD_YEARS_AHEAD.map(y => <option key={y}>{y}</option>)}
+                            {GRAD_YEARS.ahead.map(y => <option key={y}>{y}</option>)}
                           </optgroup>
                           <optgroup label="Already graduated">
-                            {GRAD_YEARS_PAST.map(y => <option key={y}>{y}</option>)}
+                            {GRAD_YEARS.past.map(y => <option key={y}>{y}</option>)}
                           </optgroup>
                         </select>
                         {fieldError('gradYear')}

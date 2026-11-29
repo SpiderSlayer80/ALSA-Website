@@ -1,6 +1,6 @@
 // notify.js — push event announcements to opted-in members via Apps Script.
 //
-// Run from alsa-react/:  npm run notify
+// Run from the project root:  npm run notify
 //
 // Picks up every event in src/data/site.js with `notifyMembers: true` and
 // POSTs each to the Apps Script webhook (SITE.sheetsUrl). Apps Script dedupes
@@ -33,7 +33,7 @@ function readEnvLocal(key) {
       const m = line.match(/^\s*([\w.-]+)\s*=\s*(.*)\s*$/);
       if (m && m[1] === key) return m[2].replace(/^["']|["']$/g, '');
     }
-  } catch {}
+  } catch { /* no .env.local: fall through to the empty value */ }
   return '';
 }
 

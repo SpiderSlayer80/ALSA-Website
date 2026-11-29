@@ -27,8 +27,7 @@ const miniItem = {
   show: { opacity: 1, y: 0, transition: { duration: 0.45, ease: [0.22, 1, 0.36, 1] } },
 };
 
-function GalleryCard({ ev, variants, style, mini = false, activeCard, setActiveCard }) {
-  const key = ev.title + ev.year;
+function GalleryCard({ ev, variants, style, mini = false }) {
   // Fade the cover in once it has loaded (a failed image is shown too, so its alt text appears).
   const [loaded, setLoaded] = useState(false);
   // Events with an album are a real link that opens it in a new tab; the rest are a captioned photo.
@@ -79,7 +78,6 @@ function GalleryCard({ ev, variants, style, mini = false, activeCard, setActiveC
 
 export default function Gallery() {
   const [activeYear, setActiveYear] = useState(null);
-  const [activeCard, setActiveCard] = useState(null);
 
   const years = useMemo(
     () => [...new Set(GALLERY_EVENTS.map(e => e.year))].sort((a, b) => b - a),
@@ -93,11 +91,10 @@ export default function Gallery() {
 
   const handleYear = y => {
     setActiveYear(prev => (prev === y ? null : y));
-    setActiveCard(null);
   };
 
   return (
-    <section id="gallery" className="gallery t-dark" onClick={() => setActiveCard(null)}>
+    <section id="gallery" className="gallery t-dark">
       <div className="lattice" aria-hidden="true" />
       <motion.div
         className="section-head"
@@ -105,7 +102,6 @@ export default function Gallery() {
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, margin: '-100px' }}
         transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-        onClick={e => e.stopPropagation()}
       >
         <h2 className="sec-h">Photo albums</h2>
         <p className="section-sub">Events going back to 2020. Open one to see the full album.</p>
@@ -118,7 +114,6 @@ export default function Gallery() {
         initial="hidden"
         whileInView="show"
         viewport={{ once: true, margin: '-50px' }}
-        onClick={e => e.stopPropagation()}
       >
         {GALLERY_EVENTS.slice(0, 6).map((ev, i) => (
           <GalleryCard
@@ -126,8 +121,6 @@ export default function Gallery() {
             ev={ev}
             variants={item}
             mini={i > 0}
-            activeCard={activeCard}
-            setActiveCard={setActiveCard}
           />
         ))}
       </motion.div>
@@ -169,7 +162,6 @@ export default function Gallery() {
               initial="hidden"
               animate="show"
               exit={{ opacity: 0, y: -10, transition: { duration: 0.25 } }}
-              onClick={e => e.stopPropagation()}
             >
               {yearEvents.length > 0 ? (
                 yearEvents.map(ev => (
@@ -178,8 +170,6 @@ export default function Gallery() {
                     ev={ev}
                     variants={miniItem}
                     mini
-                    activeCard={activeCard}
-                    setActiveCard={setActiveCard}
                   />
                 ))
               ) : (

@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { NAV_LINKS, SITE } from '../data/site';
+import { NAV_LINKS } from '../data/site';
 import logoFull from '../Logos/logo full lion.png';
 import logoText from '../Logos/logo text.png?w=440';
 import useOverlay from '../hooks/useOverlay';

@@ -485,3 +485,11 @@ export function stagesFor(programme) {
 
 export const stageQuestion = term =>
   term === 'Part' ? 'Which Part are you in?' : term === 'Stage' ? 'Which Stage are you in?' : 'Which year are you in?';
+
+// The extra choice at the end of the picker, for a programme that is not on the list.
+export const NOT_LISTED = "My programme isn't listed";
+
+const ALL_PROGRAMMES = new Set(UOA_PROGRAMMES.flatMap(g => g.items));
+
+// true for a programme on the list, or the "not listed" choice
+export const isProgrammeChoice = name => ALL_PROGRAMMES.has(name) || name === NOT_LISTED;

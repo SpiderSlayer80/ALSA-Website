@@ -8,9 +8,9 @@ import { pathToFileURL } from 'url';
 // Loads .env.local manually so the API handler can read STRIPE_SECRET_KEY in dev
 const envPath = path.resolve(process.cwd(), '.env.local');
 if (fs.existsSync(envPath)) {
-  for (const line of fs.readFileSync(envPath, 'utf8').split('\n')) {
-    const m = line.match(/^([A-Z0-9_]+)\s*=\s*"?([^"]*)"?$/);
-    if (m) process.env[m[1]] = m[2];
+  for (const line of fs.readFileSync(envPath, 'utf8').split(/\r?\n/)) {
+    const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/);
+    if (m) process.env[m[1]] = m[2].replace(/^(["'])(.*)\1$/, '$2');
   }
 }
 

@@ -36,7 +36,7 @@ This README is the handover document for future committee members. **You don't n
 | Add an event poster | Drop the image into `src/event posters/` and reference the filename in `EVENTS` |
 | Add a sponsor | [Edit `src/data/site.js` → `SPONSORS`](#editing-sponsors), drop logo into `src/sponsors/` |
 | Add a gallery album | [Edit `src/data/site.js` → `GALLERY_EVENTS`](#editing-gallery) |
-| Update FAQ, testimonials, hero stats | Edit the matching section in `src/data/site.js` |
+| Update FAQ, hero words and photos | Edit the matching section in `src/data/site.js` |
 | Email opted-in members about a new event | [Member email notifications](#email-notifications) |
 | Change the membership price | `api/create-payment-intent.js` (`amount`) and the price text in `MEMBERSHIP_TIERS` |
 | Update the Stripe key | See [Stripe payments](#stripe-payments) |
@@ -123,7 +123,7 @@ This downloads ~300 MB of libraries into a `node_modules` folder. Takes 1–2 mi
 
 The site uses a Stripe **secret key** for the payment serverless function. Locally, this lives in a file called `.env.local` at the root of the repo. **This file is gitignored** — never commit it.
 
-Create `alsa-react/.env.local` with:
+Create `.env.local` in the project root with:
 
 ```
 STRIPE_SECRET_KEY=sk_test_REPLACE_WITH_YOUR_KEY
@@ -224,7 +224,7 @@ Find the `GALLERY_EVENTS` array. The first entry is the featured (large) tile.
 - Drop the cover photo into `src/Covers/`.
 - The `albumUrl` is the public Google Drive folder (or Facebook album) that opens when someone clicks the tile. Make sure the folder is set to "Anyone with the link → Viewer".
 
-### Editing FAQ, testimonials, hero stats, sponsors, etc.
+### Editing FAQ, the hero, sponsors, etc.
 
 Each is a clearly-labelled array in `site.js`. Edit, add, or remove entries the same way. The structure of each entry is shown in the existing examples.
 
@@ -273,19 +273,11 @@ If this is the first time anyone is using the email system, follow these steps. 
 
 1. Open [script.google.com](https://script.google.com) and find the Apps Script project bound to the **Members Google Sheet** (the one the join form posts to). It's the same script that's been receiving signups.
 
-2. Open `apps-script.gs` from this repo and copy **every function in it**. Paste them at the bottom of the existing `Code.gs` in your Apps Script project. Don't delete any of the existing functions — just append.
+2. Open `apps-script.gs` from this repo and **replace all the code** in `Code.gs` with it. The file already routes sign-ups, contact-form messages and the event blast (which needs the `NOTIFY_TOKEN` script property, see the header of the file). Do not paste a shortened `doPost` over it.
 
-3. Update the existing `doPost(e)` function in `Code.gs` so it handles the `notify` action. At the very top of the `try` block, add:
+3. In the same project: **Project Settings** → set the time zone to `Pacific/Auckland`, and add a **Script Property** `NOTIFY_TOKEN` with a long random value. Put the same value in `.env.local` as `NOTIFY_TOKEN=...` so `npm run notify` can authenticate.
 
-   ```javascript
-   var body = JSON.parse(e.postData.contents);
-   if (body.action === 'notify') {
-     return jsonOut(handleNotify(body.event));
-   }
-   // …existing signup code below stays exactly the same…
-   ```
-
-4. Open the **Members Google Sheet** (the one the join form populates). Add a new column at the end with the header `promoOptIn` (case-sensitive — type it exactly).
+4. Open the **Members Google Sheet** (the one the join form populates). The sheet needs the headers the script writes (`Timestamp`, `First Name`, ... `Promo Opt-In`, `Payment Status`, `Stripe PI`, `Graduation Year`; the full list is at the top of `apps-script.gs`). If you create the sheet by hand, add `Graduation Year` as the last column. Header case and spacing do not matter for the opt-in lookup.
 
 5. Back in the Apps Script editor, run the function `setupOnce` once. Click `Run` at the top of the editor. Google will pop up a permissions prompt — approve it. This grants the script permission to send email and create triggers.
 
@@ -302,7 +294,7 @@ Whenever you want to email opted-in members about an upcoming event:
 3. Make sure it has a unique `id` field (e.g. `'avurudu-2026'`). **Never reuse an id from a past event.**
 4. Set `notifyMembers: true` on that event.
 5. Save the file.
-6. Open a terminal in the `alsa-react/` folder and run:
+6. Open a terminal in the project folder and run:
 
    ```
    npm run notify
@@ -373,7 +365,7 @@ When you're ready for real payments:
 
 Two places:
 
-1. `api/create-payment-intent.js` line 17: `amount: 1000` is in **cents** (NZD $10.00). Change to e.g. `1500` for $15.
+1. `api/create-payment-intent.js`: `MEMBERSHIP_AMOUNT_CENTS = 1000` (near the top) is in **cents** (NZD $10.00). Change to e.g. `1500` for $15.
 2. The displayed price in `src/data/site.js` → `MEMBERSHIP_TIERS` array.
 
 ---
@@ -384,7 +376,7 @@ The site auto-deploys from GitHub. Push your changes to `main` and Vercel will r
 
 ### Pushing changes (the standard flow)
 
-From a terminal in `alsa-react/`:
+From a terminal in the project folder:
 
 ```bash
 # See what you've changed
@@ -417,7 +409,7 @@ On Vercel → Deployments → find a previous successful deploy → `…` menu �
 ## Project structure
 
 ```
-alsa-react/
+ALSA-Website/
 ├── api/
 │   └── create-payment-intent.js   ← Vercel serverless function for Stripe
 ├── scripts/
@@ -429,9 +421,10 @@ alsa-react/
 │   ├── context/                   ← React contexts (e.g. ToastContext)
 │   ├── data/
 │   │   └── site.js                ← ⭐ ALL editable content lives here
-│   ├── hooks/                     ← Custom React hooks
+│   ├── hooks/                     ← Custom React hooks (overlay focus, scroll reveal, Stripe card)
+│   ├── utils/                     ← Plain logic with tests: Join form rules, programme search, dates, email check
 │   ├── styles/
-│   │   └── global.css             ← All site styles in one file
+│   │   └── site.css               ← All site styles in one file
 │   ├── event posters/             ← Drop event poster images here
 │   ├── exec photos/               ← Committee photos
 │   ├── Exec Intros/               ← Committee intro videos
@@ -442,6 +435,8 @@ alsa-react/
 │   ├── Logos/                     ← ALSA logos
 │   └── svg icons/                 ← SVG icon assets
 ├── apps-script.gs                 ← Google Apps Script source (paste into script.google.com)
+├── tests/                         ← Automated tests (run with `npm test`)
+├── eslint.config.js               ← Lint rules (run with `npm run lint`)
 ├── index.html                     ← HTML shell, includes Stripe.js script tag
 ├── package.json                   ← Project dependencies and npm scripts
 ├── vercel.json                    ← Vercel deployment config
@@ -457,34 +452,31 @@ Each component lives in `src/components/`. Most are stitched together by `App.js
 
 | Component | What it does |
 |---|---|
-| `Hero.jsx` | The big landing section at the top of the page — animated multilingual greeting, hero stats, CTA buttons. |
-| `About.jsx` | "About ALSA" section with the 4 pillar cards (Cultural, Community, Academic, Sport & Social). |
-| `Events.jsx` | Featured upcoming event card + "Recent Events" grid. Includes the redesigned "no upcoming" placeholder. |
-| `Gallery.jsx` | Photo album grid grouped by year. The first entry in `GALLERY_EVENTS` is shown larger as the featured tile. |
-| `Team.jsx` | Committee photos grouped by Leadership / Managers / Executives / Junior Reps. Uses `TiltCard` for the hover effect. |
+| `Hero.jsx` | The landing section: a pinned scroll story. Photo columns drift behind a card whose big three-line titles change as you scroll (`HERO_CHAPTERS` / `HERO_WALL` in `site.js`). Phones get a title-first layout with the photos below. |
+| `About.jsx` | "About ALSA" section with the four pillars (Culture, Someone who has been there, Study, Sport and nights out). |
+| `Events.jsx` | Upcoming event cards, or the "next one is being planned" card when nothing is scheduled. |
+| `Gallery.jsx` | Photo albums grid, newest first, with a browse-by-year filter. Each card links to the event's album. |
+| `Team.jsx` | Committee photos (round portraits cut around each face) grouped by role. Tap a photo for the person's intro. |
 | `HallOfFame.jsx` | Past committees, used at the bottom of the Team section. |
-| `Sponsors.jsx` | Sponsor logos as a marquee or grid. |
-| `Testimonials.jsx` | Member quote slider. |
+| `Sponsors.jsx` | Sponsor logos. |
 | `FAQ.jsx` | Accordion of frequently-asked questions. |
-| `Contact.jsx` | Contact form + email/Instagram links. |
-| `Join.jsx` | The 3-step membership form: details → choose tier → payment (Stripe). Posts to Apps Script on submit. |
+| `Contact.jsx` | Contact form + email/Instagram links. Posts to the Apps Script (`formType: 'contact'`). |
+| `Join.jsx` | The 3-step membership form (membership, details, pay or confirm). Posts to the Apps Script on submit. Its rules are in `utils/joinForm.js`. |
+| `ProgrammePicker.jsx` | Searchable list of University of Auckland programmes (used by Join). Data in `data/uoaProgrammes.js`, search in `utils/programmeSearch.js`. |
 | `Footer.jsx` | Site footer: links, socials, copyright. |
-| `Nav.jsx` | Top navigation bar. |
-| `MobileMenu.jsx` | Hamburger menu shown on mobile devices. |
-| `ScrollProgress.jsx` | The thin gold progress bar at the top of the viewport showing how far down the page you've scrolled. |
-| `ScrollToTop.jsx` | The floating "↑" button bottom-right that appears once you scroll. |
-| `CustomCursor.jsx` | The custom dot cursor effect (desktop only). |
-| `Loader.jsx` | The full-page loading screen shown briefly on first load. |
-| `Modal.jsx` | Reusable modal/dialog (used for join success message). |
-| `Lightbox.jsx` | Reusable image lightbox (used by Gallery). |
-| `TiltCard.jsx` | Wrapper that gives elements a 3D tilt-on-hover effect. |
-| `AnimatedNumber.jsx` | Number that counts up from 0 when scrolled into view (used for hero stats). |
+| `Nav.jsx` / `MobileMenu.jsx` | Top navigation bar and the phone menu. |
+| `ScrollProgress.jsx` | The thin coloured progress rail showing how far down the page you are. |
+| `ScrollToTop.jsx` / `StickyJoin.jsx` | The floating "back to top" button and the phone "Join ALSA" pill. |
+| `Modal.jsx` | The "you're in" dialog shown after joining. |
+| `LazyImg.jsx` | An image that only loads when it is near the screen. |
+| `TiltCard.jsx` | A keyboard-accessible wrapper for clickable cards. |
+| `icons.jsx` | The custom line-icon set. |
 
 ---
 
 ## NPM scripts
 
-Run these from `alsa-react/` in a terminal.
+Run these from the project folder in a terminal.
 
 | Script | What it does |
 |---|---|
@@ -492,6 +484,9 @@ Run these from `alsa-react/` in a terminal.
 | `npm run dev` | Starts the local dev server at [localhost:5173](http://localhost:5173). Hot-reloads on save. Also serves the `/api/*` serverless functions locally so Stripe payments work in dev. |
 | `npm run build` | Builds the production bundle into `dist/`. Vercel runs this automatically on every push — you rarely need to run it yourself. |
 | `npm run preview` | Serves the production build locally (after `npm run build`). Useful for sanity-checking what Vercel will deploy. |
+| `npm test` | Runs the automated tests (form rules, programme search, site data, the payment API, and the Apps Script run in a sandbox). |
+| `npm run lint` | Checks the code for unused variables, broken React hooks and other mistakes. |
+| `npm run check` | Lint, tests and a production build in one go. Run this before you push. |
 | `npm run notify` | Reads `EVENTS` in `site.js`, finds entries with `notifyMembers: true`, and POSTs each to the Apps Script to email opted-in members. Idempotent — safe to re-run. |
 
 ---

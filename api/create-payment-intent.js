@@ -5,7 +5,8 @@ import Stripe from 'stripe';
 const MEMBERSHIP_AMOUNT_CENTS = 1000; // NZD $10.00
 const MEMBERSHIP_CURRENCY = 'nzd';
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+// No comma or semicolon: Stripe's receipt_email must be a single address.
+const EMAIL_RE = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]{2,}$/;
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {

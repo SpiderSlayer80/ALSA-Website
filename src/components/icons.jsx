@@ -138,30 +138,3 @@ export const CloseIcon = props => (
     <path d="M6.2 6.2 17.8 17.8M17.8 6.2 6.2 17.8" />
   </Svg>
 );
-
-/* Liya-vela ornament — the curling vine motif from Kandyan woodwork, used as a
-   section flourish. Wide and shallow: give it width via the `width` prop. */
-export const Ornament = ({ width = 150, className = '' }) => (
-  <svg
-    width={width}
-    height={width * 0.14}
-    viewBox="0 0 150 21"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.6"
-    strokeLinecap="round"
-    className={className}
-    aria-hidden="true"
-  >
-    {/* central bud */}
-    <path d="M75 4.5 79 10.5 75 16.5 71 10.5 75 4.5z" strokeLinejoin="round" />
-    {/* left vine */}
-    <path d="M67 10.5 C 58 10.5, 56 4.5, 48 4.5 C 42 4.5, 40 8.5, 42 11 C 43.6 13, 47 12.2, 46.6 9.6" />
-    <path d="M42 11 C 36 16.5, 26 16.5, 18 12.5" />
-    <path d="M18 12.5 C 14 10.6, 8 10.5, 3 12" />
-    {/* right vine (mirror) */}
-    <path d="M83 10.5 C 92 10.5, 94 4.5, 102 4.5 C 108 4.5, 110 8.5, 108 11 C 106.4 13, 103 12.2, 103.4 9.6" />
-    <path d="M108 11 C 114 16.5, 124 16.5, 132 12.5" />
-    <path d="M132 12.5 C 136 10.6, 142 10.5, 147 12" />
-  </svg>
-);

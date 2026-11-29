@@ -24,11 +24,8 @@
   --green-d: #003a37;
   --ink: #0a1230;
   --paper: #ffffff;
-  --bone: #f1f5fd;
-  --white: #fff;
   --line: #cfd8ea;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --font-display: 'Bricolage Grotesque', 'Noto Sans Sinhala', 'Noto Sans Tamil', system-ui, sans-serif;
   --font-body: 'Figtree', 'Noto Sans Sinhala', 'Noto Sans Tamil', system-ui, sans-serif;
   --rail: 22px;
@@ -121,7 +118,7 @@ section { position: relative; background: var(--bg); color: var(--fg); padding: 
   transition: transform 160ms var(--ease-out), background-color 160ms var(--ease-out), color 160ms var(--ease-out), border-color 160ms var(--ease-out), box-shadow 160ms var(--ease-out);
 }
 .btn:active, .btn-g:active, .btn-o:active, .btn-next:active, .nu-cta:active, .fe-cta:active, .cf-send:active, .modal-close:active, .nav-cta:active { transform: scale(0.97); }
-.btn-gold, .btn-g, .nu-cta-primary, .fe-cta-primary, .nav-cta, .btn-pay { background: var(--gold); color: var(--blue-dd); }
+.btn-g, .nu-cta-primary, .fe-cta-primary, .nav-cta, .btn-pay { background: var(--gold); color: var(--blue-dd); }
 .btn-ghost, .btn-o, .nu-cta-ghost, .fe-cta-ghost { background: transparent; color: inherit; border-color: currentColor; }
 .btn-next, .cf-send, .modal-close { background: var(--blue); color: #fff; }
 .btn-back { min-height: 44px; padding: 0 8px; color: var(--muted); background: none; }
@@ -129,7 +126,7 @@ section { position: relative; background: var(--bg); color: var(--fg); padding: 
 .icon-arrow { flex: none; display: inline-block; vertical-align: -0.2em; }
 .inline-link, .fe-cta-link, .g-hint { display: inline-flex; align-items: center; gap: 6px; }
 @media (hover: hover) and (pointer: fine) {
-  .btn-gold:hover, .btn-g:hover, .nu-cta-primary:hover, .fe-cta-primary:hover, .nav-cta:hover, .btn-pay:hover { background: #ffd04a; transform: translateY(-1px); }
+  .btn-g:hover, .nu-cta-primary:hover, .fe-cta-primary:hover, .nav-cta:hover, .btn-pay:hover { background: #ffd04a; transform: translateY(-1px); }
   .btn-ghost:hover, .btn-o:hover, .nu-cta-ghost:hover, .fe-cta-ghost:hover { background: rgba(255, 255, 255, 0.12); }
   .t-gold .btn-ghost:hover, .t-paper .btn-ghost:hover, .t-gold .btn-o:hover, .t-paper .btn-o:hover, .nu-cta-ghost:hover, .fe-cta-ghost:hover { background: rgba(26, 77, 184, 0.08); }
   .btn-next:hover, .cf-send:hover, .modal-close:hover { background: var(--blue-d); transform: translateY(-1px); }
@@ -211,7 +208,7 @@ section { position: relative; background: var(--bg); color: var(--fg); padding: 
 .hero.is-still { height: 100vh; height: 100svh; }
 /* The hero colours are variables, so changing the look is changing these few lines. */
 /* ALSA blue field, a solid gold sun behind the card, a deep-navy card with gold buttons: blue and gold only (a white card clashed with the warm photos) */
-.hero { --h-bg: var(--blue-m); --h-pat: var(--gold); --h-pat-o: 0.2; --h-disc: var(--gold); --h-card: var(--blue-d); --h-ink: #fff; --h-accent: var(--gold); --h-btn: var(--gold); --h-btn-ink: var(--blue-dd); --h-tkt: rgba(255, 255, 255, 0.1); --h-stub: var(--gold); --h-stub-ink: var(--blue-dd); --h-badge: var(--blue); --h-badge-ink: #fff; --h-tile: var(--blue-d); }
+.hero { --h-bg: var(--blue-m); --h-pat: var(--gold); --h-pat-o: 0.2; --h-disc: var(--gold); --h-card: var(--blue-d); --h-ink: #fff; --h-accent: var(--gold); --h-btn: var(--gold); --h-btn-ink: var(--blue-dd); --h-tkt: rgba(255, 255, 255, 0.1); --h-stub: var(--gold); --h-stub-ink: var(--blue-dd); --h-badge: var(--blue); --h-tile: var(--blue-d); }
 .hero-stage { position: sticky; top: 0; height: 100vh; height: 100svh; min-height: 560px; overflow: hidden; container-type: inline-size; background: var(--h-bg); }
 /* what fills the field behind the photos: a big lattice, and a solid sun disc behind the card */
 .field-pattern { position: absolute; inset: 0; background: var(--h-pat); opacity: var(--h-pat-o); -webkit-mask: var(--lattice) 0 0 / 150px 150px repeat; mask: var(--lattice) 0 0 / 150px 150px repeat; pointer-events: none; }
@@ -376,7 +373,6 @@ section { position: relative; background: var(--bg); color: var(--fg); padding: 
 .g-masonry > :nth-child(3n + 2) { transform: rotate(0.9deg); }
 .g-masonry > :nth-child(3n) { transform: rotate(-0.5deg); }
 .g-card::before { content: ''; position: absolute; z-index: 2; top: -10px; left: 50%; width: 70px; height: 20px; background: rgba(245, 184, 0, 0.9); transform: translateX(-50%) rotate(-2deg); }
-.g-card-media { position: relative; overflow: hidden; background: var(--blue-d); }
 .g-card img, .g-mini-card img { display: block; width: 100%; height: auto; min-height: 140px; object-fit: cover; opacity: 0; transition: opacity 300ms var(--ease-out), transform 500ms var(--ease-out); }
 .g-card img.is-loaded, .g-mini-card img.is-loaded { opacity: 1; }
 .g-ph { display: grid; place-content: center; justify-items: center; gap: 8px; aspect-ratio: 4 / 3; color: var(--gold); }
@@ -395,7 +391,6 @@ section { position: relative; background: var(--bg); color: var(--fg); padding: 
 .g-year-tab { min-height: 44px; padding: 0 18px; border: 2px solid rgba(255, 255, 255, 0.5); border-radius: 999px; font-weight: 700; color: #fff; transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out), border-color 160ms var(--ease-out), transform 160ms var(--ease-out); }
 .g-year-tab:active { transform: scale(0.97); }
 .g-year-tab.is-active { background: var(--gold); border-color: var(--gold); color: var(--blue-dd); }
-.g-count { font-weight: 500; opacity: 0.8; }
 .g-empty { color: var(--muted); }
 @media (hover: hover) and (pointer: fine) { .g-year-tab:not(.is-active):hover { border-color: var(--gold); color: var(--gold); } }
 

@@ -1,0 +1,171 @@
+// The Join form's rules, with no React in them so they can be tested on their own: what a blank form looks
+// like, which answers are required, how choices knock on to other answers, the draft kept in sessionStorage,
+// and the exact payload sent to the Apps Script (its keys are the Members sheet's columns; see apps-script.gs).
+import { UNIVERSITIES } from '../data/site';
+import { stagesFor, NOT_LISTED, isProgrammeChoice } from '../data/uoaProgrammes';
+import { isValidEmail } from './validation';
+
+// UNIVERSITIES[0] is the University of Auckland (shows the UPI and programme questions); [1] asks which
+// university in a text box. The list is in src/data/site.js.
+export const UOA = UNIVERSITIES[0];
+export const ANOTHER_UNI = UNIVERSITIES[1];
+
+export const EMPTY_FORM = {
+  firstName: '', lastName: '', email: '', phone: '',
+  atUoA: '',            // 'Yes' | 'No', derived from the university choice
+  upi: '',              // UoA only
+  universityId: '',
+  university: '',      // one of UNIVERSITIES
+  otherUni: '',        // typed name when ANOTHER_UNI is chosen
+  field: '',           // UoA: a programme from the picker (or NOT_LISTED); others: a broad field
+  otherProgramme: '',  // typed when the programme isn't listed
+  year: '',            // UoA: a stage from stagesFor(); others: a study year
+  gradYear: '',        // UoA only, required
+  continuing2027: '',  // others' optional "still a student next year" answer ('Yes' | 'No')
+  cardholderName: '',  // shown only on step 3
+  promoOptIn: false,   // opt-in to event announcement emails
+};
+
+// Control ids, so the first invalid field can be focused after a failed "Continue".
+export const FIELD_IDS = {
+  firstName: 'join-firstName',
+  lastName: 'join-lastName',
+  email: 'join-email',
+  university: 'join-university',
+  otherUni: 'join-otherUni',
+  upi: 'join-upi',
+  field: 'join-field',
+  otherProgramme: 'join-otherProgramme',
+  year: 'join-year',
+  gradYear: 'join-gradYear',
+};
+
+// Graduation year choices: this year and the next eight first, then the last six years for alumni.
+export function gradYearChoices(thisYear = new Date().getFullYear()) {
+  return {
+    ahead: Array.from({ length: 9 }, (_, i) => String(thisYear + i)),
+    past: Array.from({ length: 6 }, (_, i) => String(thisYear - 1 - i)),
+  };
+}
+
+// Where a UoA student is in their programme, in its own words (Part II, Stage I, Year 3...).
+export const stagesOf = form => stagesFor(form.field === NOT_LISTED ? '' : form.field);
+
+// What is wrong with step 2 (details): { fieldName: message }, empty when everything is fine.
+export function validateDetails(form) {
+  const e = {};
+  if (!form.firstName.trim()) e.firstName = 'Enter your first name.';
+  if (!form.lastName.trim()) e.lastName = 'Enter your last name.';
+  if (!form.email.trim()) e.email = 'Enter your email address.';
+  else if (!isValidEmail(form.email)) e.email = 'That email doesn\'t look right. Check for a missing @ or dot.';
+  if (!form.university) e.university = 'Choose where you study.';
+  else if (form.university === ANOTHER_UNI && !form.otherUni.trim()) e.otherUni = 'Tell us which university.';
+  if (form.atUoA === 'Yes') {
+    if (!form.upi.trim()) e.upi = 'Enter your UPI, for example lbal981.';
+    else if (!/^[a-z]+\d+$/i.test(form.upi.trim())) e.upi = 'A UPI is a few letters then numbers, like lbal981. Check it for typos.';
+    if (!form.field || !isProgrammeChoice(form.field)) e.field = 'Choose your programme from the list. Not there? Pick "My programme isn\'t listed".';
+    else if (form.field === NOT_LISTED && !form.otherProgramme.trim()) e.otherProgramme = 'Type the name of your programme.';
+    const st = stagesOf(form);
+    if (!form.year || !st.options.some(o => o.value === form.year)) {
+      e.year = st.term === 'Part' ? 'Choose which Part you are in.' : st.term === 'Stage' ? 'Choose which Stage you are in.' : 'Choose which year you are in.';
+    }
+    if (!form.gradYear) e.gradYear = 'Choose the year you expect to graduate.';
+  }
+  return e;
+}
+
+// Choosing a university also sets atUoA. UoA students and others answer different study questions, so
+// switching between the two clears those answers.
+export function applyUniversity(form, value) {
+  const atUoA = value ? (value === UOA ? 'Yes' : 'No') : '';
+  const study = atUoA !== form.atUoA ? { field: '', otherProgramme: '', year: '', gradYear: '' } : {};
+  return { ...form, ...study, university: value, atUoA };
+}
+
+// A new programme can use different stages (Parts, Stages or years): keep the year only if it still fits.
+export function applyProgramme(form, value) {
+  const next = { ...form, field: value };
+  if (form.year && !stagesOf(next).options.some(o => o.value === form.year)) next.year = '';
+  return next;
+}
+
+// The body POSTed to the Apps Script. Keys map onto the Members sheet columns; the script ignores keys it does
+// not know and sets the timestamp itself. UoA answers fill the "UoA" columns, everyone else the "Other" ones.
+export function buildSignupPayload(form, membership, thisYear = new Date().getFullYear()) {
+  const isUoA = form.atUoA === 'Yes';
+  const paid = membership === 'full' ? 'Yes (via website)' : 'Social (Free)';
+  const programme = form.field === NOT_LISTED ? form.otherProgramme.trim() : form.field;
+  return {
+    firstName: form.firstName.trim(),
+    lastName: form.lastName.trim(),
+    email: form.email.trim(),
+    atUoA: form.atUoA,
+    // UoA columns
+    upi: isUoA ? form.upi : '',
+    universityId: isUoA ? form.universityId : '',
+    fieldUoA: isUoA ? programme : '',
+    yearUoA: isUoA ? form.year : '',
+    continuing2027: isUoA && form.gradYear ? (Number(form.gradYear) > thisYear ? 'Yes' : 'No') : '', // still a student next year
+    gradYear: isUoA ? form.gradYear : '',
+    paidUoA: isUoA ? paid : '',
+    // other universities' columns
+    universityOther: !isUoA ? (form.university === ANOTHER_UNI ? form.otherUni.trim() : form.university) : '',
+    universityIdOther: !isUoA ? form.universityId : '',
+    fieldOther: !isUoA ? form.field : '',
+    yearOther: !isUoA ? form.year : '',
+    paidOther: !isUoA ? paid : '',
+    // everyone
+    phone: form.phone,
+    membership: membership === 'full' ? 'Full Member' : 'Social Member',
+    promoOptIn: form.promoOptIn ? 'Yes' : 'No',
+  };
+}
+
+// ── Draft: non-sensitive answers kept in sessionStorage so a refresh mid-form loses nothing ──
+// Phone, student ID, UPI and card details are never stored.
+export const DRAFT_KEY = 'alsaJoinDraft';
+const DRAFT_FIELDS = ['firstName', 'lastName', 'email', 'atUoA', 'university', 'otherUni', 'field', 'otherProgramme', 'year', 'gradYear', 'promoOptIn'];
+
+export function loadDraft(storage = window.sessionStorage) {
+  try {
+    const raw = JSON.parse(storage.getItem(DRAFT_KEY) || 'null');
+    if (!raw || typeof raw !== 'object') return {};
+    // a draft saved before the university options changed: drop the stale choice
+    if (raw.fields && raw.fields.university && !UNIVERSITIES.includes(raw.fields.university)) {
+      delete raw.fields.university;
+      delete raw.fields.atUoA;
+    }
+    return raw;
+  } catch {
+    return {};
+  }
+}
+
+export function saveDraft(step, membership, form, storage = window.sessionStorage) {
+  try {
+    const fields = {};
+    DRAFT_FIELDS.forEach(k => { fields[k] = form[k]; });
+    storage.setItem(DRAFT_KEY, JSON.stringify({ step: Math.min(step, 2), selMem: membership, fields }));
+  } catch { /* storage full or blocked: the draft is a convenience only */ }
+}
+
+export function clearDraft(storage = window.sessionStorage) {
+  try { storage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
+}
+
+// ── Messages ──
+// Stripe's own card messages ("Your card number is incomplete.") are already plain language and are shown
+// as they are. Our own technical failures are replaced with something a person can act on.
+export function friendlyCardError(message, supportEmail) {
+  const m = `${message}`;
+  const technical = ['Card mount failed', 'Stripe init failed', 'Payment error', 'Stripe failed to load'].some(p => m.startsWith(p));
+  return technical ? `The secure card form couldn't load. Refresh the page and try again, or email ${supportEmail} and we'll sort it out.` : message;
+}
+
+// The success message shown after joining. `saved` is false when the details did not reach the member list.
+export function successNote(membership, paymentId, saved, supportEmail) {
+  const note = membership === 'full'
+    ? `Your NZD $10 payment went through${paymentId ? ` (Stripe ref ${paymentId})` : ''}. The receipt is on its way to your inbox.`
+    : 'Social membership is free, so there is nothing to pay.';
+  return saved ? note : `${note} One problem: your details didn't reach our member list, so email ${supportEmail} with your name and we'll add you by hand.`;
+}

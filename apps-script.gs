@@ -1,10 +1,12 @@
 /**
  * ALSA Website — Apps Script (complete handler)
  *
- * Handles two kinds of POST requests from the website:
+ * Handles three kinds of POST requests from the website:
  *   1. Membership sign-ups  → appends a row to the Members sheet + sends a
  *      confirmation email to the new member.
- *   2. Event notify blasts  → emails all opted-in members about a new event.
+ *   2. Contact-form messages (formType: 'contact') → appends a row to the Contact
+ *      sheet and emails the committee (REPLY_TO), with the sender as reply-to.
+ *   3. Event notify blasts  → emails all opted-in members about a new event.
  *
  * SETUP (one-time)
  * ────────────────
@@ -17,7 +19,7 @@
  * 4. Run `setupOnce` from the Apps Script editor to grant OAuth permissions.
  * 5. SECURITY — protect the notify route: Project Settings → Script Properties →
  *    add property NOTIFY_TOKEN with a long random value (e.g. 40+ chars).
- *    Put the same value in alsa-react/.env.local as NOTIFY_TOKEN=... so
+ *    Put the same value in .env.local (project root) as NOTIFY_TOKEN=... so
  *    `npm run notify` can authenticate. Without this property set, all notify
  *    requests are rejected — sign-ups still work normally.
  *
@@ -25,12 +27,16 @@
  *   Timestamp | First Name | Last Name | Email | At UoA | UPI | Student ID (UoA) |
  *   Field (UoA) | Year (UoA) | Continuing 2027 | Paid (UoA) |
  *   University (Other) | Student ID (Other) | Field (Other) | Year (Other) | Paid (Other) |
- *   Phone | Membership | Promo Opt-In | Payment Status | Stripe PI
+ *   Phone | Membership | Promo Opt-In | Payment Status | Stripe PI | Graduation Year
+ *
+ * Also set the project's time zone to Pacific/Auckland (Project Settings), because the
+ * "resume tomorrow morning" trigger (NEXT_DAY_HOUR_NZ) runs in the script's time zone.
  */
 
 // ── Configuration ────────────────────────────────────────────────────────────
 var MEMBERS_SHEET_NAME    = 'Form responses 1';   // change if your members tab is named differently
 var NOTIFICATIONS_SHEET   = 'Notifications';      // auto-created on first run
+var CONTACT_SHEET         = 'Contact';            // auto-created on first contact-form message
 var FROM_NAME             = 'ALSA Auckland';
 var REPLY_TO              = 'uoa.alsa2020@gmail.com';
 var SITE_URL              = 'https://uoaalsa.com';   // used in email "View on website" link
@@ -75,45 +81,56 @@ function doPost(e) {
       return jsonOut(handleNotify(body.event));
     }
 
+    // ── Contact-form message ────────────────────────────────────────────────
+    if (body.formType === 'contact') return jsonOut(handleContact(body));
+
     // ── Membership sign-up ──────────────────────────────────────────────────
     // clean(): coerce to string + cap length so a hostile client can't dump
-    // megabytes of junk (or non-string types) into the sheet.
+    // megabytes of junk (or non-string types) into the sheet. cell() additionally
+    // defuses spreadsheet formulas (a value starting with = + - @ would otherwise run).
+    var member = {
+      firstName:  clean(body.firstName, 100),
+      lastName:   clean(body.lastName, 100),
+      email:      clean(body.email, 254),
+      membership: clean(body.membership, 40),
+    };
+    if (!member.firstName || !isValidEmail(member.email)) {
+      return jsonOut({ ok: false, error: 'Missing name or email.' });
+    }
+
     var row = [
-      clean(body.timestamp, 40) || new Date().toLocaleString('en-NZ'),
-      clean(body.firstName, 100),
-      clean(body.lastName, 100),
-      clean(body.email, 254),
-      clean(body.atUoA, 10),
-      clean(body.upi, 30),
-      clean(body.universityId, 30),   // UoA student ID (also reused for Other)
-      clean(body.fieldUoA, 80),
-      clean(body.yearUoA, 30),
-      clean(body.continuing2027, 10),
-      clean(body.paidUoA, 40),
-      clean(body.universityOther, 100),
-      clean(body.universityIdOther, 30),
-      clean(body.fieldOther, 80),
-      clean(body.yearOther, 30),
-      clean(body.paidOther, 40),
-      clean(body.phone, 30),
-      clean(body.membership, 40),
+      nzTimestamp(),                        // set here, never trusted from the browser
+      cell(member.firstName),
+      cell(member.lastName),
+      cell(member.email),
+      cell(clean(body.atUoA, 10)),
+      cell(clean(body.upi, 30)),
+      cell(clean(body.universityId, 30)),
+      cell(clean(body.fieldUoA, 80)),
+      cell(clean(body.yearUoA, 30)),
+      cell(clean(body.continuing2027, 10)),
+      cell(clean(body.paidUoA, 40)),
+      cell(clean(body.universityOther, 100)),
+      cell(clean(body.universityIdOther, 30)),
+      cell(clean(body.fieldOther, 80)),
+      cell(clean(body.yearOther, 30)),
+      cell(clean(body.paidOther, 40)),
+      cell(clean(body.phone, 30)),
+      cell(member.membership),
       clean(body.promoOptIn, 5) || 'No',
-      clean(body.paymentStatus, 20),
-      clean(body.stripePaymentIntentId, 60),
-      clean(body.gradYear, 10),         // UoA students; added Nov 2026 (add a 'Graduation Year' header in column V)
+      cell(clean(body.paymentStatus, 20)),
+      cell(clean(body.stripePaymentIntentId, 60)),
+      cell(clean(body.gradYear, 10)),       // UoA students; column V
     ];
 
     var sheet = getOrCreateMembersSheet();
     sheet.appendRow(row);
 
-    // Send confirmation email to the new member (only to a sane-looking address).
-    var email = clean(body.email, 254);
-    if (email && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
-      try {
-        sendConfirmationEmail(body);
-      } catch (mailErr) {
-        Logger.log('Confirmation email failed: ' + mailErr);
-      }
+    // Send the confirmation email from the cleaned values, never the raw request.
+    try {
+      sendConfirmationEmail(Object.assign({}, body, member));
+    } catch (mailErr) {
+      Logger.log('Confirmation email failed: ' + mailErr);
     }
 
     return jsonOut({ ok: true });
@@ -128,6 +145,54 @@ function doPost(e) {
 function clean(value, maxLen) {
   if (value === null || value === undefined) return '';
   return String(value).trim().slice(0, maxLen);
+}
+
+// A value starting with = + - @ (or a tab / carriage return) is read by Sheets as a formula. Prefixing an
+// apostrophe stores it as plain text instead. Use for every text cell that comes from the browser.
+function cell(value) {
+  return /^[=+\-@\t\r]/.test(value) ? "'" + value : value;
+}
+
+// No comma or semicolon: MailApp's `to` accepts a list, so "a@b.co,c@d.co" must not pass.
+function isValidEmail(email) {
+  return /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]{2,}$/.test(email);
+}
+
+// "2026-06-05 15:04:05" in New Zealand time, regardless of the visitor's clock or the script's time zone.
+function nzTimestamp() {
+  return Utilities.formatDate(new Date(), 'Pacific/Auckland', 'yyyy-MM-dd HH:mm:ss');
+}
+
+// ── Contact form ──────────────────────────────────────────────────────────────
+// Stores the message on its own sheet and forwards it to the committee inbox. The sender's address is
+// the reply-to, so "Reply" answers them. Nothing is sent to the sender (no welcome email).
+function handleContact(body) {
+  var name    = clean(body.name, 80);
+  var email   = clean(body.email, 254);
+  var message = clean(body.message, 2000);
+  if (!name || !message || !isValidEmail(email)) return { ok: false, error: 'Missing name, email or message.' };
+
+  var ss = SpreadsheetApp.getActive();
+  var sheet = ss.getSheetByName(CONTACT_SHEET);
+  if (!sheet) {
+    sheet = ss.insertSheet(CONTACT_SHEET);
+    sheet.getRange(1, 1, 1, 4).setValues([['Timestamp', 'Name', 'Email', 'Message']]).setFontWeight('bold');
+    sheet.setFrozenRows(1);
+  }
+  sheet.appendRow([nzTimestamp(), cell(name), cell(email), cell(message)]);
+
+  try {
+    MailApp.sendEmail({
+      to: REPLY_TO,
+      replyTo: email,
+      name: FROM_NAME,
+      subject: 'Website message from ' + name,
+      body: message + '\n\n- ' + name + ' <' + email + '>',
+    });
+  } catch (mailErr) {
+    Logger.log('Contact email failed: ' + mailErr);
+  }
+  return { ok: true };
 }
 
 // Also handle GET so a browser visit to the URL shows something helpful.
@@ -442,7 +507,8 @@ function getOptedInMembers() {
   var data = sheet.getDataRange().getValues();
   if (data.length < 2) return [];
 
-  var headers = data[0].map(function (h) { return String(h).trim().toLowerCase(); });
+  // compare headers without case, spaces or dashes: 'Promo Opt-In', 'promoOptIn' and 'promooptin' all match
+  var headers = data[0].map(function (h) { return String(h).toLowerCase().replace(/[^a-z0-9]/g, ''); });
   var emailCol = headers.indexOf('email');
   var optInCol = headers.indexOf('promooptin');
   var firstNameCol = headers.indexOf('firstname');
@@ -451,7 +517,7 @@ function getOptedInMembers() {
     return [];
   }
   if (optInCol < 0) {
-    Logger.log('No "promoOptIn" header found on members sheet — add it manually.');
+    Logger.log('No "Promo Opt-In" header found on the members sheet.');
     return [];
   }
 

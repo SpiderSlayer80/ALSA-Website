@@ -8,8 +8,8 @@ import facebookIcon  from '../svg icons/facebook.svg';
 import lionMark from '../Logos/logo lion face.png?w=720';
 import { ArrowRightIcon } from './icons';
 import LazyImg from './LazyImg';
+import { isValidEmail } from '../utils/validation';
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const ICONS = { email: emailIcon, instagram: instagramIcon, facebook: facebookIcon };
 
 export default function Contact() {
@@ -32,7 +32,7 @@ export default function Contact() {
     const errs = {};
     if (!form.name.trim()) errs.name = 'Enter your name.';
     if (!form.email.trim()) errs.email = 'Enter your email so we can reply.';
-    else if (!EMAIL_RE.test(form.email.trim())) errs.email = 'That email doesn\'t look right. Check for a missing @ or dot.';
+    else if (!isValidEmail(form.email)) errs.email = 'That email doesn\'t look right. Check for a missing @ or dot.';
     if (!form.message.trim()) errs.message = 'Write a short message.';
     setErrors(errs);
     const keys = Object.keys(errs);
@@ -54,7 +54,6 @@ export default function Contact() {
           name: form.name,
           email: form.email,
           message: form.message,
-          timestamp: new Date().toLocaleString('en-NZ'),
         }),
       });
       setSent({ name: form.name.trim(), email: form.email.trim() });
