@@ -88,6 +88,8 @@ export default function Hero() {
           ))}
         </div>
 
+        <div className="scroll-cue" aria-hidden="true">Scroll <ArrowRightIcon size={16} /></div>
+
         <div className="hero-card-pos">
           <motion.div
             className="hero-card"
