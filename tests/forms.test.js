@@ -83,13 +83,13 @@ describe('buildSignupPayload', () => {
     const p = buildSignupPayload(uoaForm({ phone: '021 000 0000', promoOptIn: true }), 'full', 2026);
     expect(p).toMatchObject({
       firstName: 'Test', email: 'test@example.com', atUoA: 'Yes', upi: 'abcd123', fieldUoA: 'Bachelor of Commerce', yearUoA: 'Year 2',
-      gradYear: '2028', continuing2027: 'Yes', paidUoA: 'Yes (via website)', membership: 'Full Member', promoOptIn: 'Yes', phone: '021 000 0000',
+      gradYear: '2028', continuingNextYear: 'Yes', paidUoA: 'Yes (via website)', membership: 'Full Member', promoOptIn: 'Yes', phone: '021 000 0000',
       universityOther: '', fieldOther: '', paidOther: '',
     });
     expect(p).not.toHaveProperty('timestamp'); // the Apps Script sets the time
   });
   it('says "No" to next year once the graduation year has come', () => {
-    expect(buildSignupPayload(uoaForm({ gradYear: '2026' }), 'social', 2026).continuing2027).toBe('No');
+    expect(buildSignupPayload(uoaForm({ gradYear: '2026' }), 'social', 2026).continuingNextYear).toBe('No');
   });
   it('uses the typed programme when it is not listed', () => {
     expect(buildSignupPayload(uoaForm({ field: NOT_LISTED, otherProgramme: ' Made Up ' }), 'social').fieldUoA).toBe('Made Up');

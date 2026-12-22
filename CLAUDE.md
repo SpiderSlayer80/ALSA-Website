@@ -13,4 +13,6 @@ The Auckland Lankan Students Association website. React + Vite, deployed on Verc
 - **Gotcha:** `src/styles/site.css` styles the bare `footer` element (the site footer). Any `<footer>` inside a component (e.g. blockquote footers) inherits its dark background. Override it or use a div.
 - **Hero:** a pinned scroll story on desktop (one CSS variable `--p` driven by scroll; `HERO_CHAPTERS` and `HERO_WALL` in `site.js`) and a separate title-first layout on phones. Every wall photo must be a different file and must not show the person the user asked to exclude. Do NOT reintroduce stat bars or counters, or name tags on the photos.
 - **Brand and positioning:** ALSA blue and gold are the main colours; everything else is built around them. The site copy says it is based at the University of Auckland; never name or count other universities.
+- **Forms read the script's reply** (`src/utils/submit.js` posts as `text/plain`, so no preflight). Never go back to `no-cors`: it reports every refusal as success.
+- **Event emails are double opt-in:** `Promo Opt-In` is `Pending` until the emailed link is used.
 - **Checks:** `npm run check` runs lint, the tests in `tests/` and a production build. Run it before handing work over. `apps-script.gs` is tested by loading the real file into a sandbox, so keep the sheet columns and `tests/apps-script.test.js` in step.

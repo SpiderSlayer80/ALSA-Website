@@ -84,7 +84,7 @@ function NoUpcomingCard() {
       <div className="nu-body">
         <h3 className="nu-title">The next one is being planned</h3>
         <p className="nu-sub">
-          The {SITE.year} committee is working on it now. Dates go up on Instagram
+          The {SITE.committeeYear} committee is working on it now. Dates go up on Instagram
           first, so following {SITE.instagramHandle} is the quickest way to hear.
         </p>
 

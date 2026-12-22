@@ -145,7 +145,7 @@ export default function HallOfFame() {
               <div className="hof-intro">
                 <h3 className="hof-intro-h">Every committee since 2020</h3>
                 <p className="hof-intro-p">
-                  Six years of students who ran ALSA before this one. Tap a photo to see it larger.
+                  The students who have run ALSA since 2020. Tap a photo to see it larger.
                 </p>
               </div>
 

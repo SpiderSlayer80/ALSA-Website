@@ -7,7 +7,7 @@ import lionFace from '../Logos/logo lion face.png?w=200';
 import useOverlay from '../hooks/useOverlay';
 import { ArrowRightIcon } from './icons';
 
-export default function Modal({ open, email, payNote, onClose }) {
+export default function Modal({ open, email, payNote, saved, onClose }) {
   // Focus moves into the dialog, stays inside it, Escape closes it, and focus returns afterwards.
   const overlayRef = useRef(null);
   useOverlay(open, onClose, overlayRef);
@@ -41,11 +41,13 @@ export default function Modal({ open, email, payNote, onClose }) {
             >
               <img src={lionFace} alt="ALSA" />
             </motion.span>
-            <h3 id="welcome-title">You're in.</h3>
+            <h3 id="welcome-title">{saved ? "You're in." : 'Payment received'}</h3>
             <p>
-              Welcome to ALSA. A confirmation is on its way to{' '}
-              <strong style={{ color: 'var(--maroon)' }}>{email}</strong>.
-              <br /><br />
+              {saved && <>
+                Welcome to ALSA. We'll email a confirmation to{' '}
+                <strong style={{ color: 'var(--maroon)' }}>{email}</strong>.
+                <br /><br />
+              </>}
               {payNote}
             </p>
             <motion.button

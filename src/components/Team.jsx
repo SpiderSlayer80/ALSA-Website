@@ -105,8 +105,8 @@ export default function Team() {
         viewport={{ once: true, margin: '-80px' }}
         transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
       >
-        <h2 className="sec-h">The {SITE.year} committee</h2>
-        <p className="section-sub">The students running ALSA this year. Tap a photo to read their intro.</p>
+        <h2 className="sec-h">The {SITE.committeeYear} committee</h2>
+        <p className="section-sub">The students running ALSA. Tap a photo to read their intro.</p>
       </motion.div>
 
       {visibleGroups.map(({ label, members }) => (

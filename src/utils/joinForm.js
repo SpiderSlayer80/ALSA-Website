@@ -21,7 +21,7 @@ export const EMPTY_FORM = {
   otherProgramme: '',  // typed when the programme isn't listed
   year: '',            // UoA: a stage from stagesFor(); others: a study year
   gradYear: '',        // UoA only, required
-  continuing2027: '',  // others' optional "still a student next year" answer ('Yes' | 'No')
+  continuingNextYear: '',  // others' optional "still a student next year" answer ('Yes' | 'No')
   cardholderName: '',  // shown only on step 3
   promoOptIn: false,   // opt-in to event announcement emails
 };
@@ -105,7 +105,7 @@ export function buildSignupPayload(form, membership, thisYear = new Date().getFu
     universityId: isUoA ? form.universityId : '',
     fieldUoA: isUoA ? programme : '',
     yearUoA: isUoA ? form.year : '',
-    continuing2027: isUoA && form.gradYear ? (Number(form.gradYear) > thisYear ? 'Yes' : 'No') : '', // still a student next year
+    continuingNextYear: isUoA && form.gradYear ? (Number(form.gradYear) > thisYear ? 'Yes' : 'No') : '', // still a student next year
     gradYear: isUoA ? form.gradYear : '',
     paidUoA: isUoA ? paid : '',
     // other universities' columns

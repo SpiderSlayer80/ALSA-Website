@@ -31,7 +31,7 @@ export default function About() {
             </div>
             <p className="about-lead" data-r style={{ '--i': 2 }}>
               ALSA started in 2020 so Sri Lankan students at the University of Auckland
-              could find each other. Six years on it is still run entirely by students, with a new
+              could find each other. It is still run entirely by students, with a new
               committee every year and members from first-years to postgrads and alumni.
             </p>
           </div>

@@ -12,6 +12,9 @@ import { SITE, MEMBERSHIP_TIERS, UNIVERSITIES, STUDY_YEARS, FIELDS_OF_STUDY } fr
 import { NOT_LISTED, stageQuestion } from '../data/uoaProgrammes';
 import { useToast } from '../context/ToastContext';
 import useStripeCard from '../hooks/useStripeCard';
+import PrivacyNote from './PrivacyNote';
+import { postToScript, keepPending, clearPending, resendPending } from '../utils/submit';
+import { takePayment } from '../utils/payment';
 import { LockIcon, ArrowRightIcon, ArrowLeftIcon } from './icons';
 import lionFace from '../Logos/logo lion face.png?w=180';
 import joinPhoto from '../Photos/IMG_2102.JPG?w=900'; // ?w: resized WebP at build (vite.config.js)
@@ -24,6 +27,8 @@ import {
 } from '../utils/joinForm';
 
 const GRAD_YEARS = gradYearChoices();
+// the same id is sent on every retry of one sign-up, so the script never adds it twice
+const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
 // Maps step number → how much of the progress bar is filled (animated with scaleX, so layout is untouched).
 const PROG = { 1: 0.33, 2: 0.66, 3: 1 };
@@ -50,6 +55,14 @@ export default function Join({ onSuccess }) {
   const { stripeRef, cardElRefs, setNumberRef, setExpiryRef, setCvcRef, cardError, setCardError, cardComplete } = useStripeCard();
   const [submitting, setSubmitting] = useState(false);
   const firstRender = useRef(true);
+  const [submitError, setSubmitError] = useState('');
+  const [trap, setTrap] = useState(''); // honeypot: hidden from people, filled in by bots
+  const submissionId = useRef(newId());
+
+  // A sign-up from an earlier visit that never reached the member list is sent again.
+  useEffect(() => {
+    resendPending(SITE.sheetsUrl).then(sent => { if (sent) toast.success('Your earlier sign-up has now reached us.'); });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Keep the draft up to date (non-sensitive fields only).
   useEffect(() => { saveDraft(step, selMem, form); }, [form, step, selMem]);
@@ -142,16 +155,18 @@ export default function Join({ onSuccess }) {
   const fieldError = name => (errors[name] ? <div className="fg-err" id={`err-${name}`} role="alert">{errors[name]}</div> : null);
 
   async function handleSubmit() {
+    if (submitting) return;
+    const isFull = selMem === 'full';
     setSubmitting(true);
-    const data = buildSignupPayload(form, selMem);
+    setSubmitError('');
+    const data = { ...buildSignupPayload(form, selMem), website: trap, submissionId: submissionId.current };
 
-    if (selMem === 'full' && !(stripeRef.current && cardElRefs.current.number)) {
-      setCardError('Stripe failed to load. Check your internet connection or ad blocker.');
-      setSubmitting(false);
-      return;
-    }
-
-    if (selMem === 'full' && stripeRef.current && cardElRefs.current.number) {
+    if (isFull) {
+      if (!(stripeRef.current && cardElRefs.current.number)) {
+        setCardError('Stripe failed to load. Check your internet connection or ad blocker.');
+        setSubmitting(false);
+        return;
+      }
       if (!form.cardholderName.trim()) {
         setCardError('Enter the name on the card.');
         setSubmitting(false);
@@ -159,71 +174,45 @@ export default function Join({ onSuccess }) {
         if (el) el.focus();
         return;
       }
-      try {
-        // Step 1: create a PaymentIntent on the server
-        const intentRes = await fetch('/api/create-payment-intent', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: form.email }),
-        });
-        // Never render the raw response body — surface a friendly message and
-        // let the server logs hold the details.
-        let intentBody = null;
-        try { intentBody = await intentRes.json(); } catch { /* not JSON: the friendly message below is used */ }
-        if (!intentRes.ok || !intentBody?.clientSecret) {
-          setCardError(intentBody?.error || 'The payment didn\'t start and nothing was charged. Try again in a minute.');
-          setSubmitting(false);
-          return;
-        }
-        const { clientSecret } = intentBody;
-
-        // Step 2: confirm the card payment — this is what actually charges the card.
-        // Passing the cardNumber element automatically pulls expiry + cvc data too.
-        const { paymentIntent, error } = await stripeRef.current.confirmCardPayment(clientSecret, {
-          payment_method: {
-            card: cardElRefs.current.number,
-            billing_details: { name: form.cardholderName.trim(), email: data.email },
-          },
-        });
-        if (error) {
-          setCardError(error.message);
-          setSubmitting(false);
-          return;
-        }
-        // Only a confirmed charge counts. (3-D Secure is handled inside confirmCardPayment; anything other
-        // than 'succeeded' here means the money has not moved yet.)
-        if (paymentIntent.status !== 'succeeded') {
-          setCardError(`We could not confirm your payment yet. If your card was charged, email ${SITE.email} with the reference ${paymentIntent.id}.`);
-          setSubmitting(false);
-          return;
-        }
-        data.paymentStatus = 'Paid';
-        data.stripePaymentIntentId = paymentIntent.id;
-      } catch (err) {
-        setCardError(`Payment error: ${err.message}`);
+      setCardError('');
+      const payment = await takePayment({
+        stripe: stripeRef.current,
+        card: cardElRefs.current.number,
+        email: data.email,
+        name: form.cardholderName.trim(),
+        supportEmail: SITE.email,
+      });
+      if (payment.error) {
+        setCardError(payment.error);
         setSubmitting(false);
         return;
       }
+      data.paymentStatus = 'Paid';
+      data.stripePaymentIntentId = payment.paymentIntentId;
     }
 
-    // Send to the Google Sheet via the Apps Script web app. `no-cors` means the reply cannot be read, so
-    // `saved` is false only when the request itself fails (offline); the script's own errors are not visible here.
-    let saved = true;
-    if (SITE.sheetsUrl) {
-      try {
-        await fetch(SITE.sheetsUrl, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(data),
-        });
-      } catch (_) { saved = false; }
+    // Keep a copy on this device until the script says it has it, so a closed tab or a dropped connection
+    // after paying does not lose the member.
+    keepPending(data);
+    const result = await postToScript(SITE.sheetsUrl, data, { retryNetwork: true });
+    if (result.status !== 'unknown') clearPending();
+    const saved = result.status === 'saved';
+
+    // Nothing was charged, so stay here with the answers in place and say what happened.
+    if (!saved && !isFull) {
+      clearPending();
+      setSubmitError(result.status === 'refused' && result.error
+        ? `${result.error} Nothing was saved. Email ${SITE.email} if this keeps happening.`
+        : `We couldn't reach our member list, so you're not signed up yet. Try again in a minute, or email ${SITE.email}.`);
+      setSubmitting(false);
+      return;
     }
 
     clearDraft();
-
+    submissionId.current = newId();
     setSubmitting(false);
-    onSuccess(data.email, successNote(selMem, data.stripePaymentIntentId, saved, SITE.email));
+    const confirmHint = saved && form.promoOptIn ? ' To get event emails, press the confirm button in that email.' : '';
+    onSuccess(data.email, successNote(selMem, data.stripePaymentIntentId, saved, SITE.email) + confirmHint, saved);
     setStep(1);
     setSelMem('');
     setMemError('');
@@ -239,7 +228,7 @@ export default function Join({ onSuccess }) {
   const helpRow = withReset => (
     <div className="form-help-row">
       <span>Questions? Email <a href={`mailto:${SITE.email}`}>{SITE.email}</a></span>
-      {withReset && <button type="button" className="link-btn" onClick={startOver}>{confirmReset ? 'Click again to clear the form' : 'Start over'}</button>}
+      {withReset && <button type="button" className="link-btn" disabled={submitting} onClick={startOver}>{confirmReset ? 'Click again to clear the form' : 'Start over'}</button>}
     </div>
   );
   const fullTier = MEMBERSHIP_TIERS.find(t => t.id === 'full');
@@ -463,11 +452,13 @@ export default function Join({ onSuccess }) {
                         </span>
                         <span className="promo-optin-copy">
                           <span className="promo-optin-title">Email me when a new event is announced</span>
-                          <span className="promo-optin-sub">Only for new events. Reply to any of them to stop.</span>
+                          <span className="promo-optin-sub">Only for new events. You confirm by email first, and can unsubscribe any time.</span>
                         </span>
                       </label>
                     </div>
                   </div>
+                  <input className="hp-field" type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" value={trap} onChange={e => setTrap(e.target.value)} />
+                  <PrivacyNote form="join" />
                   <div className="form-nav">
                     <button type="button" className="btn-back" onClick={() => setStep(1)}><ArrowLeftIcon /> Back</button>
                     <motion.button className="btn-next" type="submit" whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}>
@@ -483,12 +474,12 @@ export default function Join({ onSuccess }) {
                   <div className="step-label">Step 3 of 3</div>
                   <div className="step-title" tabIndex={-1}>{isSocial ? 'Check and confirm' : 'Check and pay'}</div>
                   <dl className="review-box">
-                    <div><dt>Membership</dt><dd>{isSocial ? 'Social, free' : 'Full, NZD $10 for the year'} <button type="button" className="link-btn" onClick={() => setStep(1)}>Edit</button></dd></div>
-                    <div><dt>Name</dt><dd>{`${form.firstName} ${form.lastName}`.trim()} <button type="button" className="link-btn" onClick={() => setStep(2)}>Edit</button></dd></div>
-                    <div><dt>Email</dt><dd>{form.email} <button type="button" className="link-btn" onClick={() => setStep(2)}>Edit</button></dd></div>
-                    <div><dt>Studying at</dt><dd>{form.university === ANOTHER_UNI ? form.otherUni.trim() : form.university}{form.year ? `, ${form.year}` : ''} <button type="button" className="link-btn" onClick={() => setStep(2)}>Edit</button></dd></div>
-                    {form.atUoA === 'Yes' && <div><dt>Programme</dt><dd>{form.field === NOT_LISTED ? form.otherProgramme.trim() : form.field} <button type="button" className="link-btn" onClick={() => setStep(2)}>Edit</button></dd></div>}
-                    {form.atUoA === 'Yes' && <div><dt>Graduating</dt><dd>{form.gradYear} <button type="button" className="link-btn" onClick={() => setStep(2)}>Edit</button></dd></div>}
+                    <div><dt>Membership</dt><dd>{isSocial ? 'Social, free' : 'Full, NZD $10 for the year'} <button type="button" className="link-btn" disabled={submitting} onClick={() => setStep(1)}>Edit</button></dd></div>
+                    <div><dt>Name</dt><dd>{`${form.firstName} ${form.lastName}`.trim()} <button type="button" className="link-btn" disabled={submitting} onClick={() => setStep(2)}>Edit</button></dd></div>
+                    <div><dt>Email</dt><dd>{form.email} <button type="button" className="link-btn" disabled={submitting} onClick={() => setStep(2)}>Edit</button></dd></div>
+                    <div><dt>Studying at</dt><dd>{form.university === ANOTHER_UNI ? form.otherUni.trim() : form.university}{form.year ? `, ${form.year}` : ''} <button type="button" className="link-btn" disabled={submitting} onClick={() => setStep(2)}>Edit</button></dd></div>
+                    {form.atUoA === 'Yes' && <div><dt>Programme</dt><dd>{form.field === NOT_LISTED ? form.otherProgramme.trim() : form.field} <button type="button" className="link-btn" disabled={submitting} onClick={() => setStep(2)}>Edit</button></dd></div>}
+                    {form.atUoA === 'Yes' && <div><dt>Graduating</dt><dd>{form.gradYear} <button type="button" className="link-btn" disabled={submitting} onClick={() => setStep(2)}>Edit</button></dd></div>}
                   </dl>
                   {chosenTier && (
                     <ul className="mem-perks review-perks" aria-label={`What ${isSocial ? 'Social' : 'Full'} membership includes`}>
@@ -513,7 +504,7 @@ export default function Join({ onSuccess }) {
                     <>
                       <div className="order-box">
                         <div>
-                          <div className="olabel">ALSA Full membership, {SITE.year}</div>
+                          <div className="olabel">ALSA Full membership, {new Date().getFullYear()}</div>
                           <div className="osub">Every event, member discounts and an AGM vote</div>
                         </div>
                         <div className="order-amt">NZD $10</div>
@@ -562,8 +553,9 @@ export default function Join({ onSuccess }) {
                   )}
 
                   {!isSocial && !cardReady && <p className="form-note" id="pay-hint">Fill in the name and card details and the Pay button will switch on.</p>}
+                  {submitError && <div className="fg-err cf-fail" role="alert">{submitError}</div>}
                   <div className="form-nav" style={{ marginTop: '28px' }}>
-                    <button type="button" className="btn-back" onClick={() => setStep(2)}><ArrowLeftIcon /> Back</button>
+                    <button type="button" className="btn-back" disabled={submitting} onClick={() => setStep(2)}><ArrowLeftIcon /> Back</button>
                     <motion.button
                       className={`btn-next ${!isSocial ? 'btn-pay' : ''}`}
                       type="submit"

@@ -137,6 +137,8 @@ Get the key from [Stripe Dashboard → Developers → API Keys](https://dashboar
 npm run dev
 ```
 
+To open the dev site on your phone, use `npm run dev:phone` instead, on a network you trust.
+
 Open [http://localhost:5173](http://localhost:5173) in your browser. Any change you save to a file will hot-reload in the browser instantly. Use `Ctrl+C` in the terminal to stop the server.
 
 ---
@@ -239,7 +241,7 @@ export const SITE = {
   email: 'uoa.alsa2020@gmail.com',
   instagram: 'https://instagram.com/uoa.alsa',
   // …
-  year: '2026',  // change this each January
+  committeeYear: '2026',  // change this when the committee in TEAM changes
   stripeKey: 'pk_test_…',  // Stripe publishable key (safe to commit, not the secret)
   sheetsUrl: 'https://script.google.com/macros/s/…/exec',  // Apps Script web app URL
 };
@@ -265,7 +267,7 @@ Filenames can have spaces, capital letters, etc. — Vite handles them. Images a
 
 ## Email notifications
 
-Members who tick the **"Email me about upcoming ALSA events"** checkbox on the join form get added to the email list (a `promoOptIn` column on the Members Google Sheet, set to `Yes`). When you publish a new event, you can email all of them in one command.
+Members who tick the **"Email me about upcoming ALSA events"** checkbox on the join form get added to the email list (a `promoOptIn` column on the Members Google Sheet, set to `Pending` until they press the confirm button in their welcome email, then `Yes`). Only `Yes` rows get event emails. When you publish a new event, you can email all of them in one command.
 
 ### One-time setup
 
@@ -277,13 +279,19 @@ If this is the first time anyone is using the email system, follow these steps. 
 
 3. In the same project: **Project Settings** → set the time zone to `Pacific/Auckland`, and add a **Script Property** `NOTIFY_TOKEN` with a long random value. Put the same value in `.env.local` as `NOTIFY_TOKEN=...` so `npm run notify` can authenticate.
 
-4. Open the **Members Google Sheet** (the one the join form populates). The sheet needs the headers the script writes (`Timestamp`, `First Name`, ... `Promo Opt-In`, `Payment Status`, `Stripe PI`, `Graduation Year`; the full list is at the top of `apps-script.gs`). If you create the sheet by hand, add `Graduation Year` as the last column. Header case and spacing do not matter for the opt-in lookup.
+   Then add a second Script Property, `STRIPE_SECRET_KEY`. Use a Stripe **restricted key** that can only *read* PaymentIntents and Charges (Stripe Dashboard → Developers → API keys → Create restricted key → PaymentIntents: Read, Charges: Read). This lets the script ask Stripe itself whether a Full membership was really paid before it writes "Paid" in the sheet. It is a different key from the one in Vercel. If the property is missing, Full sign-ups are still saved but marked `Unverified`, and the committee is emailed to check them by hand.
 
-5. Back in the Apps Script editor, run the function `setupOnce` once. Click `Run` at the top of the editor. Google will pop up a permissions prompt — approve it. This grants the script permission to send email and create triggers.
+4. Open the **Members Google Sheet** (the one the join form populates). The sheet needs the headers the script writes (`Timestamp`, `First Name`, ... `Promo Opt-In`, `Payment Status`, `Stripe PI`, `Graduation Year`, `Membership Year`; the full list is at the top of `apps-script.gs`). The script adds the last two headers itself if they are missing. Header case and spacing do not matter for the opt-in lookup.
+
+5. Back in the Apps Script editor, run the function `setupOnce` once. Click `Run` at the top of the editor. Google will pop up a permissions prompt — approve it. This grants the script permission to send email and create triggers, and schedules the daily payment check. **Run it again every time you paste in a new copy of the script**, then deploy a new version (Deploy → Manage deployments → edit → New version).
+
+   The daily check compares Stripe with the sheet: a payment with no member row gets one marked `Paid (recovered)`, refunds and disputes are marked on their rows, and the committee is emailed.
 
 6. Click `Deploy` → `Manage deployments` → pencil icon next to your existing deployment → `Version: New version` → `Deploy`. The webhook URL stays the same.
 
 That's it. The system is now wired up.
+
+**Check the deployed copy matches this repo.** After every redeploy (and any time you are unsure), run `npm run verify-script`. It reads the version the live script prints and compares it with `SCRIPT_VERSION` in `apps-script.gs`. If they differ, paste the file in again and deploy a new version. You can also just open the web-app URL in a browser: it prints `ALSA Apps Script is running. Version ...`.
 
 ### How to send an event email blast
 
@@ -314,13 +322,19 @@ Free Gmail caps emails at **100 per day** when sent from a script. If you have m
 
 You don't need to do anything — it just happens. You can watch the progress on the `Notifications` sheet (Apps Script auto-creates this tab; columns are eventId, title, total, sent, status, etc.).
 
+Safety built into a blast:
+
+- **Only one blast runs at a time.** A second `npm run notify` while one is running is refused ("Another send is already running").
+- **Progress is saved every 25 emails.** If a run crashes or hits Google's 6-minute limit, running `npm run notify` again carries on with the people not yet emailed. Nobody gets the email twice.
+- **Failed addresses are reported.** `npm run notify` prints any address Google could not send to, and they are stored in the `failedJson` column of the `Notifications` sheet. They are not retried automatically (a bounced address will keep bouncing); fix or remove them in the Members sheet.
+
 ### Editing the email template
 
 The email itself is rendered by the function `renderEventEmailHtml` in `apps-script.gs`. To change the wording, colours, or layout, edit that function in your Apps Script project (and update the file in this repo to keep it in sync).
 
 ### Removing someone from the email list
 
-Open the Members Google Sheet and change their `promoOptIn` cell from `Yes` to `No`. They'll be skipped on the next blast.
+Every event email and welcome email has an unsubscribe link, which lists the address on the `Unsubscribed` sheet. To remove someone by hand, change their `Promo Opt-In` cell to `No` on every row with their email.
 
 ### Why isn't [member] receiving emails?
 
@@ -367,6 +381,23 @@ Two places:
 
 1. `api/create-payment-intent.js`: `MEMBERSHIP_AMOUNT_CENTS = 1000` (near the top) is in **cents** (NZD $10.00). Change to e.g. `1500` for $15.
 2. The displayed price in `src/data/site.js` → `MEMBERSHIP_TIERS` array.
+3. `MEMBERSHIP_AMOUNT_CENTS` at the top of `apps-script.gs`. The script re-checks the amount with Stripe and refuses a sign-up whose payment is for a different amount, so it must match.
+
+### How a payment is checked
+
+The browser pays Stripe, then tells the Google Sheet script "I paid" with the payment's id. The browser cannot be believed, so the script asks Stripe directly (with the read-only key above) before it marks anyone Paid. It must be a succeeded payment, of the right amount, in NZD, made for the same email, and not already used by another sign-up. Anything else is refused.
+
+
+**Going live:** change `STRIPE_SECRET_KEY` in *both* places (Vercel, and the Apps Script property) at the same time. If one is a test key and the other a live key, Stripe says "no such payment" and every Full sign-up is refused. The committee is emailed each time this happens (up to 10 an hour), so you will notice quickly.
+### Protecting the payment API
+
+`/api/create-payment-intent` only answers requests from this site's own pages and slows anyone who hammers it (40 tries per address and 8 per email in 10 minutes, per server instance only). For real protection, add a rate limit in Vercel, which takes about two minutes and needs no code:
+
+1. Vercel dashboard → your project → **Firewall** → **Configure** → **Add rule**.
+2. Name it "Limit payment API". Condition: **Request Path** *equals* `/api/create-payment-intent`.
+3. Action: **Rate Limit**, 30 requests per 1 minute, keyed by **IP address** (students on campus Wi-Fi share one address, so do not set this very low). Save and publish.
+4. The Google Apps Script is hosted by Google, so Vercel cannot limit it. That is why the script has its own limits (one confirmation email per address per 10 minutes, 60 an hour in total, 20 contact messages an hour).
+5. In Stripe, keep **Radar** on (it is on by default) and turn on its card-testing protection in Radar → Rules, so stolen-card testing through the form is blocked.
 
 ---
 
@@ -487,6 +518,7 @@ Run these from the project folder in a terminal.
 | `npm test` | Runs the automated tests (form rules, programme search, site data, the payment API, and the Apps Script run in a sandbox). |
 | `npm run lint` | Checks the code for unused variables, broken React hooks and other mistakes. |
 | `npm run check` | Lint, tests and a production build in one go. Run this before you push. |
+| `npm run verify-script` | Checks the Apps Script that is live is the same version as `apps-script.gs` in this repo. |
 | `npm run notify` | Reads `EVENTS` in `site.js`, finds entries with `notifyMembers: true`, and POSTs each to the Apps Script to email opted-in members. Idempotent — safe to re-run. |
 
 ---
@@ -501,10 +533,12 @@ Run these from the project folder in a terminal.
 |---|---|
 | `handleNotify(event)` | Entry point for email blasts. Called from your `doPost` when `body.action === 'notify'`. Filters opted-in members, sends a batch up to the Gmail quota, queues the rest. Dedupes by `event.id`. |
 | `resumeNotifications()` | Auto-runs from a scheduled trigger the morning after a partial blast. Drains any remaining queued emails. |
-| `getOptedInMembers()` | Reads the Members sheet, finds rows where `promoOptIn` is `Yes`/`true`, returns a deduplicated list of `{email, firstName}`. |
+| `getOptedInMembers()` | Reads the Members sheet, finds rows where `Promo Opt-In` is `Yes`/`true`, leaves out unsubscribed addresses, returns a deduplicated list of `{email, firstName}`. |
 | `sendEventEmail(recipient, event)` | Sends one branded HTML+plaintext email via `MailApp.sendEmail`. |
 | `renderEventEmailHtml(recipient, event)` | Builds the HTML email body — edit this to change colours, layout, copy. |
-| `setupOnce()` | One-shot helper to grant Mail/Trigger permissions. Run from the Apps Script editor when first installing. |
+| `handleSignup(body)` | Saves a sign-up. For Full members it first calls `verifyStripePayment`, so "Paid" always means Stripe confirmed it. |
+| `verifyStripePayment(piId, email)` | Asks Stripe about one payment. Returns verified, rejected, or unavailable (Stripe could not be asked). |
+| `setupOnce()` | Grants Mail/Trigger permissions and schedules `reconcilePayments()`. Run from the Apps Script editor after installing or updating. |
 | `getOrCreateNotificationsSheet()` | Auto-creates the `Notifications` tab on first run, used as a dedupe + queue log. |
 
 ### Configuration constants
@@ -515,9 +549,13 @@ At the top of `apps-script.gs`:
 var MEMBERS_SHEET_NAME    = 'Form responses 1';   // ← change if your members tab is named differently
 var FROM_NAME             = 'ALSA Auckland';
 var REPLY_TO              = 'uoa.alsa2020@gmail.com';
-var SITE_URL              = 'https://uoaalsa.com';   // used in email "View on website" link
+var SITE_URL              = 'https://alsa-website-chi.vercel.app';   // used for links and the logo in emails
 var QUOTA_HEADROOM        = 5;                    // safety buffer below Gmail's 100/day cap
 var NEXT_DAY_HOUR_NZ      = 9;                    // when the trigger resumes the next day
+var SCRIPT_VERSION        = '2026-11-30.1';       // bump on every change; `npm run verify-script` compares it with the live copy
+var MEMBERSHIP_AMOUNT_CENTS = 1000;               // must match api/create-payment-intent.js
+var CONFIRMATION_EMAILS_PER_HOUR = 60;            // sign-ups beyond this are saved, just without a confirmation email
+var CONTACT_MESSAGES_PER_HOUR    = 20;
 ```
 
 After editing, you must **redeploy** the Apps Script for changes to take effect: `Deploy` → `Manage deployments` → pencil → `New version` → `Deploy`.

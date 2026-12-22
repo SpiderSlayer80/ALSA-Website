@@ -11,7 +11,7 @@ export const SITE = {
   instagramHandle: '@uoa.alsa',
   facebook: 'https://facebook.com/alsanz',
   location: 'Auckland, New Zealand',
-  year: '2026',
+  committeeYear: '2026',   // the year of the committee in TEAM below; change it when they do
   // Replace with your Stripe publishable key from Stripe Dashboard → Developers → API Keys
   stripeKey: 'pk_test_51TQJK7KtECflMRWtFDN5ENA7AaCY6U4nqrNOeumNi0UVtcKCrv30FOkujDmfp4j33qbrq9at1dioXMN0abHrvLMy00lT3HUDlp',
   // Paste your Google Apps Script web app URL here after deploying (see README / setup instructions)

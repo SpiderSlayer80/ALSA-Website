@@ -1,6 +1,6 @@
 // useStripeCard — the three Stripe card fields (number, expiry, CVC) for the Join form.
 //
-// Stripe.js loads from a <script> tag in index.html, so we poll briefly in case it has not finished
+// Stripe.js loads from a <script> tag in index.html, so we poll in case it has not finished
 // loading when the form first renders. The hook creates the elements, mounts each into the div the form
 // gives to setNumberRef / setExpiryRef / setCvcRef, and reports errors and completeness.
 // Once the card number element is mounted, expiry and CVC are linked to it, so confirmCardPayment only
@@ -44,6 +44,9 @@ export default function useStripeCard() {
         if (mountedRefs.current[key] && cardElRefs.current[key]) {
           try { cardElRefs.current[key].unmount(); } catch { /* already gone */ }
           mountedRefs.current[key] = false;
+          // start empty next time, so the Pay button never stays on for blank fields
+          cardElRefs.current[key].clear?.();
+          setCardDone(d => ({ ...d, [`card${key[0].toUpperCase()}${key.slice(1)}`]: false }));
         }
         return;
       }
@@ -65,10 +68,12 @@ export default function useStripeCard() {
     const init = () => {
       if (cancelled) return;
       if (typeof window.Stripe !== 'function') {
-        if (attempts++ < 50) { setTimeout(init, 100); return; }
-        setCardError('Stripe failed to load. Check your internet connection or ad blocker.');
+        // warn after 5 seconds, but keep waiting for a slow connection (2 minutes)
+        if (attempts === 50) setCardError('Stripe failed to load. Check your internet connection or ad blocker.');
+        if (attempts++ < 1200) setTimeout(init, 100);
         return;
       }
+      if (attempts > 50) setCardError('');
       try {
         if (!SITE.stripeKey || SITE.stripeKey.includes('YOUR_KEY')) {
           setCardError('Stripe publishable key is not configured.');

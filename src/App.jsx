@@ -6,6 +6,8 @@ import { useState, lazy, Suspense } from 'react';
 
 // ── Context (global state) ────────────────────────────────────────────────────
 import { ToastProvider } from './context/ToastContext';
+import ErrorBoundary from './components/ErrorBoundary';
+import useHashScroll from './hooks/useHashScroll';
 
 // ── Above-the-fold (loaded eagerly so first paint is complete) ────────────────
 import ScrollProgress from './components/ScrollProgress';
@@ -30,11 +32,19 @@ const ScrollToTop  = lazy(() => import('./components/ScrollToTop'));
 const SectionPlaceholder = () => <div style={{ minHeight: '60vh' }} aria-busy="true" />;
 
 export default function App() {
-  const [modal, setModal] = useState({ open: false, email: '', payNote: '' });
+  const [modal, setModal] = useState({ open: false, email: '', payNote: '', saved: true });
+  useHashScroll();
 
-  function handleSuccess(email, payNote) {
-    setModal({ open: true, email, payNote });
+  function handleSuccess(email, payNote, saved) {
+    setModal({ open: true, email, payNote, saved });
   }
+
+  // each section fails on its own, so one that cannot load never blanks the page
+  const section = (element, quiet) => (
+    <ErrorBoundary quiet={quiet}>
+      <Suspense fallback={quiet ? null : <SectionPlaceholder />}>{element}</Suspense>
+    </ErrorBoundary>
+  );
 
   return (
     <ToastProvider>
@@ -47,27 +57,24 @@ export default function App() {
         <Hero />
         <About />
         <Events />
-        <Suspense fallback={<SectionPlaceholder />}>
-          <Gallery />
-          <Join onSuccess={handleSuccess} />
-          <FAQ />
-          <Team />
-          <Sponsors />
-          <Contact />
-        </Suspense>
+        {section(<Gallery />)}
+        {section(<Join onSuccess={handleSuccess} />)}
+        {section(<FAQ />)}
+        {section(<Team />)}
+        {section(<Sponsors />)}
+        {section(<Contact />)}
       </main>
 
-      <Suspense fallback={null}>
-        <Footer />
-        <ScrollToTop />
-        <StickyJoin />
-      </Suspense>
+      {section(<Footer />, true)}
+      {section(<ScrollToTop />, true)}
+      {section(<StickyJoin />, true)}
 
       <Modal
         open={modal.open}
         email={modal.email}
         payNote={modal.payNote}
-        onClose={() => setModal({ open: false, email: '', payNote: '' })}
+        saved={modal.saved}
+        onClose={() => setModal(m => ({ ...m, open: false }))}
       />
     </ToastProvider>
   );

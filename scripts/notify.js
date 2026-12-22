@@ -77,6 +77,13 @@ for (const ev of targets) {
       continue;
     }
 
+    if (Array.isArray(data.failed) && data.failed.length > 0) {
+      hadError = true;
+      console.log(`
+   ${data.failed.length} address(es) could not be emailed and are NOT retried automatically:`);
+      data.failed.forEach(a => console.log('     ' + a));
+      process.stdout.write('   ');
+    }
     if (data.status === 'duplicate') {
       console.log('already sent — skipped');
     } else if (data.status === 'partial') {

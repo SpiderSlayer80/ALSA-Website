@@ -591,6 +591,14 @@ section { position: relative; background: var(--bg); color: var(--fg); padding: 
 .cf-form { display: grid; gap: 18px; }
 .cf-sent { display: grid; gap: 18px; justify-items: start; }
 .cf-fail { padding: 12px 14px; border-radius: 10px; background: #fff0ee; }
+/* honeypot: off screen for people, still in the page for bots */
+.hp-field { position: absolute !important; left: -10000px; width: 1px; height: 1px; opacity: 0; }
+.privacy-note { margin-top: 16px; font-size: 0.88rem; color: #44506e; }
+.privacy-note summary { cursor: pointer; font-weight: 700; min-height: 32px; display: flex; align-items: center; }
+.privacy-note p { max-width: 62ch; margin-top: 8px; }
+.privacy-note a { color: var(--blue); font-weight: 700; }
+.link-btn:disabled, .btn-back:disabled { opacity: 0.45; cursor: not-allowed; }
+.section-error { display: grid; justify-items: center; gap: 14px; padding: 64px 20px; text-align: center; }
 .cf-fail a { color: inherit; font-weight: 700; }
 
 /* ── Footer ───────────────────────────────────────────────────────────────── */

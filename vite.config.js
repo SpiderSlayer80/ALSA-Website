@@ -22,6 +22,7 @@ const vercelApiPlugin = () => ({
     server.middlewares.use(async (req, res, next) => {
       if (!req.url?.startsWith('/api/')) return next();
       const route = req.url.split('?')[0].replace('/api/', '');
+      if (!/^[a-z0-9-]+$/i.test(route)) return next(); // plain names only: no `..` walking out of /api
       const fnPath = path.resolve(process.cwd(), 'api', `${route}.js`);
       if (!fs.existsSync(fnPath)) return next();
 
@@ -49,7 +50,8 @@ const vercelApiPlugin = () => ({
       } catch (err) {
         res.statusCode = 500;
         res.setHeader('Content-Type', 'application/json');
-        res.end(JSON.stringify({ error: err.message }));
+        console.error(err);
+        res.end(JSON.stringify({ error: 'Server error. See the terminal running npm run dev.' }));
       }
     });
   },
@@ -140,7 +142,5 @@ export default defineConfig({
       webp: { quality: 75 },
     }),
   ],
-  server: {
-    host: true, // exposes dev server on local network so phones can connect
-  },
+  // The dev server only answers this computer. To test on a phone, run `npm run dev:phone` on a network you trust.
 });

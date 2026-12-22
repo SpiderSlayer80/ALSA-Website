@@ -9,6 +9,8 @@ import lionMark from '../Logos/logo lion face.png?w=720';
 import { ArrowRightIcon } from './icons';
 import LazyImg from './LazyImg';
 import { isValidEmail } from '../utils/validation';
+import { postToScript } from '../utils/submit';
+import PrivacyNote from './PrivacyNote';
 
 const ICONS = { email: emailIcon, instagram: instagramIcon, facebook: facebookIcon };
 
@@ -17,7 +19,8 @@ export default function Contact() {
   const [form, setForm] = useState({ name: '', email: '', message: '' });
   const [sending, setSending] = useState(false);
   const [errors, setErrors] = useState({});
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState(''); // what went wrong with the last send, if anything
+  const [trap, setTrap] = useState('');     // honeypot: hidden from people, filled in by bots
   const [sent, setSent] = useState(null); // { name, email } after a successful send
 
   function setField(key, value) {
@@ -43,26 +46,21 @@ export default function Contact() {
       return;
     }
     setSending(true);
-    setFailed(false);
-    try {
-      await fetch(SITE.sheetsUrl, {
-        method: 'POST',
-        mode: 'no-cors',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          formType: 'contact',
-          name: form.name,
-          email: form.email,
-          message: form.message,
-        }),
-      });
-      setSent({ name: form.name.trim(), email: form.email.trim() });
-      setForm({ name: '', email: '', message: '' });
-    } catch (_) {
-      setFailed(true);
-    } finally {
-      setSending(false);
+    setFailed('');
+    const result = await postToScript(SITE.sheetsUrl, {
+      formType: 'contact',
+      name: form.name,
+      email: form.email,
+      message: form.message,
+      website: trap,
+    });
+    setSending(false);
+    if (result.status !== 'saved') {
+      setFailed(result.error || 'Check your connection and try again.');
+      return;
     }
+    setSent({ name: form.name.trim(), email: form.email.trim() });
+    setForm({ name: '', email: '', message: '' });
   }
 
   return (
@@ -126,7 +124,7 @@ export default function Contact() {
           <form className="cf-form" noValidate onSubmit={e => { e.preventDefault(); sendContact(); }}>
             {failed && (
               <div className="fg-err cf-fail" role="alert">
-                Your message didn't send. Nothing was lost: try again, or email us at <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.
+                Your message didn't send. {failed} Nothing was lost: try again, or email us at <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.
               </div>
             )}
           <div className="fg">
@@ -144,6 +142,8 @@ export default function Contact() {
             <textarea id="contact-message" maxLength={2000} placeholder="How can we help?" value={form.message} onChange={e => setField('message', e.target.value)} {...errProps('message')} />
             {fieldError('message')}
           </div>
+          <input className="hp-field" type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" value={trap} onChange={e => setTrap(e.target.value)} />
+          <PrivacyNote form="contact" />
           <motion.button
             className="cf-send"
             type="submit"
