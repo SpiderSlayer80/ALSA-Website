@@ -191,13 +191,14 @@ The site automatically separates upcoming and past events using `dateISO`. Event
 Find the `TEAM` array. Each member is one line:
 
 ```javascript
-{ name: 'Binuk', role: 'Co-President', group: 'Leadership', photo: 'Binuk.jpg', accent: '#F5B800', crop: 'center 50%' },
+{ name: 'Binuk', role: 'President', group: 'Executive Committee', photo: 'Binuk.jpg', accent: '#F5B800', crop: 'center 50%', face: { x: 51, y: 52, size: 21 } },
 ```
 
-- `group` controls which row they appear in: `'Leadership'`, `'Managers'`, `'Executives'`, or `'Junior Reps'`.
+- `group` controls which row they appear in. It must be exactly one of `'Executive Committee'`, `'Managers'`, `'Committee'` or `'Junior Reps'`. A member with any other group does not show on the site, and there is no error message.
 - `photo` is the filename of their photo in `src/exec photos/`.
-- `accent` is the colour of the ring around their photo (gold `#F5B800` for leadership, blue `#2255cc` for execs).
-- `crop` controls how their face is positioned inside the circle. Try `'center top'` first, adjust if their head is cropped weirdly. Format: `'X% Y%'`.
+- `accent` is a colour noted against each person (`'#F5B800'` gold or `'#2255cc'` blue). The team section does not currently use it.
+- `face` tells the site where their face is, so it can cut a round portrait around it. The notes above `TEAM` in `site.js` explain the three numbers.
+- `crop` is only used when there is no `face`. Try `'center top'` first and adjust if their head is cut off.
 
 **To add a member**: drop their photo (square, JPG/PNG) into `src/exec photos/`, then add a new line in `TEAM`.
 
@@ -281,17 +282,33 @@ If this is the first time anyone is using the email system, follow these steps. 
 
    Then add a second Script Property, `STRIPE_SECRET_KEY`. Use a Stripe **restricted key** that can only *read* PaymentIntents and Charges (Stripe Dashboard → Developers → API keys → Create restricted key → PaymentIntents: Read, Charges: Read). This lets the script ask Stripe itself whether a Full membership was really paid before it writes "Paid" in the sheet. It is a different key from the one in Vercel. If the property is missing, Full sign-ups are still saved but marked `Unverified`, and the committee is emailed to check them by hand.
 
-4. Open the **Members Google Sheet** (the one the join form populates). The sheet needs the headers the script writes (`Timestamp`, `First Name`, ... `Promo Opt-In`, `Payment Status`, `Stripe PI`, `Graduation Year`, `Membership Year`; the full list is at the top of `apps-script.gs`). The script adds the last two headers itself if they are missing. Header case and spacing do not matter for the opt-in lookup.
+4. Open the **Members Google Sheet** (the one the join form populates). The sheet needs the headers the script writes (`Timestamp`, `First Name`, ... `Promo Opt-In`, `Payment Status`, `Stripe PI`, `Graduation Year`, `Membership Year`, `Submission ID`, `Welcome Email`; the full list is at the top of `apps-script.gs`). The script adds the last four headers itself if they are missing. `Welcome Email` shows `Sent`, `Waiting` or `Failed`. Header case and spacing do not matter for the opt-in lookup.
 
-5. Back in the Apps Script editor, run the function `setupOnce` once. Click `Run` at the top of the editor. Google will pop up a permissions prompt — approve it. This grants the script permission to send email and create triggers, and schedules the daily payment check. **Run it again every time you paste in a new copy of the script**, then deploy a new version (Deploy → Manage deployments → edit → New version).
+5. Back in the Apps Script editor, run the function `setupOnce` once. Click `Run` at the top of the editor. Google will pop up a permissions prompt. Approve it. This grants the script permission to send email and create triggers, remembers which Google Sheet to use, and schedules two jobs: `reconcilePayments` (once a day) and `hourlyChores` (every hour). **Run it again every time you paste in a new copy of the script**, then deploy a new version (Deploy → Manage deployments → edit → New version).
 
-   The daily check compares Stripe with the sheet: a payment with no member row gets one marked `Paid (recovered)`, refunds and disputes are marked on their rows, and the committee is emailed.
+   The daily check compares Stripe with the sheet:
+
+   - A payment with no member row gets one marked `Paid (recovered)`.
+   - Refunds and disputes are marked on their rows. A partial refund shows `Part refunded`.
+   - Possible double payments are reported to the committee.
+   - Payment ids it has already dealt with are listed on a `Payments seen` sheet (ids only), so a member row you delete by hand is not added back.
+
+   The hourly job sends welcome emails that had to wait, and carries on unfinished event blasts between 9am and 8pm.
 
 6. Click `Deploy` → `Manage deployments` → pencil icon next to your existing deployment → `Version: New version` → `Deploy`. The webhook URL stays the same.
 
 That's it. The system is now wired up.
 
 **Check the deployed copy matches this repo.** After every redeploy (and any time you are unsure), run `npm run verify-script`. It reads the version the live script prints and compares it with `SCRIPT_VERSION` in `apps-script.gs`. If they differ, paste the file in again and deploy a new version. You can also just open the web-app URL in a browser: it prints `ALSA Apps Script is running. Version ...`.
+
+### After pasting in a new copy of the script
+
+1. Save the file in the Apps Script editor.
+2. Run `setupOnce`. If it stops with a message about a column, move your own columns further right in the members sheet and run it again before you deploy.
+3. Deploy a **new version** of the same deployment (Deploy → Manage deployments → pencil → Version: New version → Deploy).
+4. In the project folder, run `npm run verify-script`.
+5. In the Apps Script editor, run `checkPaidRows` once. It emails a list of `Paid` rows that Stripe does not recognise. Check those by hand.
+6. Send one test contact message and one test Social sign-up from the website, and look for both in the sheet.
 
 ### How to send an event email blast
 
@@ -308,7 +325,7 @@ Whenever you want to email opted-in members about an upcoming event:
    npm run notify
    ```
 
-7. The script prints out what happened — either `sent to N member(s)` (success), `partial: sent X now, Y queued for tomorrow morning` (over the daily quota), or `already sent — skipped` (the event was already emailed before).
+7. The script prints out what happened — either `sent to N member(s)` (success), `partial: sent X now, Y queued ...` (over the daily quota, the rest are sent later), or `already sent — skipped` (the event was already emailed before).
 
 8. Push the change to GitHub when you're done so the change is reflected in source control.
 
@@ -317,15 +334,15 @@ Whenever you want to email opted-in members about an upcoming event:
 Free Gmail caps emails at **100 per day** when sent from a script. If you have more than ~95 opted-in members, the script:
 
 - sends the first 95 immediately,
-- queues the rest in a `Notifications` tab on the Members Sheet,
-- automatically schedules a Google trigger to send the remainder the **next morning at 9 AM**.
+- queues the rest on the Members Sheet,
+- sends the remainder later, using the hourly job, between 9am and 8pm.
 
 You don't need to do anything — it just happens. You can watch the progress on the `Notifications` sheet (Apps Script auto-creates this tab; columns are eventId, title, total, sent, status, etc.).
 
 Safety built into a blast:
 
 - **Only one blast runs at a time.** A second `npm run notify` while one is running is refused ("Another send is already running").
-- **Progress is saved every 25 emails.** If a run crashes or hits Google's 6-minute limit, running `npm run notify` again carries on with the people not yet emailed. Nobody gets the email twice.
+- **Progress is saved every 5 emails.** If a run crashes or hits Google's 6-minute limit, the hourly job (or running `npm run notify` again) carries on from the last saved point. If a run is cut off suddenly, up to a few people could get the email a second time.
 - **Failed addresses are reported.** `npm run notify` prints any address Google could not send to, and they are stored in the `failedJson` column of the `Notifications` sheet. They are not retried automatically (a bounced address will keep bouncing); fix or remove them in the Members sheet.
 
 ### Editing the email template
@@ -396,7 +413,7 @@ The browser pays Stripe, then tells the Google Sheet script "I paid" with the pa
 1. Vercel dashboard → your project → **Firewall** → **Configure** → **Add rule**.
 2. Name it "Limit payment API". Condition: **Request Path** *equals* `/api/create-payment-intent`.
 3. Action: **Rate Limit**, 30 requests per 1 minute, keyed by **IP address** (students on campus Wi-Fi share one address, so do not set this very low). Save and publish.
-4. The Google Apps Script is hosted by Google, so Vercel cannot limit it. That is why the script has its own limits (one confirmation email per address per 10 minutes, 60 an hour in total, 20 contact messages an hour).
+4. The Google Apps Script is hosted by Google, so Vercel cannot limit it. That is why the script has its own limits. Social sign-ups get at most one welcome email per address per 10 minutes and 40 an hour in total. Paid members are not limited. A welcome email over the hourly limit is sent later, not dropped. Contact messages are limited to 20 an hour.
 5. In Stripe, keep **Radar** on (it is on by default) and turn on its card-testing protection in Radar → Rules, so stolen-card testing through the form is blocked.
 
 ---
@@ -532,13 +549,15 @@ Run these from the project folder in a terminal.
 | Function | What it does |
 |---|---|
 | `handleNotify(event)` | Entry point for email blasts. Called from your `doPost` when `body.action === 'notify'`. Filters opted-in members, sends a batch up to the Gmail quota, queues the rest. Dedupes by `event.id`. |
-| `resumeNotifications()` | Auto-runs from a scheduled trigger the morning after a partial blast. Drains any remaining queued emails. |
+| `resumeNotifications()` | Sends the people still queued from an unfinished blast. |
+| `hourlyChores()` | Runs every hour. Sends welcome emails that had to wait, and carries on unfinished blasts between 9am and 8pm. |
+| `checkPaidRows()` | Run once by hand after upgrading. Emails a list of `Paid` rows that Stripe does not recognise. |
 | `getOptedInMembers()` | Reads the Members sheet, finds rows where `Promo Opt-In` is `Yes`/`true`, leaves out unsubscribed addresses, returns a deduplicated list of `{email, firstName}`. |
 | `sendEventEmail(recipient, event)` | Sends one branded HTML+plaintext email via `MailApp.sendEmail`. |
 | `renderEventEmailHtml(recipient, event)` | Builds the HTML email body — edit this to change colours, layout, copy. |
 | `handleSignup(body)` | Saves a sign-up. For Full members it first calls `verifyStripePayment`, so "Paid" always means Stripe confirmed it. |
 | `verifyStripePayment(piId, email)` | Asks Stripe about one payment. Returns verified, rejected, or unavailable (Stripe could not be asked). |
-| `setupOnce()` | Grants Mail/Trigger permissions and schedules `reconcilePayments()`. Run from the Apps Script editor after installing or updating. |
+| `setupOnce()` | Grants Mail/Trigger permissions, stores the sheet's id, and schedules `reconcilePayments()` (daily) and `hourlyChores()` (hourly). Run from the Apps Script editor after installing or updating. |
 | `getOrCreateNotificationsSheet()` | Auto-creates the `Notifications` tab on first run, used as a dedupe + queue log. |
 
 ### Configuration constants
@@ -551,10 +570,10 @@ var FROM_NAME             = 'ALSA Auckland';
 var REPLY_TO              = 'uoa.alsa2020@gmail.com';
 var SITE_URL              = 'https://alsa-website-chi.vercel.app';   // used for links and the logo in emails
 var QUOTA_HEADROOM        = 5;                    // safety buffer below Gmail's 100/day cap
-var NEXT_DAY_HOUR_NZ      = 9;                    // when the trigger resumes the next day
-var SCRIPT_VERSION        = '2026-11-30.1';       // bump on every change; `npm run verify-script` compares it with the live copy
+var NEXT_DAY_HOUR_NZ      = 9;                    // earliest hour (NZ) for sending queued blast emails
+var SCRIPT_VERSION        = '2026-12-23.1';       // bump on every change; `npm run verify-script` compares it with the live copy
 var MEMBERSHIP_AMOUNT_CENTS = 1000;               // must match api/create-payment-intent.js
-var CONFIRMATION_EMAILS_PER_HOUR = 60;            // sign-ups beyond this are saved, just without a confirmation email
+var CONFIRMATION_EMAILS_PER_HOUR = 40;            // Social welcome emails over this are sent later; paid members are not limited
 var CONTACT_MESSAGES_PER_HOUR    = 20;
 ```
 

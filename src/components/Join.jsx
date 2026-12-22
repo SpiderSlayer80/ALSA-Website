@@ -4,7 +4,7 @@
 //   Step 2: Personal details, with an inline error under each field that needs fixing.
 //   Step 3: Payment (Stripe card element) or free confirmation.
 // On submit, data goes to the Apps Script endpoint and the success Modal is triggered via onSuccess().
-// The rules (required fields, the payload, the draft in sessionStorage) are in src/utils/joinForm.js;
+// The rules (required fields, the payload, paying and sending, the draft) are in src/utils/joinForm.js;
 // the Stripe card fields are src/hooks/useStripeCard.js. This file is the steps and their markup.
 import { useState, useEffect, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -13,8 +13,7 @@ import { NOT_LISTED, stageQuestion } from '../data/uoaProgrammes';
 import { useToast } from '../context/ToastContext';
 import useStripeCard from '../hooks/useStripeCard';
 import PrivacyNote from './PrivacyNote';
-import { postToScript, keepPending, clearPending, resendPending } from '../utils/submit';
-import { takePayment } from '../utils/payment';
+import { resendPending } from '../utils/submit';
 import { LockIcon, ArrowRightIcon, ArrowLeftIcon } from './icons';
 import lionFace from '../Logos/logo lion face.png?w=180';
 import joinPhoto from '../Photos/IMG_2102.JPG?w=900'; // ?w: resized WebP at build (vite.config.js)
@@ -23,12 +22,10 @@ import ProgrammePicker from './ProgrammePicker';
 import { isValidEmail } from '../utils/validation';
 import {
   ANOTHER_UNI, EMPTY_FORM, FIELD_IDS, gradYearChoices, stagesOf, validateDetails,
-  applyUniversity, applyProgramme, buildSignupPayload, loadDraft, saveDraft, clearDraft, successNote,
+  applyUniversity, applyProgramme, buildSignupPayload, submissionFor, completeSignup, loadDraft, saveDraft, clearDraft, successNote,
 } from '../utils/joinForm';
 
 const GRAD_YEARS = gradYearChoices();
-// the same id is sent on every retry of one sign-up, so the script never adds it twice
-const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
 // Maps step number → how much of the progress bar is filled (animated with scaleX, so layout is untouched).
 const PROG = { 1: 0.33, 2: 0.66, 3: 1 };
@@ -54,14 +51,19 @@ export default function Join({ onSuccess }) {
   const [confirmReset, setConfirmReset] = useState(false);
   const { stripeRef, cardElRefs, setNumberRef, setExpiryRef, setCvcRef, cardError, setCardError, cardComplete } = useStripeCard();
   const [submitting, setSubmitting] = useState(false);
-  const firstRender = useRef(true);
+  const busy = useRef(false); // stops a double click before the button is redrawn as disabled
   const [submitError, setSubmitError] = useState('');
   const [trap, setTrap] = useState(''); // honeypot: hidden from people, filled in by bots
-  const submissionId = useRef(newId());
+  const lastSubmission = useRef(null);
 
-  // A sign-up from an earlier visit that never reached the member list is sent again.
+  // Sign-ups from an earlier visit that never reached the member list are sent again, once per page load.
+  const resent = useRef(false);
   useEffect(() => {
-    resendPending(SITE.sheetsUrl).then(sent => { if (sent) toast.success('Your earlier sign-up has now reached us.'); });
+    if (resent.current) return;
+    resent.current = true;
+    resendPending(SITE.sheetsUrl).then(sent => {
+      if (sent) toast.success('Your earlier sign-up has now reached us, so there\'s no need to join again.');
+    });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Keep the draft up to date (non-sensitive fields only).
@@ -71,8 +73,10 @@ export default function Join({ onSuccess }) {
   // step's heading. The new step only exists once the old one has animated out, so the focus
   // call waits for the new step's entrance to finish (onAnimationComplete below).
   const stepChanged = useRef(false);
+  const lastStep = useRef(step);
   useEffect(() => {
-    if (firstRender.current) { firstRender.current = false; return; }
+    if (lastStep.current === step) return;
+    lastStep.current = step;
     stepChanged.current = true;
   }, [step]);
   const focusStepHeading = () => {
@@ -155,64 +159,69 @@ export default function Join({ onSuccess }) {
   const fieldError = name => (errors[name] ? <div className="fg-err" id={`err-${name}`} role="alert">{errors[name]}</div> : null);
 
   async function handleSubmit() {
-    if (submitting) return;
-    const isFull = selMem === 'full';
+    if (busy.current) return;
+    busy.current = true;
     setSubmitting(true);
     setSubmitError('');
-    const data = { ...buildSignupPayload(form, selMem), website: trap, submissionId: submissionId.current };
+    try {
+      await submitForm();
+    } finally {
+      busy.current = false;
+      setSubmitting(false);
+    }
+  }
+
+  async function submitForm() {
+    const isFull = selMem === 'full';
+    let payment = null;
 
     if (isFull) {
       if (!(stripeRef.current && cardElRefs.current.number)) {
         setCardError('Stripe failed to load. Check your internet connection or ad blocker.');
-        setSubmitting(false);
         return;
       }
       if (!form.cardholderName.trim()) {
         setCardError('Enter the name on the card.');
-        setSubmitting(false);
         const el = document.getElementById('join-cardholderName');
         if (el) el.focus();
         return;
       }
       setCardError('');
-      const payment = await takePayment({
+      payment = {
         stripe: stripeRef.current,
         card: cardElRefs.current.number,
-        email: data.email,
         name: form.cardholderName.trim(),
         supportEmail: SITE.email,
-      });
-      if (payment.error) {
-        setCardError(payment.error);
-        setSubmitting(false);
-        return;
-      }
-      data.paymentStatus = 'Paid';
-      data.stripePaymentIntentId = payment.paymentIntentId;
+      };
     }
 
-    // Keep a copy on this device until the script says it has it, so a closed tab or a dropped connection
-    // after paying does not lose the member.
-    keepPending(data);
-    const result = await postToScript(SITE.sheetsUrl, data, { retryNetwork: true });
-    if (result.status !== 'unknown') clearPending();
+    const answers = { ...buildSignupPayload(form, selMem), website: trap };
+    lastSubmission.current = submissionFor(answers, lastSubmission.current);
+    const data = { ...answers, submissionId: lastSubmission.current.id };
+    const result = await completeSignup(data, { url: SITE.sheetsUrl, payment });
+
+    if (result.paymentError) {
+      setCardError(result.paymentError);
+      return;
+    }
     const saved = result.status === 'saved';
 
     // Nothing was charged, so stay here with the answers in place and say what happened.
     if (!saved && !isFull) {
-      clearPending();
       setSubmitError(result.status === 'refused' && result.error
         ? `${result.error} Nothing was saved. Email ${SITE.email} if this keeps happening.`
         : `We couldn't reach our member list, so you're not signed up yet. Try again in a minute, or email ${SITE.email}.`);
-      setSubmitting(false);
       return;
     }
 
     clearDraft();
-    submissionId.current = newId();
-    setSubmitting(false);
+    lastSubmission.current = null;
     const confirmHint = saved && form.promoOptIn ? ' To get event emails, press the confirm button in that email.' : '';
-    onSuccess(data.email, successNote(selMem, data.stripePaymentIntentId, saved, SITE.email) + confirmHint, saved);
+    onSuccess(data.email, successNote(selMem, result.paymentIntentId, saved, SITE.email) + confirmHint, saved);
+    // Back to a blank step 1 behind the success dialog. This doesn't count as the person changing step, so the
+    // focus stays in the dialog and the page doesn't scroll.
+    lastStep.current = 1;
+    stepChanged.current = false;
     setStep(1);
     setSelMem('');
     setMemError('');

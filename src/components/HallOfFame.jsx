@@ -9,7 +9,7 @@
 // laurel badges and a more ceremonial layout — to honour the founders.
 import { useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { TrophyIcon, ChevronDownIcon } from './icons';
+import { TrophyIcon, ChevronDownIcon, CloseIcon } from './icons';
 import useOverlay from '../hooks/useOverlay';
 import lionFace from '../Logos/logo lion face.png?w=120';
 
@@ -203,6 +203,9 @@ export default function HallOfFame() {
             transition={{ duration: 0.2 }}
             onClick={() => setPeek(null)}
           >
+            <button type="button" className="intro-close" aria-label="Close photo" onClick={() => setPeek(null)}>
+              <CloseIcon size={24} />
+            </button>
             <motion.div
               className="hof-peek-card"
               initial={{ opacity: 0, scale: 0.88, y: 20 }}

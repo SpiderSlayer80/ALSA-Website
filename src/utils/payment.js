@@ -1,43 +1,79 @@
 // Taking the $10 payment without ever charging twice.
 //
-// The PaymentIntent is remembered in sessionStorage until it succeeds. A retry (after a dropped connection,
-// a decline or a refresh) asks Stripe about that same payment first and reuses it, instead of starting a new one.
+// Every payment that is started is remembered on this device until the member list has the sign-up (or for a
+// day). Pressing Pay again, even in a new tab or with a corrected email, asks Stripe about that payment first
+// and reuses it, instead of starting a new one.
+import { deviceStorage } from './submit';
 
 export const ATTEMPT_KEY = 'alsaPayment';
+const ATTEMPT_HOURS = 24;
 
 const NOT_STARTED = 'The payment didn\'t start and nothing was charged. Try again in a minute.';
-const UNSURE = 'We couldn\'t tell whether the payment went through. Check your connection and press Pay again here: it will not charge you twice. Please don\'t start over in a new window before checking your email for a Stripe receipt.';
+const unsureMessage = supportEmail => `We couldn't tell whether the payment went through. Check your connection and press Pay again here: we look up this payment first, so it will not charge you twice. If you keep seeing this, email ${supportEmail}, and please don't pay on another phone or computer in the meantime.`;
 
-function read(storage, email) {
+const tidy = text => String(text || '').normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
+// A client secret looks like "pi_123_secret_456"; the part before "_secret" is the payment's id.
+const paymentIdOf = clientSecret => clientSecret.split('_secret')[0];
+
+// ── Payments started on this device: [{ email, name, clientSecret, at }] ──
+// `email` is the one the payment was started with, which Stripe also holds. `name` is the member's name.
+function readAttempts(storage, now = Date.now()) {
   try {
-    const saved = JSON.parse(storage.getItem(ATTEMPT_KEY) || 'null');
-    return saved && saved.email === email ? saved.clientSecret : null;
-  } catch { return null; }
+    const list = JSON.parse(storage.getItem(ATTEMPT_KEY) || '[]');
+    return Array.isArray(list) ? list.filter(a => a?.clientSecret && now - a.at < ATTEMPT_HOURS * 3600000) : [];
+  } catch { return []; }
 }
-function write(storage, email, clientSecret) {
-  try { storage.setItem(ATTEMPT_KEY, JSON.stringify({ email, clientSecret })); } catch { /* storage blocked */ }
+function writeAttempts(storage, list) {
+  try {
+    if (list.length) storage.setItem(ATTEMPT_KEY, JSON.stringify(list));
+    else storage.removeItem(ATTEMPT_KEY);
+  } catch { /* storage blocked */ }
 }
-function forget(storage) {
-  try { storage.removeItem(ATTEMPT_KEY); } catch { /* ignore */ }
+function remember(storage, attempt) {
+  const others = readAttempts(storage).filter(a => a.clientSecret !== attempt.clientSecret);
+  writeAttempts(storage, [...others, { ...attempt, at: Date.now() }]);
+}
+// The same email or the same member name means the same purchase, so a typo in one of them is fine.
+function samePurchase(storage, email, name) {
+  return readAttempts(storage).filter(a => tidy(a.email) === tidy(email) || (tidy(name) && tidy(a.name) === tidy(name)));
 }
 
-// Resolves to { paymentIntentId } when the money has moved, or { error } with a message for the person.
-export async function takePayment({ stripe, card, email, name, supportEmail, fetchImpl = fetch, storage = window.sessionStorage }) {
-  const done = intent => { forget(storage); return { paymentIntentId: intent.id }; };
-  let clientSecret = read(storage, email);
+// Call once the member list has the sign-up: the next payment is then a new purchase.
+export function forgetPayment(paymentIntentId, storage = deviceStorage()) {
+  writeAttempts(storage, readAttempts(storage).filter(a => paymentIdOf(a.clientSecret) !== paymentIntentId));
+}
+
+// `name` is the name on the card, `memberName` the person joining.
+// onStart(paymentIntentId, paidEmail) runs just before the card is charged.
+// Resolves to { paymentIntentId, paidEmail }  the money has moved; paidEmail is the email Stripe has for it
+//          or { error, unsure: true }         nobody can tell yet
+//          or { error }                       nothing was charged
+export async function takePayment({
+  stripe, card, email, name, memberName, supportEmail, onStart = () => {}, fetchImpl = fetch, storage = deviceStorage(),
+}) {
+  const unsure = { error: unsureMessage(supportEmail), unsure: true };
+  let attempt = null;
 
   try {
-    if (clientSecret) {
-      const { paymentIntent, error } = await stripe.retrievePaymentIntent(clientSecret);
-      if (paymentIntent?.status === 'succeeded') return done(paymentIntent);
-      if (error?.type === 'api_connection_error') return { error: UNSURE };
-      if (error || paymentIntent?.status === 'canceled') clientSecret = null;
+    for (const earlier of samePurchase(storage, email, memberName)) {
+      const { paymentIntent, error } = await stripe.retrievePaymentIntent(earlier.clientSecret);
+      if (paymentIntent?.status === 'succeeded') return { paymentIntentId: paymentIntent.id, paidEmail: earlier.email };
+      if (error?.code === 'resource_missing' || paymentIntent?.status === 'canceled') {
+        forgetPayment(paymentIdOf(earlier.clientSecret), storage);
+      } else if (!paymentIntent || paymentIntent.status === 'processing') {
+        return unsure;
+      } else if (paymentIntent.status === 'requires_payment_method' && tidy(earlier.email) !== tidy(email)) {
+        // Not charged, and the email has been corrected since: start afresh, so the receipt goes to the right address.
+        forgetPayment(paymentIdOf(earlier.clientSecret), storage);
+      } else {
+        attempt = attempt || earlier;
+      }
     }
   } catch {
-    return { error: UNSURE };
+    return unsure;
   }
 
-  if (!clientSecret) {
+  if (!attempt) {
     try {
       const res = await fetchImpl('/api/create-payment-intent', {
         method: 'POST',
@@ -48,28 +84,30 @@ export async function takePayment({ stripe, card, email, name, supportEmail, fet
       let body = null;
       try { body = await res.json(); } catch { /* not JSON */ }
       if (!res.ok || !body?.clientSecret) return { error: body?.error || NOT_STARTED };
-      clientSecret = body.clientSecret;
+      // If another tab started this same purchase in the meantime, share its payment: Stripe charges it only once.
+      attempt = samePurchase(storage, email, memberName)[0] || { email, clientSecret: body.clientSecret };
     } catch {
       return { error: NOT_STARTED };
     }
-    write(storage, email, clientSecret);
   }
+
+  const { clientSecret, email: paidEmail } = attempt;
+  remember(storage, { email: paidEmail, name: memberName, clientSecret });
+  onStart(paymentIdOf(clientSecret), paidEmail);
 
   try {
     // This is what charges the card. The card number element brings expiry and CVC with it.
     const { paymentIntent, error } = await stripe.confirmCardPayment(clientSecret, {
       payment_method: { card, billing_details: { name, email } },
     });
-    if (error) {
-      if (error.payment_intent?.status === 'succeeded') return done(error.payment_intent);
-      return { error: error.type === 'api_connection_error' ? UNSURE : error.message };
-    }
+    const intent = paymentIntent || error.payment_intent;
     // Only a confirmed charge counts. (3-D Secure is handled inside confirmCardPayment.)
-    if (paymentIntent.status !== 'succeeded') {
-      return { error: `We could not confirm your payment yet. If your card was charged, email ${supportEmail} with the reference ${paymentIntent.id}.` };
-    }
-    return done(paymentIntent);
+    if (intent?.status === 'succeeded') return { paymentIntentId: intent.id, paidEmail };
+    // Only a declined card or a mistake in the card fields is a certain "not charged".
+    const isDecline = error?.type === 'card_error' || error?.type === 'validation_error';
+    if (isDecline && intent?.status !== 'processing') return { error: error.message };
+    return unsure;
   } catch {
-    return { error: UNSURE };
+    return unsure;
   }
 }

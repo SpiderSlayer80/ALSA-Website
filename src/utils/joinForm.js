@@ -1,9 +1,12 @@
 // The Join form's rules, with no React in them so they can be tested on their own: what a blank form looks
 // like, which answers are required, how choices knock on to other answers, the draft kept in sessionStorage,
-// and the exact payload sent to the Apps Script (its keys are the Members sheet's columns; see apps-script.gs).
+// the exact payload sent to the Apps Script (its keys are the Members sheet's columns; see apps-script.gs), and
+// the order things happen in when somebody presses the last button.
 import { UNIVERSITIES } from '../data/site';
 import { stagesFor, NOT_LISTED, isProgrammeChoice } from '../data/uoaProgrammes';
 import { isValidEmail } from './validation';
+import { postToScript, keepPending, clearPending } from './submit';
+import { takePayment, forgetPayment } from './payment';
 
 // UNIVERSITIES[0] is the University of Auckland (shows the UPI and programme questions); [1] asks which
 // university in a text box. The list is in src/data/site.js.
@@ -119,6 +122,55 @@ export function buildSignupPayload(form, membership, thisYear = new Date().getFu
     membership: membership === 'full' ? 'Full Member' : 'Social Member',
     promoOptIn: form.promoOptIn ? 'Yes' : 'No',
   };
+}
+
+// ── Sending the sign-up ──
+const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+
+// The script ignores a submissionId it has already saved. So an identical retry keeps its id, and changed answers
+// get a new one. `last` is what this returned the time before; pass null to start afresh.
+export function submissionFor(payload, last) {
+  const answers = JSON.stringify(payload);
+  return last?.answers === answers ? last : { answers, id: newId() };
+}
+
+// Takes the payment (Full members only) and sends the sign-up. A copy stays on this device from just before the
+// card is charged until the script has it, so a closed tab or a lost connection does not lose a paid member.
+// `payment` is { stripe, card, name, supportEmail }, or null for Social.
+// Resolves to { paymentError } when the person should stay on the payment step, or to
+// { status: 'saved' | 'refused' | 'unknown', error, paymentIntentId }.
+export async function completeSignup(data, { url, payment = null, storage, fetchImpl, wait }) {
+  let signup = data;
+
+  if (payment) {
+    // Tell the script which email Stripe has, if the person corrected it after the payment was started.
+    const withPayment = (id, paidEmail) => ({
+      ...data,
+      stripePaymentIntentId: id,
+      ...(paidEmail.trim().toLowerCase() !== data.email.trim().toLowerCase() ? { paidEmail } : {}),
+    });
+    const paid = await takePayment({
+      ...payment,
+      email: data.email,
+      memberName: `${data.firstName} ${data.lastName}`,
+      onStart: (id, paidEmail) => keepPending({ ...withPayment(id, paidEmail), unconfirmed: true }, storage),
+      fetchImpl,
+      storage,
+    });
+    if (paid.error) {
+      if (!paid.unsure) clearPending(data.submissionId, storage);
+      return { paymentError: paid.error };
+    }
+    signup = { ...withPayment(paid.paymentIntentId, paid.paidEmail), paymentStatus: 'Paid' };
+  }
+
+  keepPending(signup, storage);
+  const result = await postToScript(url, signup, { retryNetwork: true, fetchImpl, wait });
+  // A paid sign-up that did not get through is sent again on the next visit. A Social one is not: the person is
+  // told straight away and can press the button again.
+  if (result.status === 'saved' || !payment) clearPending(signup.submissionId, storage);
+  if (result.status === 'saved' && payment) forgetPayment(signup.stripePaymentIntentId, storage);
+  return { ...result, paymentIntentId: signup.stripePaymentIntentId };
 }
 
 // ── Draft: non-sensitive answers kept in sessionStorage so a refresh mid-form loses nothing ──
