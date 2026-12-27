@@ -7,9 +7,3 @@ export function todayISO() {
   const pad = n => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
-
-// "19 MAR" -> { day: '19', month: 'MAR' }. Tolerates a missing or malformed date string.
-export function splitShortDate(date) {
-  const [day = '', month = ''] = String(date || '').trim().split(/\s+/);
-  return { day, month };
-}

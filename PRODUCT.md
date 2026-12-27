@@ -17,7 +17,7 @@ React 18 + Vite, deployed on Vercel. Payments through Stripe (test mode until th
 - **A Sri Lankan student new to Auckland (or new to uni).** Arrives on a phone, usually from Instagram or a friend's message. Wants to know quickly: is this for me, what is on, what does it cost, who are these people. May not have a university login yet.
 - **A returning member or committee member.** Checks what is on, sees the gallery, joins or renews.
 - **A local Sri Lankan business (inferred).** Looks at the sponsors and the contact route.
-- **Students from other cultures who love the food and festivals** (the FAQ says they are welcome).
+- **Students from other cultures** who came to one event with a friend. The site says they are welcome.
 
 ## Product Purpose
 
@@ -33,10 +33,10 @@ Student committee, volunteer-maintained, with yearly committee turnover. The REA
 
 ## Capabilities and Constraints
 
-- Real assets: committee photos, gallery covers 2020 to 2026, two 2026 event posters (Meet and Greet at Albert Park, Avurudu), sponsor logos, lion crest, Sri Lankan and NZ flags.
-- No invented facts: no member counts, no event dates, no testimonials beyond the four supplied (attributed quotes, never rewritten).
+- Real assets: photo albums from 2020 to 2026, two 2026 event posters (Meet and Greet at Albert Park, Avurudu), the lion crest.
+- No invented facts: no member counts, no event dates, no testimonials.
 - Payment is test-mode Stripe. Do not touch keys.
-- CSP in `vercel.json` limits third-party domains (Google Fonts and Stripe are allowed).
+- CSP in `vercel.json` limits third-party domains (only Stripe and the Apps Script are allowed; the typefaces are in the project).
 - Content must stay editable by non-programmers in `site.js`.
 
 ## Brand Commitments
@@ -44,14 +44,15 @@ Student committee, volunteer-maintained, with yearly committee turnover. The REA
 - Warm, specific, student voice. No generic "vibrant community" phrasing.
 - Never use emoji as icons. Use the custom line icon set in `src/components/icons.jsx`.
 - No stat bars, counters or "10,000+ members" style proof.
-- Testimonials are verbatim, attributed.
+- Little budget for food at events, so food is never the selling point: games, cricket, music and dance are.
+- No member or committee member is the face of the page. Groups only.
 - The hero shows the next event (ticket-stub idea) and falls back honestly when there is none.
 - The lion crest and the name ALSA stay.
 - **The club's main colours are ALSA blue and yellow (gold).** Every other colour (maroon, saffron, green and so on) is an accent built around those two. Set by the owner.
 
 ## Evidence on Hand
 
-Photos of the club in daylight at Albert Park's maroon-and-gold bandstand, at a student union, on a waterfront, and at a Meet and Greet with a Sri Lankan flag. The club's own posters use warm amber and gold, maroon and saffron, Kandyan corner ornament, Sinhala and Tamil script titles, and pinned-photo scrapbook collages.
+Photos of the club in daylight at Albert Park's maroon-and-gold bandstand, at a student union, on a waterfront, and at a Meet and Greet with a Sri Lankan flag. The look of the site is in `DESIGN.md`.
 
 ## Product Principles
 

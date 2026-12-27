@@ -1,27 +1,67 @@
-// The club's content in src/data/site.js: every promise the site makes about it is checked here, so a typo
-// in a filename, a duplicate event id or a half-edited hero fails loudly instead of breaking the page.
+// The club's content in src/data/site.js: every promise the page makes about it is checked here, so a typo in a photo
+// name, a duplicate event id or an album without a link fails loudly instead of breaking the page.
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
-  SITE, EVENTS, TEAM, FAQ, SPONSORS, GALLERY_EVENTS, MEMBERSHIP_TIERS, UNIVERSITIES, HERO_CHAPTERS, HERO_WALL,
-  NAV_LINKS, FOOTER_NAV, PAGE_SECTIONS, CONTACT_INFO, PILLARS,
+  SITE, EVENTS, TEAM, FAQ, SPONSORS, GALLERY_EVENTS, MEMBERSHIP_TIERS, UNIVERSITIES, HERO, YEAR_LINE, NAV_LINKS,
+  WORRIES, PAST_COMMITTEES,
 } from '../src/data/site.js';
+import { PHOTOS } from '../src/data/photos.js';
+import { isDate, tickets, upcomingEvents } from '../src/utils/yearLine.js';
 
-const src = (...p) => path.join(process.cwd(), 'src', ...p);
-const exists = (...p) => fs.existsSync(src(...p));
+const exists = (...p) => fs.existsSync(path.join(process.cwd(), 'src', ...p));
 
 describe('site config', () => {
   it('has the basics', () => {
-    expect(SITE.name).toBe('ALSA');
     expect(SITE.email).toMatch(/^[^@\s]+@[^@\s]+\.[a-z]+$/);
     expect(SITE.sheetsUrl).toMatch(/^https:\/\/script\.google\.com\/macros\/s\//);
   });
-  it('uses a TEST Stripe key until the live one is set on purpose', () => expect(SITE.stripeKey.startsWith('pk_')).toBe(true));
+  it('has a Stripe key that may be public', () => expect(SITE.stripeKey.startsWith('pk_')).toBe(true));
   it('never commits a secret key', () => expect(JSON.stringify(SITE)).not.toMatch(/sk_(live|test)_|rk_(live|test)_/));
   it('keeps the universities list in the shape the form expects', () => {
     expect(UNIVERSITIES).toHaveLength(3);
     expect(UNIVERSITIES[0]).toBe('University of Auckland');
+  });
+  it('every link in the bar points at a section', () => {
+    const folder = path.join(process.cwd(), 'src/components');
+    const page = fs.readdirSync(folder).map(file => fs.readFileSync(path.join(folder, file), 'utf8')).join('\n');
+    for (const { href } of NAV_LINKS) expect(page, href).toMatch(new RegExp(`<section [^>]*id="${href.slice(1)}"`));
+  });
+});
+
+describe('photos', () => {
+  const onPage = [
+    ...HERO.photos.map(p => p.photo),
+    ...GALLERY_EVENTS.map(g => g.photo),
+    ...YEAR_LINE.map(stop => stop.photo),
+    ...WORRIES.map(w => w.photo),
+  ];
+  const spare = [...YEAR_LINE.map(stop => stop.bigPhoto), ...EVENTS.map(e => e.photo)].filter(Boolean);
+
+  it('are all in photos.js, with a file in every size and a description', () => {
+    for (const name of [...onPage, ...spare]) expect(PHOTOS[name], name).toBeTruthy();
+    for (const [name, { w, h, alt }] of Object.entries(PHOTOS)) {
+      expect(exists('Photos', 'film', `${name}.webp`), name).toBe(true);
+      expect(exists('Photos', 'film', 'small', `${name}.webp`), name).toBe(true);
+      if (Math.max(w, h) >= 1300) expect(exists('Photos', 'film', 'middle', `${name}.webp`), name).toBe(true);
+      expect(w > 0 && h > 0 && alt.length > 10, name).toBe(true);
+    }
+  });
+  it('are all used somewhere on the page', () => {
+    const folder = path.join(process.cwd(), 'src', 'components');
+    const page = fs.readdirSync(folder).map(file => fs.readFileSync(path.join(folder, file), 'utf8')).join('');
+    const unused = Object.keys(PHOTOS).filter(name => ![...onPage, ...spare].includes(name) && !page.includes(`"${name}"`));
+    expect(unused).toEqual([]);
+  });
+  it('are never shown twice', () => expect(onPage.filter((name, i) => onPage.indexOf(name) !== i)).toEqual([]));
+});
+
+describe('styles', () => {
+  it('every file in src/styles is loaded by site.css', () => {
+    const dir = path.join(process.cwd(), 'src', 'styles');
+    const loaded = fs.readFileSync(path.join(dir, 'site.css'), 'utf8');
+    for (const file of fs.readdirSync(dir).filter(f => f !== 'site.css')) expect(loaded).toContain(`@import "./${file}";`);
   });
 });
 
@@ -32,92 +72,109 @@ describe('events', () => {
     for (const e of EVENTS) {
       expect(e.id).toMatch(/^[a-z0-9-]+$/);
       expect(e.dateISO).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-      expect(Number.isNaN(Date.parse(e.dateISO))).toBe(false);
-      expect(e.title && e.time && e.location && e.description).toBeTruthy();
+      expect(isDate(e.dateISO), `${e.dateISO} is not a real day`).toBe(true);
+      expect(e.title && e.time && e.location && e.description, e.id).toBeTruthy();
     }
   });
   it('point at posters that exist', () => {
     for (const e of EVENTS.filter(e => e.poster)) expect(exists('event posters', e.poster), e.poster).toBe(true);
   });
+  it('upcoming ones skip past, hidden and undated events, soonest first', () => {
+    const list = [
+      { title: 'b', dateISO: '2026-06-02' }, { title: 'a', dateISO: '2026-06-01' }, { title: 'past', dateISO: '2026-05-31' },
+      { title: 'hidden', dateISO: '2026-07-01', hidden: true }, { title: 'none' }, { title: 'typo', dateISO: 'soon' }, { title: 'no such day', dateISO: '2027-02-30' }, null,
+    ];
+    expect(upcomingEvents(list, '2026-06-01').map(e => e.title)).toEqual(['a', 'b']);
+  });
 });
 
-describe('gallery', () => {
-  it('has a cover that exists for every event, and the years add up', () => {
-    for (const g of GALLERY_EVENTS) {
-      expect(exists('Covers', path.basename(g.photo)), g.photo).toBe(true);
-      expect(g.date).toMatch(/\d{4}$/);          // written the same way everywhere: "5 June 2026"
-      expect(String(g.year)).toBe(g.date.slice(-4));
-    }
-    const titles = GALLERY_EVENTS.map(g => g.title + g.year);
-    expect(new Set(titles).size).toBe(titles.length);
+describe('tickets', () => {
+  const stops = [
+    { month: 3, when: 'March', name: 'Meet and Greet', at: 'the Meet and Greet', text: '', photo: 'knot20' },
+    { month: 8, when: 'August', name: 'Futsal', at: 'the futsal', text: '', photo: 'nine' },
+    { month: 10, when: 'October', name: 'One last stein', at: 'the last stein', text: '', photo: 'boothstrip', bigPhoto: 'boothwide' },
+  ];
+  const event = (title, dateISO, more) => ({ id: title.toLowerCase().replace(/ /g, '-'), title, dateISO, time: '6:00 PM', ...more });
+  const names = (events, today) => tickets(events, stops, today).map(t => `${t.short}: ${t.name}`);
+
+  it('without dates: the months, starting with the next one', () => {
+    expect(names([], '2026-12-25')).toEqual(['March: Meet and Greet', 'August: Futsal', 'October: One last stein']);
+    expect(names([], '2026-09-01')).toEqual(['October: One last stein', 'March: Meet and Greet', 'August: Futsal']);
   });
-  it('is newest first', () => {
-    const years = GALLERY_EVENTS.map(g => g.year);
+  it('a date replaces its month, and puts the day on the ticket', () => {
+    const [first] = tickets([event('Futsal Tournament 2026', '2026-08-01')], stops, '2026-07-20');
+    expect(first).toMatchObject({ name: 'Futsal', short: '1 Aug', when: '1 August', day: 1, month: 'August', weekday: 'Saturday', photo: 'nine' });
+    expect(names([event('Futsal Tournament 2026', '2026-08-01')], '2026-07-20')).toHaveLength(3);
+  });
+  it('an event that is not one of the months gets a ticket of its own', () => {
+    expect(names([event('Quiz Night', '2026-05-16')], '2026-05-01')[0]).toBe('16 May: Quiz Night');
+  });
+  it('once it is over it moves on to next year, and a hidden event never shows', () => {
+    expect(names([event('Futsal 2026', '2026-08-01')], '2026-08-02')[0]).toBe('October: One last stein');
+    expect(names([event('Quiz Night', '2026-05-16', { hidden: true })], '2026-05-01').join()).not.toContain('Quiz');
+  });
+  it('uses the bigger photo on the big ticket when there is one', () => {
+    expect(tickets([], stops, '2026-10-01')[0].bigPhoto).toBe('boothwide');
+    expect(tickets([], stops, '2026-03-01')[0].bigPhoto).toBe('knot20');
+  });
+  it('the year line runs in month order', () => {
+    const months = YEAR_LINE.map(stop => stop.month);
+    expect(months).toEqual([...months].sort((a, b) => a - b));
+    for (const stop of YEAR_LINE) expect(stop.when && stop.name && stop.at && stop.text && stop.crop, stop.name).toBeTruthy();
+  });
+});
+
+describe('albums', () => {
+  it('have a title and a date, newest first', () => {
+    const titles = GALLERY_EVENTS.map(g => g.title);
+    expect(new Set(titles).size).toBe(titles.length);
+    for (const g of GALLERY_EVENTS) expect(g.date).toMatch(/^\d{1,2} [A-Z][a-z]+ \d{4}$/);
+    const years = GALLERY_EVENTS.map(g => Number(g.date.slice(-4)));
+    expect([...years].sort((a, b) => b - a)).toEqual(years);
+  });
+  it('have a photo each, and a link that opens or none at all', () => {
+    for (const { title, photo, albumUrl } of GALLERY_EVENTS) {
+      expect(PHOTOS[photo], title).toBeTruthy();
+      expect(albumUrl, title).toMatch(/^(https:\/\/|$)/);
+    }
+  });
+});
+
+describe('people', () => {
+  it('the committee is grouped by team, and nobody is in it twice', () => {
+    for (const { team, people } of TEAM) expect(team && people.length, team).toBeTruthy();
+    const names = TEAM.flatMap(t => t.people.map(person => person.name));
+    expect(names.every(Boolean)).toBe(true);
+    expect(new Set(names).size).toBe(names.length);
+  });
+  it('everyone in an earlier committee has a name and a role', () => {
+    for (const person of PAST_COMMITTEES.flatMap(c => c.people)) expect(person.name && person.role).toBeTruthy();
+  });
+  it('every sponsor has a name, and a picture that is there', () => {
+    for (const { name, picture } of SPONSORS) {
+      expect(name).toBeTruthy();
+      expect(exists('sponsors', picture), name).toBe(true);
+    }
+  });
+  it('the committees are listed newest first', () => {
+    const years = PAST_COMMITTEES.map(c => Number(c.year));
     expect([...years].sort((a, b) => b - a)).toEqual(years);
   });
 });
 
-describe('team and sponsors', () => {
-  it('every member has a photo that exists and a face position', () => {
-    for (const m of TEAM) {
-      expect(exists('exec photos', m.photo), m.photo).toBe(true);
-      expect(m.face && m.face.x >= 0 && m.face.x <= 100 && m.face.y >= 0 && m.face.y <= 100 && m.face.size > 0, m.name).toBe(true);
-      expect(m.name && m.role && m.group).toBeTruthy();
-    }
-  });
-  it('sponsors have logos that exist', () => {
-    for (const s of SPONSORS.filter(s => s.photo)) expect(exists('sponsors', s.photo), s.photo).toBe(true);
-  });
-});
-
-describe('membership, FAQ and links', () => {
-  it('has Full and Social tiers with perks', () => {
+describe('words', () => {
+  it('greets in three languages', () => expect(HERO.greetings.map(g => g.lang)).toEqual(['en', 'si', 'ta']));
+  it('has a free and a paid membership, and the same price everywhere', () => {
     expect(MEMBERSHIP_TIERS.map(t => t.id).sort()).toEqual(['full', 'social']);
-    for (const t of MEMBERSHIP_TIERS) expect(t.perks.length).toBeGreaterThan(2);
-  });
-  it('states the same price everywhere', () => {
-    const full = MEMBERSHIP_TIERS.find(t => t.id === 'full');
-    expect(full.price).toBe('$10');
+    for (const t of MEMBERSHIP_TIERS) expect(t.name && t.price && t.summary && t.button).toBeTruthy();
+    expect(MEMBERSHIP_TIERS.find(t => t.id === 'full').price).toBe('$10');
     expect(FAQ.some(f => /NZD \$10/.test(f.a))).toBe(true);
   });
-  it('FAQ answers are filled in', () => { for (const f of FAQ) { expect(f.q.endsWith('?')).toBe(true); expect(f.a.length).toBeGreaterThan(20); } });
-  it('every nav and footer link points at a real section', () => {
-    const sections = new Set(PAGE_SECTIONS.map(s => '#' + s));
-    for (const l of [...NAV_LINKS, ...FOOTER_NAV.flatMap(c => c.links)]) expect(sections.has(l.href), l.href).toBe(true);
-  });
-  it('contact rows have a value and a link', () => { for (const c of CONTACT_INFO) { expect(c.value).toBeTruthy(); expect(c.href).toBeTruthy(); } });
-  it('pillar icons exist in the icon set', () => {
-    const icons = fs.readFileSync(src('components', 'About.jsx'), 'utf8');
-    for (const p of PILLARS) expect(icons.includes(`${p.icon}:`), p.icon).toBe(true);
-  });
-});
-
-describe('hero', () => {
-  const tiles = HERO_WALL.flat();
-  it('story chapters are three short lines with a valid gold line', () => {
-    expect(HERO_CHAPTERS.length).toBeGreaterThanOrEqual(3);
-    for (const c of HERO_CHAPTERS) {
-      const lines = c.title.split('|');
-      expect(lines).toHaveLength(3);
-      for (const l of lines) expect(l.length, l).toBeLessThanOrEqual(10); // fits a phone at poster size
-      expect(c.accent).toBeGreaterThanOrEqual(0); expect(c.accent).toBeLessThan(3);
+  it('answers every question, and the bold words are in the answer', () => {
+    for (const { q, a, bold } of FAQ) {
+      expect(q).toMatch(/\?$/);
+      expect(a.length, q).toBeGreaterThan(20);
+      for (const words of bold) expect(a, words).toContain(words);
     }
-  });
-  it('every wall slot is a different photograph, and the file exists', () => {
-    expect(tiles).toHaveLength(24);
-    const files = tiles.map(t => t.photo);
-    expect(new Set(files).size).toBe(files.length);
-    for (const f of files) expect(exists('Photos', f), f).toBe(true);
-  });
-  it('every photo has alt text and a shape', () => {
-    for (const t of tiles) { expect(t.alt.length).toBeGreaterThan(20); expect(['4 / 5', '1 / 1', '4 / 3']).toContain(t.ar); }
-  });
-  it('each column is tall enough to cover the screen while it drifts', () => {
-    const height = { '4 / 5': 1.25, '1 / 1': 1, '4 / 3': 0.75 };
-    for (const col of HERO_WALL) expect(col.reduce((s, t) => s + height[t.ar], 0)).toBeGreaterThanOrEqual(6.2);
-  });
-  it('has no unused hero photos lying around', () => {
-    const used = new Set(tiles.map(t => t.photo));
-    for (const f of fs.readdirSync(src('Photos')).filter(f => f.startsWith('hero-'))) expect(used.has(f), f).toBe(true);
   });
 });

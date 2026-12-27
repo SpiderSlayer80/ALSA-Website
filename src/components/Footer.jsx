@@ -1,81 +1,57 @@
-// Footer — site footer with three areas:
-//   • A pointer to the Join form, where members opt in to event emails
-//     (the old footer "Subscribe" box showed a success toast but sent nothing, so it was removed)
-//   • Brand blurb, social icon links, and two-column FOOTER_NAV link groups
-//   • Copyright bar with credit
-import { motion } from 'framer-motion';
-import { SITE, FOOTER_NAV } from '../data/site';
-import logoLion from '../Logos/logo full lion.png';
-import instagramIcon from '../svg icons/instagram.svg';
-import facebookIcon  from '../svg icons/facebook.svg';
-import gmailIcon     from '../svg icons/gmail.svg';
-import nzFlag        from '../flags/New Zealand flag.svg';
-import lkFlag        from '../flags/Sri Lankan flag.svg';
-import { ArrowRightIcon } from './icons';
+// "Say hi": the words sit behind the Auckland towers at the bottom of the page, with the next date and the links.
+// The next date comes from NEXT in src/data/tickets.js and the contact details from SITE in src/data/site.js.
+import { SITE } from '../data/site';
+import { NEXT } from '../data/tickets';
+import { FacebookIcon, InstagramIcon, MailIcon } from './icons';
+import cityWide from '../art/end-city.webp';
+import cityWideSmall from '../art/end-city-s.webp';
+import cityTall from '../art/end-city-tall.webp';
+import cityTallSmall from '../art/end-city-tall-s.webp';
+
+const LINKS = [
+  { name: 'Instagram', href: SITE.instagram, Icon: InstagramIcon, away: true },
+  { name: 'Facebook', href: SITE.facebook, Icon: FacebookIcon, away: true },
+  { name: 'Email', href: `mailto:${SITE.email}`, Icon: MailIcon },
+];
 
 export default function Footer() {
   return (
-    <footer>
-      <div className="footer-inner">
-        <motion.div
-          className="footer-cta"
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: '-50px' }}
-          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-        >
-          <div>
-            <h3>Hear about events first</h3>
-            <p>Join (Social is free) and tick the email box. We'll write when there's something on.</p>
-          </div>
-          <a href="#join" className="btn-g">
-            Join ALSA <ArrowRightIcon />
-          </a>
-        </motion.div>
-
-        <div className="footer-top">
-          <div>
-            <div className="footer-brand"><img src={logoLion} alt="" className="footer-lion" width="65" height="48" loading="lazy" decoding="async" />{SITE.name}</div>
-            <p className="footer-tagline">
-              {SITE.fullName}. Run by students since 2020.
-            </p>
-            <div className="footer-flags" aria-hidden="true">
-              <img src={lkFlag} alt="" className="footer-flag" loading="lazy" decoding="async" />
-              <img src={nzFlag} alt="" className="footer-flag" loading="lazy" decoding="async" />
-            </div>
-            <div className="fsocs" style={{ marginTop: '20px' }}>
-              <a href={SITE.instagram} className="fsoc" target="_blank" rel="noreferrer" aria-label="Instagram">
-                <img loading="lazy" decoding="async" src={instagramIcon} alt="Instagram" />
+    <footer className="end" aria-labelledby="footer-title">
+      <div className="place">
+        <div className="sky" aria-hidden="true" />
+        <h2 id="footer-title"><span>Say</span> <span>hi</span></h2>
+        <picture>
+          <source
+            media="(max-aspect-ratio: 1/1) and (max-width: 599px)"
+            srcSet={`${cityTallSmall} 820w, ${cityTall} 1300w`}
+            sizes="100vw"
+            width="1300"
+            height="1315"
+          />
+          <img
+            src={cityWideSmall}
+            srcSet={`${cityWideSmall} 1600w, ${cityWide} 2400w`}
+            sizes="(max-aspect-ratio: 8/5) 100vw, min(80vw, 158svh)"
+            width="1600"
+            height="988"
+            loading="lazy"
+            decoding="async"
+            alt="Auckland in the evening. A waka ama crew paddles past the Sky Tower and the city."
+          />
+        </picture>
+      </div>
+      <div className="out">
+        <p className="until">{`Until ${NEXT.when}. See you at ${NEXT.at}.`}</p>
+        <ul>
+          {LINKS.map(({ name, href, Icon, away }) => (
+            <li key={name}>
+              <a href={href} title={name} {...(away && { target: '_blank', rel: 'noreferrer' })}>
+                <Icon size={28} /><span className="vh">{name}{away && ' (opens in a new tab)'}</span>
               </a>
-              <a href={SITE.facebook} className="fsoc" target="_blank" rel="noreferrer" aria-label="Facebook">
-                <img loading="lazy" decoding="async" src={facebookIcon} alt="Facebook" />
-              </a>
-              <a href={`mailto:${SITE.email}`} className="fsoc" aria-label="Email">
-                <img loading="lazy" decoding="async" src={gmailIcon} alt="Email" />
-              </a>
-            </div>
-          </div>
-          <div className="footer-nav">
-            {FOOTER_NAV.map(col => (
-              <div key={col.heading} className="fnc">
-                <h4>{col.heading}</h4>
-                <ul>
-                  {col.links.map(link => (
-                    <li key={link.label}>
-                      <a href={link.href}>{link.label}</a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <hr className="footer-hr" />
-        <div className="footer-bottom">
-          <p className="footer-hello" aria-hidden="true"><span lang="si">ආයුබෝවන්</span><span lang="ta">வணக்கம்</span><span lang="en">Welcome</span></p>
-          <p className="footer-copy">© {new Date().getFullYear()} {SITE.fullName}. All rights reserved.</p>
-        </div>
+            </li>
+          ))}
+        </ul>
+        <p className="who">Auckland Lankan Students Association, a student club at Waipapa Taumata Rau, University of Auckland.</p>
       </div>
     </footer>
   );

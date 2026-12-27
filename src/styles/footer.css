@@ -1,0 +1,208 @@
+/* The foot of the page. Back to front: the evening sky, the words, the city and the crew (one cut-out photo), the practical lines.
+   Everything in .place is measured in --u, one step of the photo (it is 1600 steps wide), so the words always stand next to the Sky Tower. */
+.end {
+  --u: min(0.05vw, 0.0985 * var(--sv));
+  --f: calc(468.75 * var(--u));
+  margin-top: -1px;
+  position: relative;
+  isolation: isolate;
+  min-height: max(100 * var(--sv), 420px);
+  overflow: clip;
+  color: var(--cream);
+  background: linear-gradient(var(--navy), #1b2d8c 48%, #14216d 78%, #0b134a);
+}
+.end .place {
+  position: absolute;
+  z-index: -1;
+  left: 0;
+  bottom: 0;
+  width: calc(1600 * var(--u));
+  height: calc(932 * var(--u));
+}
+.end .sky {
+  position: absolute;
+  left: calc(-200 * var(--u));
+  width: calc(1900 * var(--u));
+  top: calc(-260 * var(--u));
+  height: calc(1006 * var(--u));
+  background:
+    radial-gradient(52% 37% at 46% 94%, #ffc437 0, #eab04c 26%, #b98c6880 52%, #6a62800d 86%, #6a628000),
+    radial-gradient(54% 74% at 46% 74%, #2b41b0 0, #2b41b0b0 40%, #2b41b030 76%, #2b41b000);
+}
+.end h2 {
+  position: absolute;
+  left: calc(202 * var(--u) - 0.08 * var(--f));
+  top: calc(418 * var(--u) - 0.884 * var(--f));
+  font-size: var(--f);
+  line-height: 1;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.end img {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: auto;
+  max-width: none;
+  mask: linear-gradient(90deg, #000 82%, #0000 99%);
+}
+
+.end .out {
+  position: absolute;
+  left: calc(1530 * var(--u));
+  right: var(--edge);
+  bottom: clamp(20px, 2.2vw, 40px);
+}
+.end .until {
+  font: 700 clamp(1.375rem, 1.95vw, 2.5rem)/1.16 var(--show);
+  max-width: 13em;
+  text-wrap: balance;
+}
+.end ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 16px 0 14px;
+  padding: 0;
+  list-style: none;
+}
+.end ul a {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  background: var(--gold);
+  color: var(--navy);
+  transition:
+    background-color 0.16s,
+    transform 0.16s var(--out);
+}
+.end ul a:active {
+  transform: scale(0.95);
+}
+@media (hover: hover) and (pointer: fine) {
+  .end ul a:hover {
+    background: var(--cream);
+  }
+}
+.end a:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+.end .who {
+  max-width: 27em;
+  font: 400 clamp(1rem, 1.2vw, 1.375rem)/1.45 var(--read);
+  color: #d5dcf8;
+  text-wrap: pretty;
+}
+
+/* taller laptop and tablet screens: the photo runs from edge to edge and the practical lines move under the boat */
+@media (max-aspect-ratio: 8/5), (max-height: 480px) {
+  .end {
+    --u: 0.0625vw;
+    --f: calc(375 * var(--u));
+    --low: clamp(120px, 9vw, 150px);
+    --strip: max(var(--low), 7.5rem); /* room for the practical lines, which takes more with bigger letters */
+    min-height: calc(max(100 * var(--sv), 420px) + var(--strip) - var(--low));
+  }
+  .end .place {
+    bottom: calc(var(--strip) - 35 * var(--u));
+  }
+  .end h2 {
+    left: calc(252 * var(--u)); /* the tail of the y shows between two buildings */
+  }
+  .end img {
+    mask: linear-gradient(#000 93%, #0000);
+  }
+  .end .out {
+    left: var(--edge);
+    bottom: 20px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 40px;
+    align-items: center;
+  }
+  .end .until {
+    max-width: none;
+  }
+  .end .who {
+    max-width: none;
+    grid-column: 1 / -1;
+  }
+  .end ul {
+    margin: 8px 0;
+  }
+}
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  .end {
+    min-height: calc(940 * var(--u) + var(--strip));
+  }
+}
+/* upright screens: the words take two lines, "hi" stands behind the towers. --b is where its baseline sits on the photo */
+@media (max-aspect-ratio: 1/1) {
+  .end {
+    --w: 1600;
+    --b: 345;
+    --u: calc(100vw / var(--w));
+    --f: min(42vw, 27.5 * var(--sv));
+    min-height: calc(100 * var(--sv));
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: calc(68px + 1.653 * var(--f) - var(--b) * var(--u)) var(--edge) 18px;
+  }
+  .end .place {
+    position: relative;
+    left: auto;
+    bottom: auto;
+    flex: none;
+    width: 100vw;
+    margin: 0 calc(-1 * var(--edge));
+    height: calc(915 * var(--u));
+  }
+  .end .sky {
+    left: calc(-300 * var(--u));
+    width: calc(2000 * var(--u));
+    top: calc(-560 * var(--u));
+    height: calc(1306 * var(--u));
+  }
+  .end h2 {
+    left: calc(var(--edge) - 0.02em);
+    top: calc(var(--b) * var(--u) - 1.644 * var(--f));
+    line-height: 0.84;
+  }
+  .end h2 span {
+    display: block;
+  }
+  .end .out {
+    position: relative;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    display: block;
+    padding-top: 8px;
+  }
+  .end .until {
+    font-size: clamp(1.375rem, 6.2vw, 2.5rem);
+  }
+  .end ul {
+    margin: 14px 0 12px;
+  }
+  .end .who {
+    font-size: clamp(1rem, 2vw, 1.25rem);
+  }
+}
+/* phones get their own crop: the tower, the letters and six of the crew */
+@media (max-aspect-ratio: 1/1) and (max-width: 599px) {
+  .end {
+    --w: 977;
+    --b: 360;
+    --f: clamp(18vw, (100 * var(--lv) - 300px - 56.8vw) / 1.653, 42vw); /* as big as fits between the bar and the last words */
+    min-height: calc(100 * var(--lv));
+  }
+  .end .sky {
+    left: calc(-450 * var(--u));
+  }
+}

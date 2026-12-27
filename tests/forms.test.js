@@ -1,10 +1,10 @@
 // The Join form's rules, the email check and the date helpers: pure functions, no browser needed.
 import { describe, it, expect } from 'vitest';
 import { isValidEmail } from '../src/utils/validation.js';
-import { splitShortDate, todayISO } from '../src/utils/dates.js';
+import { todayISO } from '../src/utils/dates.js';
 import {
   EMPTY_FORM, UOA, ANOTHER_UNI, validateDetails, applyUniversity, applyProgramme, buildSignupPayload,
-  gradYearChoices, loadDraft, saveDraft, clearDraft, friendlyCardError, successNote, DRAFT_KEY,
+  gradYearChoices, loadDraft, saveDraft, clearDraft, NO_CARD_FORM, successNote, DRAFT_KEY,
 } from '../src/utils/joinForm.js';
 import { NOT_LISTED } from '../src/data/uoaProgrammes.js';
 
@@ -25,11 +25,6 @@ describe('isValidEmail', () => {
 });
 
 describe('dates', () => {
-  it('splits "19 MAR" and tolerates junk', () => {
-    expect(splitShortDate('19 MAR')).toEqual({ day: '19', month: 'MAR' });
-    expect(splitShortDate('')).toEqual({ day: '', month: '' });
-    expect(splitShortDate(undefined)).toEqual({ day: '', month: '' });
-  });
   it('todayISO is the local calendar day, not the UTC one', () => {
     const real = Date;
     // 11:30pm local on 19 March: in UTC+12/13 the UTC date would already be the 20th (or still the 19th elsewhere)
@@ -131,16 +126,24 @@ describe('draft in sessionStorage', () => {
     saveDraft(1, '', EMPTY_FORM, s); clearDraft(s);
     expect(s.getItem(DRAFT_KEY)).toBeNull();
   });
+  it('lets the form open in a browser that blocks storage', () => {
+    globalThis.window = { get sessionStorage() { throw new DOMException('blocked', 'SecurityError'); } };
+    try {
+      expect(loadDraft()).toEqual({});
+      expect(() => { saveDraft(1, 'social', EMPTY_FORM); clearDraft(); }).not.toThrow();
+    } finally {
+      delete globalThis.window;
+    }
+  });
 });
 
 describe('messages', () => {
-  it('replaces our technical card errors but keeps Stripe\'s own words', () => {
-    expect(friendlyCardError('Stripe init failed: x', 'a@b.co')).toMatch(/couldn't load.*a@b\.co/);
-    expect(friendlyCardError('Your card number is incomplete.', 'a@b.co')).toBe('Your card number is incomplete.');
+  it('says who to write to when the card form cannot load', () => {
+    expect(NO_CARD_FORM).toMatch(/couldn’t load.*@/);
   });
   it('writes the success note, flagging a save problem', () => {
     expect(successNote('social', undefined, true, 'a@b.co')).toBe('Social membership is free, so there is nothing to pay.');
-    expect(successNote('full', 'pi_123', true, 'a@b.co')).toContain('Stripe ref pi_123');
-    expect(successNote('full', 'pi_123', false, 'a@b.co')).toContain('email a@b.co');
+    expect(successNote('full', 'pi_123', true, 'a@b.co')).toBe('Your NZD $10 payment went through. The receipt is on its way to your inbox.');
+    expect(successNote('full', 'pi_123', false, 'a@b.co')).toMatch(/Email a@b\.co with your name and this payment reference: pi_123,/);
   });
 });

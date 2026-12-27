@@ -1,0 +1,543 @@
+/* Coming up: event tickets on cream. A big one for what is next, lying on a strip of four that are still joined */
+.soon {
+  --card: var(--gold);
+  --rim: #c98a10;
+  --shade: #7a4600; /* card, its cut side, and the shadow one ticket drops on another */
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  padding: 54px var(--edge) 56px;
+  color: var(--navy);
+  background: var(--cream);
+}
+.soon .wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.soon .note {
+  order: 3;
+  margin-top: 30px;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+.soon .note span {
+  display: block;
+}
+.soon .note a {
+  margin-top: 4px;
+}
+
+/* ---------- a ticket is two pieces of card, the body and the stub. Each shows its cut side, and the holes along the tear are really cut out */
+.soon .tix {
+  --r: 2.7px;
+  --p: 11px;
+  --n: 6px;
+  position: relative;
+  display: grid;
+} /* a hole, hole to hole, and the round punch at each end of the tear */
+.soon .piece {
+  --hole: #0000 calc(100% - 0.6px), #000;
+  --up: radial-gradient(circle var(--r) at 50% 0, var(--hole)) 0 0 / var(--p) 100% round repeat;
+  --down: radial-gradient(circle var(--r) at 50% 100%, var(--hole)) 0 0 / var(--p) 100% round repeat;
+  --left: radial-gradient(circle var(--r) at 0 50%, var(--hole)) 0 0 / 100% var(--p) repeat round;
+  --right: radial-gradient(circle var(--r) at 100% 50%, var(--hole)) 0 0 / 100% var(--p) repeat round;
+  --tl: radial-gradient(circle var(--n) at 0 0, var(--hole));
+  --tr: radial-gradient(circle var(--n) at 100% 0, var(--hole));
+  --bl: radial-gradient(circle var(--n) at 0 100%, var(--hole));
+  --br: radial-gradient(circle var(--n) at 100% 100%, var(--hole));
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+}
+.soon .piece::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  translate: 1px 2px;
+  background: var(--rim);
+  border-radius: inherit;
+}
+.soon .face {
+  position: relative;
+  height: 100%;
+  background: var(--card);
+  border-radius: inherit;
+  overflow: hidden;
+}
+.soon .piece::before,
+.soon .piece::after,
+.soon .face {
+  -webkit-mask: var(--cut);
+  -webkit-mask-composite: source-in;
+  mask: var(--cut);
+  mask-composite: intersect;
+}
+/* light from the top left, a soft crease where the card bends at the holes, and the grain of thick paper */
+.soon .face::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--fold), var(--crease), #0000 16px), linear-gradient(118deg, #ffffff2e, #fff0 34%, #0000 66%, #1d0f0018);
+}
+.soon .strip .main .face::before,
+.soon .star .stub .face::before,
+.soon .say::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: var(--grain) 0 0 / 180px;
+}
+.soon .main {
+  --crease: #1d0f0038;
+}
+.soon .stub {
+  --crease: #1d0f0024;
+}
+.soon .pic {
+  --at: var(--tall);
+  --z: var(--tall-z);
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.soon .pic img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--at) !important;
+  transform: scale(var(--z));
+  transform-origin: var(--at);
+}
+.soon .tear {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: 6px;
+  color: var(--navy);
+}
+/* the stub hangs on by one end of the tear (--hinge) and opens the other way (--way), always into free space */
+.soon .stub {
+  transform-origin: var(--hinge);
+  transform: rotate(calc(var(--open, 0deg) * var(--way, 1)));
+  transition: transform 0.42s var(--out);
+}
+.soon .fit {
+  container-type: inline-size;
+}
+
+/* ---------- the next one */
+.soon .star {
+  --r: 3.6px;
+  --p: 15px;
+  --n: 9px;
+  --hinge: 0 0;
+  --open: 2.6deg;
+  margin-top: 20px;
+  z-index: 2;
+  color: var(--white);
+  transform: rotate(-0.8deg);
+}
+.soon .star .main {
+  --fold: 0deg;
+  --card: var(--navy);
+  border-radius: 4px 4px 0 0;
+  --cut: var(--down), var(--bl), var(--br);
+}
+.soon .star .stub {
+  --fold: 180deg;
+  border-radius: 0 0 4px 4px;
+  color: var(--navy);
+  --cut: var(--up), var(--tl), var(--tr);
+  container-type: inline-size;
+}
+.soon .star .stub .face {
+  display: grid;
+  place-content: center;
+}
+.soon .star .pic {
+  --at: var(--phone, var(--big));
+  --z: var(--phone-z, var(--big-z));
+  position: relative;
+  height: min(54vw, 20 * var(--sv)); /* the month has to be on the first screen too */
+}
+.soon .say {
+  position: relative;
+  padding: 16px 22px 22px;
+}
+.soon .star h3 {
+  font-size: calc(100cqi / var(--em));
+  line-height: 0.92;
+  letter-spacing: -0.015em;
+}
+.soon .star h3 span {
+  display: block;
+}
+.soon .star .say p {
+  margin-top: 12px;
+  color: var(--cream);
+  font-size: 1.125rem;
+  line-height: 1.4;
+}
+.soon .star .month {
+  font: 700 min(calc((100cqi - 40px) / var(--em)), 7.625rem)/0.8 var(--show);
+  letter-spacing: -0.02em;
+  padding: 22px 0 19px;
+}
+.soon .star .month.tail {
+  padding: 15px 0 0.28em;
+}
+
+/* ---------- the rest of the year: cream, navy, cream, navy */
+.soon .strip {
+  display: grid;
+  margin-top: 34px;
+}
+.soon .strip .tix {
+  grid-template-columns: minmax(0, 1fr) clamp(64px, 50% - 56px, 40%);
+  transform-origin: 0 0;
+}
+.soon .strip .tix:nth-child(even) {
+  --card: var(--navy);
+  color: var(--white);
+}
+.soon .strip .tix:nth-child(4n + 1) {
+  --a: 1.5deg;
+}
+.soon .strip .tix:nth-child(4n + 2) {
+  --a: -1.7deg;
+}
+.soon .strip .tix:nth-child(4n + 3) {
+  --a: 1.2deg;
+}
+.soon .strip .tix:nth-child(4n) {
+  --a: -2deg;
+}
+.soon .strip .main {
+  --fold: 270deg;
+  --cut: var(--up), var(--down), var(--right), var(--tr), var(--br);
+}
+.soon .strip .stub {
+  --fold: 90deg;
+  --cut: var(--up), var(--down), var(--left), var(--tl), var(--bl);
+}
+.soon .strip .tix:nth-child(odd) {
+  --hinge: 0 0;
+  --way: -1;
+}
+.soon .strip .tix:nth-child(even) {
+  --hinge: 0 100%;
+}
+.soon .strip .tix:last-child {
+  --open: 1.7deg;
+} /* someone already had a go at the last one */
+.soon .strip .main .face {
+  padding: 12px 8px 13px 18px;
+}
+.soon .strip .month {
+  font: 700 min(20.4cqi, 97cqi / var(--em))/1 var(--show);
+  letter-spacing: -0.015em;
+}
+.soon .strip .tix:nth-child(even) .month {
+  color: var(--gold);
+}
+.soon .strip h3 {
+  margin-top: 4px;
+  font-size: clamp(1.125rem, 9.7cqi, 1.3125rem);
+  line-height: 1.12;
+}
+.soon .strip p {
+  margin-top: 4px;
+  font-size: 1rem;
+  line-height: 1.36;
+  color: var(--quiet);
+}
+.soon .tix p span {
+  display: inline-block;
+  text-wrap: balance;
+}
+.soon .strip .tix:nth-child(even) p {
+  color: var(--cream);
+}
+
+@media (max-width: 719px) {
+  .soon {
+    padding-top: 36px;
+  }
+}
+
+/* ---------- tablets: the big ticket lies down, the strip is in two lengths */
+@media (min-width: 720px) {
+  .soon .note span {
+    display: inline;
+  }
+  .soon .note a {
+    display: table;
+  }
+  .soon .star {
+    --H: clamp(280px, 39vw, 360px);
+    --S: calc(17 * var(--vw));
+    --hinge: 0 100%;
+    --open: 2deg;
+    height: var(--H);
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr) var(--S);
+    transform: rotate(-1deg);
+  }
+  .soon .star .main {
+    --fold: 270deg;
+    border-radius: 4px 0 0 4px;
+    --cut: var(--right), var(--tr), var(--br);
+  }
+  .soon .star .main .face {
+    display: grid;
+    grid-template: minmax(0, 1fr) / 52% 1fr;
+  }
+  .soon .star .pic {
+    --at: var(--tall);
+    --z: 1;
+    height: 100%;
+  }
+  .soon .star .stub {
+    --fold: 90deg;
+    border-radius: 0 4px 4px 0;
+    --cut: var(--left), var(--tl), var(--bl);
+    container-type: size;
+  }
+  .soon .say {
+    padding: 0 20px 0 26px;
+    display: grid;
+    align-content: center;
+  }
+  .soon .star .month {
+    writing-mode: vertical-rl;
+    rotate: 180deg;
+    font-size: min(calc((100cqh - 44px) / var(--em)), 78cqw);
+    line-height: 1;
+  }
+  .soon .star .month,
+  .soon .star .month.tail {
+    padding: 0;
+  }
+  .soon .strip {
+    grid: auto / auto-flow minmax(0, 1fr);
+    grid-template-rows: repeat(var(--rows, 2), auto);
+    column-gap: 30px;
+  }
+}
+/* ---------- laptops: the big ticket is long, and lies on the strip */
+@media (min-width: 1000px) {
+  .soon {
+    padding-block: calc(3.9 * var(--vw)) calc(3.7 * var(--vw));
+  }
+  .soon .wrap {
+    grid-template-columns: auto 1fr;
+  }
+  .soon .note {
+    order: 0;
+    margin: 0;
+    align-self: end;
+    text-align: right;
+    padding-bottom: 6px;
+    font-size: clamp(1.0625rem, 1.3vw, 1.5rem);
+  }
+  .soon .note a {
+    margin-left: auto;
+  }
+  .soon .star,
+  .soon .strip {
+    grid-column: 1 / -1;
+  }
+  .soon .star {
+    --H: calc(26 * var(--vw));
+    --S: calc(13 * var(--vw));
+    --r: 4px;
+    --p: 17px;
+    --n: 12px;
+    margin: calc(1.8 * var(--vw)) 10px 0;
+  }
+  .soon .star .piece::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    translate: 3px 8px;
+    background: var(--shade);
+    opacity: 0.5;
+    border-radius: inherit;
+  }
+  .soon .star .main .face {
+    grid-template-columns: 57% 1fr;
+  }
+  .soon .say {
+    padding: 0 calc(2 * var(--vw)) 0 calc(2.5 * var(--vw));
+  }
+  .soon .star .say p {
+    font-size: clamp(1.125rem, 1.45vw, 1.6rem);
+    margin-top: calc(1.2 * var(--vw));
+  }
+  .soon .strip {
+    display: flex;
+    gap: 0;
+    margin: calc(-2.2 * var(--vw)) 14px 0;
+  }
+  .soon .pic {
+    --at: var(--long);
+    --z: var(--long-z);
+  }
+  .soon .star .pic {
+    --at: var(--big);
+    --z: var(--big-z);
+  }
+  .soon .strip .tix {
+    flex: calc(var(--em) + 5.5) 1 0;
+    min-width: 0;
+    grid-template: 1fr calc(11 * var(--vw)) / minmax(0, 1fr);
+  }
+  .soon .strip .tix:nth-child(4n + 1) {
+    --a: 1.1deg;
+  }
+  .soon .strip .tix:nth-child(4n + 2) {
+    --a: -1.3deg;
+  }
+  .soon .strip .tix:nth-child(4n + 3) {
+    --a: 0.8deg;
+  }
+  .soon .strip .tix:nth-child(4n) {
+    --a: -1.7deg;
+  }
+  .soon .strip .main {
+    --fold: 0deg;
+    --cut: var(--left), var(--right), var(--down), var(--bl), var(--br);
+  }
+  .soon .strip .stub {
+    --fold: 180deg;
+    --cut: var(--left), var(--right), var(--up), var(--tl), var(--tr);
+  }
+  .soon .strip .tix:nth-child(n) {
+    --hinge: 0 0;
+    --way: 1;
+  }
+  .soon .strip .tix:nth-child(4n + 3) {
+    --hinge: 100% 0;
+    --way: -1;
+  }
+  .soon .strip .main .face {
+    padding: calc(4.7 * var(--vw)) calc(0.5 * var(--vw)) calc(1.5 * var(--vw)) calc(1.5 * var(--vw));
+  }
+  .soon .strip .tear {
+    top: calc(3.4 * var(--vw));
+  }
+  .soon .strip .month {
+    font-size: calc(4.8 * var(--vw));
+  }
+  .soon .strip h3 {
+    font-size: clamp(1.25rem, 1.58vw, 2rem);
+    margin-top: calc(0.7 * var(--vw));
+  }
+  .soon .strip p {
+    font-size: clamp(1rem, 1.25vw, 1.375rem);
+  }
+}
+
+/* ---------- an event with a date: when it is on the stub, where it is on the ticket */
+.soon .date {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: center;
+  align-items: baseline;
+  column-gap: 0.28em;
+  padding: 14px 0 16px;
+  text-align: center;
+  font: 600 1.125rem/1.3 var(--show);
+}
+.soon .date span {
+  grid-column: 1 / -1;
+}
+.soon .date b {
+  font: 700 min(21cqi, 6rem)/0.96 var(--show);
+  letter-spacing: -0.02em;
+}
+.soon .spot {
+  font-weight: 600;
+}
+.soon .go {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+}
+.soon .star .go {
+  margin-top: 18px;
+}
+.soon .strip .tix:nth-child(even) .pen {
+  --pen: var(--pen-gold);
+}
+/* its links lie on top of the button that covers the ticket. A press anywhere else still tears it */
+.soon .main.linked {
+  z-index: 4;
+  pointer-events: none;
+}
+.soon .go a {
+  pointer-events: auto;
+}
+@media (min-width: 720px) {
+  .soon .star.dated {
+    height: auto;
+    grid-template-rows: auto;
+  }
+  .soon .star.dated .main .face {
+    min-height: var(--H);
+    grid-template-rows: auto;
+  }
+  .soon .star.dated .pic {
+    height: auto;
+  }
+  .soon .star.dated .say {
+    padding-block: 22px;
+  }
+  .soon .star.dated h3 {
+    font-size: calc(88cqi / var(--em));
+  }
+  .soon .star.dated .stub {
+    container-type: inline-size;
+  }
+  .soon .date {
+    grid-template-columns: auto;
+    font-size: clamp(1.125rem, 1.6vw, 2rem);
+  }
+  .soon .date b {
+    font-size: 80cqi;
+    line-height: 0.86;
+  }
+  .soon .date .of {
+    margin-bottom: 0.12em;
+    font-size: calc(86cqi / var(--em));
+    line-height: 1;
+    letter-spacing: -0.01em;
+  }
+}
+
+/* ---------- the tear */
+@media (hover: hover) and (pointer: fine) {
+  .soon .tix:hover {
+    --open: 5deg;
+  }
+}
+.soon .tix:has(.tear:focus-visible) {
+  --open: 5deg;
+}
+.soon .tix.torn {
+  --open: 8deg;
+}
+.soon .strip .tix.torn {
+  --open: 7deg;
+}
+.soon:is(.still *) .stub {
+  transition: none;
+} /* motion switched off: it is torn or it is not */

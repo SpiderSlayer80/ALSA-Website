@@ -87,7 +87,7 @@ for (const ev of targets) {
     if (data.status === 'duplicate') {
       console.log('already sent — skipped');
     } else if (data.status === 'partial') {
-      console.log(`partial: sent ${data.sentThisRun} now, ${data.remaining} queued for tomorrow morning (Apps Script trigger handles it)`);
+      console.log(`partial: sent ${data.sentThisRun} now, ${data.remaining} queued (the Apps Script sends them by itself, between 9am and 8pm)`);
     } else if (data.status === 'complete') {
       console.log(`sent to ${data.sent} member(s)`);
     } else {

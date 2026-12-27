@@ -1,65 +1,43 @@
-// FAQ — accordion of frequently asked questions. Only one item is open at a time.
-// Clicking an open item collapses it; clicking a closed item expands it with an
-// animated height transition. The plus icon rotates 45° to become a cross (CSS transition).
-import { useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
-import { FAQ as FAQ_ITEMS } from '../data/site';
-import { PlusIcon } from './icons';
+// "The boring bits": the questions from FAQ in src/data/site.js. An answer shows when somebody opens its question, with
+// the words that matter in bold.
+import { Fragment } from 'react';
+import { FAQ as QUESTIONS, SITE } from '../data/site';
+import { useSheets } from '../context/SheetContext';
+import { escapeRegExp } from '../utils/escapeRegExp';
+
+// Cuts a text at every place `find` matches and swaps the match for whatever `draw` returns.
+function swap(text, find, draw) {
+  return text.split(new RegExp(`(${find})`)).map((part, i) => <Fragment key={i}>{i % 2 ? draw(part) : part}</Fragment>);
+}
+
+// Each sentence of a question keeps together on a phone.
+function Question({ text }) {
+  return text.match(/[^.?]+[.?]/g).map(sentence => <Fragment key={sentence}><b>{sentence.trim()}</b> </Fragment>);
+}
+
+function Answer({ text, bold, onAsk }) {
+  const drawPart = part => {
+    if (part === SITE.email) return <a className="pen" href={`mailto:${part}`}>{part}</a>;
+    if (bold.includes(part)) return <b>{part}</b>;
+    return <button className="pen" type="button" onClick={onAsk}>{part}</button>;
+  };
+  return <p>{swap(text, [...bold, SITE.email].map(escapeRegExp).concat('Send (?:us )?a message').join('|'), drawPart)}</p>;
+}
 
 export default function FAQ() {
-  const [open, setOpen] = useState(0);
-
+  const { openAsk } = useSheets();
   return (
-    <section id="faq" className="faq t-paper">
-      <div className="lattice" aria-hidden="true" />
-      <div className="faq-layout">
-      <motion.div
-        className="section-head"
-        initial={{ opacity: 0, y: 30 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: '-80px' }}
-        transition={{ duration: 0.45, ease: [0.23, 1, 0.32, 1] }}
-      >
-        <h2 className="sec-h">Frequently asked</h2>
-      </motion.div>
-
-      <div className="faq-list">
-        {FAQ_ITEMS.map((item, i) => {
-          const isOpen = open === i;
-          return (
-            <motion.div
-              key={item.q}
-              className={`faq-item ${isOpen ? 'open' : ''}`}
-              initial={{ opacity: 0, y: 12 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: '-50px' }}
-              transition={{ duration: 0.4, delay: Math.min(i, 5) * 0.04, ease: [0.23, 1, 0.32, 1] }}
-            >
-              <button className="faq-q" type="button" aria-expanded={isOpen} aria-controls={`faq-a-${i}`} id={`faq-q-${i}`} onClick={() => setOpen(isOpen ? -1 : i)}>
-                <span>{item.q}</span>
-                <span className="faq-plus" aria-hidden="true"><PlusIcon size={18} /></span>
-              </button>
-              <AnimatePresence initial={false}>
-                {isOpen && (
-                  <motion.div
-                    id={`faq-a-${i}`}
-                    role="region"
-                    aria-labelledby={`faq-q-${i}`}
-                    className="faq-a-wrap"
-                    initial={{ height: 0, opacity: 0 }}
-                    animate={{ height: 'auto', opacity: 1 }}
-                    exit={{ height: 0, opacity: 0 }}
-                    transition={{ duration: 0.26, ease: [0.23, 1, 0.32, 1] }}
-                  >
-                    <p className="faq-a">{item.a}</p>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </motion.div>
-          );
-        })}
+    <section className="asks" id="faq" aria-labelledby="faq-title">
+      <h2 id="faq-title">The boring bits</h2>
+      <div className="bits">
+        {QUESTIONS.map(question => (
+          <details key={question.q}>
+            <summary><span><Question text={question.q} /></span><i className="more" /></summary>
+            <Answer text={question.a} bold={question.bold} onAsk={openAsk} />
+          </details>
+        ))}
       </div>
-      </div>
+      <button className="btn navy" type="button" onClick={openAsk}>Ask us something else</button>
     </section>
   );
 }

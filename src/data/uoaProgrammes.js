@@ -10,7 +10,7 @@
 
 export const UOA_PROGRAMMES = [
   {
-    group: "Bachelor's degrees",
+    group: 'Bachelor’s degrees',
     items: [
       'Bachelor of Architectural Studies',
       'Bachelor of Arts',
@@ -274,7 +274,7 @@ export const UOA_PROGRAMMES = [
     ],
   },
   {
-    group: "Master's degrees",
+    group: 'Master’s degrees',
     items: [
       'Master of Aerospace Engineering',
       'Master of Applied Finance',
@@ -475,7 +475,7 @@ export function stagesFor(programme) {
     const group = UOA_PROGRAMMES.find(g => g.items.includes(programme))?.group;
     if (!group) s = years(6);                                          // "not listed"
     else if (group === 'Conjoint degrees') s = years(5, true);         // points-based, usually 5+ years
-    else if (group === "Bachelor's degrees") s = programme.endsWith('(Honours)') ? one('Honours year') : years(3);
+    else if (group === 'Bachelor’s degrees') s = programme.endsWith('(Honours)') ? one('Honours year') : years(3);
     else if (group === 'Certificates and diplomas') s = ['New Start', 'Tertiary Foundation Certificate'].includes(programme) ? one('Foundation year') : years(2);
     else if (group === 'Doctorates') s = years(4, true);
     else s = years(2, true);                                           // postgraduate certificates, diplomas, master's
@@ -487,7 +487,7 @@ export const stageQuestion = term =>
   term === 'Part' ? 'Which Part are you in?' : term === 'Stage' ? 'Which Stage are you in?' : 'Which year are you in?';
 
 // The extra choice at the end of the picker, for a programme that is not on the list.
-export const NOT_LISTED = "My programme isn't listed";
+export const NOT_LISTED = 'My programme isn’t listed';
 
 const ALL_PROGRAMMES = new Set(UOA_PROGRAMMES.flatMap(g => g.items));
 

@@ -1,0 +1,80 @@
+/* The sponsors, on white because their pictures are made for white. Each picture is shown whole. --n is the number of columns, and a
+   row is half as tall as a column is wide: a wide banner takes one row, a picture as tall as it is wide takes two. */
+.sponsors {
+  --n: 3;
+  --g: clamp(20px, 2.6vw, 56px);
+  --col: calc((100vw - 2 * var(--edge) - (var(--n) - 1) * var(--g)) / var(--n));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(24px, 2.6vw, 52px) 32px;
+  padding: clamp(48px, 4.6vw, 92px) var(--edge) clamp(52px, 5vw, 100px);
+  color: var(--navy);
+  background: var(--white);
+}
+.sponsors h2 {
+  font-size: clamp(2.125rem, 3.7vw, 4.75rem);
+  line-height: 1.02;
+}
+.sponsors > .btn {
+  grid-area: 1 / 2;
+}
+.sponsors ul {
+  grid-area: 2 / 1 / 3 / 3;
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  grid-auto-rows: calc((var(--col) - var(--g)) / 2 + 2px);
+  grid-auto-flow: dense;
+  gap: var(--g);
+}
+.sponsors .tall {
+  grid-row: span 2;
+}
+.sponsors :is(li, a) {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+}
+.sponsors a,
+.sponsors img {
+  width: 100%;
+  height: 100%;
+}
+.sponsors img {
+  object-fit: contain;
+}
+.sponsors li b {
+  font: 700 clamp(1.5rem, 2.4vw, 3rem)/1.1 var(--show);
+}
+@media (max-width: 899px) {
+  .sponsors {
+    --n: 2;
+  }
+}
+/* phones: a banner is as wide as the screen, and two logos share a row */
+@media (max-width: 599px) {
+  .sponsors {
+    display: block;
+  }
+  .sponsors ul {
+    --n: 2;
+    grid-auto-rows: auto;
+    grid-auto-flow: row;
+    margin: 22px 0 26px;
+  }
+  .sponsors li {
+    grid-column: 1 / -1;
+  }
+  .sponsors .logo {
+    grid-column: auto;
+  }
+  .sponsors .tall {
+    grid-row: auto;
+  }
+  .sponsors img {
+    height: auto;
+  }
+  .sponsors .btn {
+    width: 100%;
+  }
+}

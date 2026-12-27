@@ -1,0 +1,100 @@
+/* The boring bits: questions that open when somebody picks them. */
+.asks {
+  display: grid;
+  grid-template-columns: minmax(min-content, 25.5%) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  column-gap: 3%;
+  padding: clamp(48px, 4.6vw, 92px) var(--edge) clamp(52px, 4.8vw, 96px);
+  color: var(--navy);
+  background: var(--cream);
+}
+.asks .bits {
+  grid-area: 1 / 2 / 3 / 3;
+}
+.asks .btn {
+  align-self: start;
+  justify-self: start;
+  margin-top: clamp(20px, 2vw, 36px);
+}
+.asks details {
+  border-top: 2px solid #13206b26;
+}
+.asks details:first-child {
+  border-top: 0;
+}
+.asks summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  min-height: 52px;
+  padding: max(0.5em, 13px) 0;
+  font: 600 clamp(1.25rem, 2.2vw, 2.625rem)/1.2 var(--show);
+  text-wrap: balance;
+  cursor: pointer;
+  list-style: none;
+}
+.asks summary::-webkit-details-marker {
+  display: none;
+}
+.asks details:first-child summary {
+  margin-top: calc(-1 * max(0.5em, 13px));
+}
+.asks summary b {
+  display: inline-block;
+  font-weight: inherit;
+}
+.asks .more {
+  flex: none;
+  width: 0.7em;
+  height: 0.7em;
+  margin-right: 2px;
+  background: currentColor;
+  clip-path: polygon(0 41%, 41% 41%, 41% 0, 59% 0, 59% 41%, 100% 41%, 100% 59%, 59% 59%, 59% 100%, 41% 100%, 41% 59%, 0 59%);
+  transition: transform 0.18s var(--out);
+}
+.asks [open] .more {
+  transform: rotate(45deg);
+}
+.asks details p {
+  max-width: 67ch;
+  padding: 0 0 1.3em;
+  font-size: clamp(1.0625rem, 1.35vw, 1.5rem);
+}
+.asks details p b {
+  font-weight: 700;
+}
+.asks [open] p {
+  animation: asks-open 0.24s var(--out);
+}
+@keyframes asks-open {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+@media (max-width: 899px) {
+  .asks {
+    display: block;
+  }
+  .asks h2 {
+    font-size: min(var(--t1), 12.4vw);
+    margin-bottom: 18px;
+  }
+  .asks .btn {
+    margin-top: 20px;
+  }
+}
+@media (max-width: 599px) {
+  .asks .btn {
+    width: 100%;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .asks summary:hover {
+    color: var(--royal);
+  }
+}
+.still .asks [open] p {
+  animation: none;
+}

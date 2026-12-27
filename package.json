@@ -7,6 +7,8 @@
     "dev:phone": "vite --host",
     "build": "vite build",
     "preview": "vite preview",
+    "photo": "node scripts/add-photo.js",
+    "portrait": "node scripts/add-portrait.js",
     "notify": "node scripts/notify.js",
     "verify-script": "node scripts/verify-script.js",
     "lint": "eslint .",
@@ -14,7 +16,6 @@
     "check": "npm run lint && npm run test && npm run build"
   },
   "dependencies": {
-    "framer-motion": "^11.11.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "stripe": "^22.1.0"

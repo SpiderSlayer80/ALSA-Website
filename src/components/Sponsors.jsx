@@ -1,48 +1,31 @@
-// Sponsors — the businesses that back ALSA, as a plain grid (it used to be a scrolling marquee).
-// To add a sponsor, drop a photo in src/sponsors/ and edit SPONSORS in src/data/site.js.
+// The sponsors' banners and logos, whole and big enough to read. They are SPONSORS in src/data/site.js, the pictures are
+// in src/sponsors/. `trim` cuts the empty margin off a picture and says how big it is (see vite.config.js).
 import { SPONSORS } from '../data/site';
-import { useReveal } from '../hooks/useReveal';
-import { ArrowRightIcon } from './icons';
-import LazyImg from './LazyImg';
+import { useSheets } from '../context/SheetContext';
 
-const sponsorImages = import.meta.glob('../sponsors/*', { eager: true, query: '?w=480', import: 'default' });
-function getSponsorPhoto(filename) {
-  if (!filename) return null;
-  return sponsorImages[`../sponsors/${filename}`] ?? null;
+const PICTURES = import.meta.glob('../sponsors/*.{jpg,jpeg,png,webp}', { eager: true, query: '?w=1000&trim', import: 'default' });
+
+function Sponsor({ name, picture, offers, logo, url }) {
+  const file = PICTURES[`../sponsors/${picture}`];
+  if (!file) return <li><b>{name}</b></li>; // no picture yet, or its name is misspelt: the name still gets its thanks
+  const { src, width, height } = file;
+  const image = <img src={src} width={width} height={height} alt={offers ? `${name}: ${offers}` : name} loading="lazy" decoding="async" />;
+  // a picture about as tall as it is wide gets two rows
+  const kind = [logo && 'logo', width / height < 1.5 && 'tall'].filter(Boolean).join(' ');
+  return (
+    <li className={kind || undefined}>
+      {url ? <a href={url} target="_blank" rel="noreferrer">{image}<span className="vh">, opens in a new tab</span></a> : image}
+    </li>
+  );
 }
 
 export default function Sponsors() {
-  const ref = useReveal();
-  if (!SPONSORS.length) return null;
-
+  const { openAsk } = useSheets();
   return (
-    <section id="sponsors" className="sponsors t-paper" ref={ref}>
-      <div className="lattice" aria-hidden="true" />
-      <div className="section-head">
-        <h2 className="sec-h" data-r>Sponsors</h2>
-        <p className="section-sub" data-r style={{ '--i': 1 }}>
-          Local Sri Lankan businesses that help pay for ALSA events.{' '}
-          <a href="#contact" className="inline-link">Talk to us about sponsoring <ArrowRightIcon /></a>
-        </p>
-      </div>
-
-      <ul className="sponsors-grid">
-        {SPONSORS.map((s, i) => {
-          const photo = getSponsorPhoto(s.photo);
-          return (
-            <li key={`${s.name}-${i}`} className="sponsor-chip" data-r style={{ '--i': i }}>
-              <div className="sponsor-photo">
-                {photo ? (
-                  <LazyImg src={photo} alt={s.name} />
-                ) : (
-                  <div className="sponsor-photo-fallback" aria-hidden="true">{s.name.charAt(0)}</div>
-                )}
-              </div>
-              <span className="sponsor-name">{s.name}</span>
-            </li>
-          );
-        })}
-      </ul>
+    <section className="sponsors" id="sponsors" aria-labelledby="sponsors-title">
+      <h2 id="sponsors-title">Thanks to our sponsors</h2>
+      <ul>{SPONSORS.map(sponsor => <Sponsor key={sponsor.name} {...sponsor} />)}</ul>
+      <button className="btn line" type="button" onClick={openAsk}>Sponsor us</button>
     </section>
   );
 }

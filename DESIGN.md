@@ -1,20 +1,71 @@
-﻿# Design system: ALSA blue and gold, built like a flag
+# Design
+
+The committee chose this design in December 2026. The page opens on strips of movie film, with photos from real nights and matches running through them and a hello in three languages. Then it calms down. Every section below is one flat colour with one thing to do in it. Joining comes first, then what’s coming up, then the photos, because that is the order the club needs. Culture comes from the people, the clothes and the three greetings. It never comes from patterns, flowers, elephants or temples.
+
+**The film belongs to the opening only.** We once had it everywhere, with a cinema, credits and an empty frame for the reader, and it was too much.
+
+It is for students aged 17 to 25, mostly on phones, mostly arriving from Instagram.
+
+## Few words
+
+A heading says what the section is: "Sign up", "Coming up", "Photos". No line underneath that explains it. Prices and what a membership includes are one tap away in the form, and answers stay closed until somebody opens them. If a sentence can go, it goes.
 
 ## Colour
-- **Main colours (always dominant):** ALSA blue `#0d2660` (deep `#081a45`, darkest `#050f2b`, bright club blue `#1a4db8`, pale tint `#eaf0fb`) and ALSA gold `#f5b800`.
-- **Accents (small amounts only):** maroon `#8d153a` (the Albert Park bandstand and the flag field), saffron `#eb7400` and green `#00534e` (the flag's hoist bars).
-- Sections are flat fields: blue, deep navy, bright blue, gold, white, or pale blue tint. Text on gold is navy; text on blue is white or gold.
 
-## Structure
-- **The rail:** two thin vertical bars (green and saffron) at the left edge, like the flag's hoist. A navy fill grows down the saffron bar as the page is read. On phones it is a strip across the top.
-- **Lattice border:** the bandstand's fretwork unit (a four-point star with a dot at each corner) repeated in whole units along section tops (`.lattice`) and used as bullets. Defined once as `--lattice` in `src/styles/site.css`.
-- **Pinned photographs:** real photos in white frames with a gold tape strip and a slight tilt, like the club's own scrapbook posters (hero, events, gallery). The hero is a pinned scroll story, "The Season": it holds the screen for about two screens of scrolling while four columns of photographs from the current season drift past in opposite directions (on phones, tablets and laptops under 1280px wide it is a separate, title-first layout on a deeper navy field (white on the bright desktop blue was only 4.7:1 and fought the navy header): the greeting, the big white headline, a one-line description and the two buttons sit directly on the blue at the top (no card, so the headline is the first thing you see), and the rest of the screen is three (phones) or four (tablets) columns of same-shaped photos that drift with the scroll and gently on their own, fading in from the top, with a gold "Scroll" pill at the bottom until the visitor starts; the next-event ticket and sun disc only show on desktop), and one deep-navy poster card in the middle changes its big words as you go (A home away from home → Meet your people → Celebrate with us → Cricket, futsal, karaoke → Come along too), each a three-line title with the middle line in gold (`HERO_CHAPTERS`, lines split on "|"), with Instagram-style story bars along its top. Colour is blue, gold and white only: ALSA bright blue field with a large gold lattice pattern, a solid gold "sun" disc with a dashed ring behind the card (hidden on small screens), a deep-navy card with white type, gold Join button and a gold-stubbed next-event ticket (a white card clashed with the warm photos). The hero colours are the `--h-*` variables at the top of the hero block in `site.css`. The photos carry no name tags or captions. They are bright, busy, active shots, mostly daytime and with big groups (the full futsal turnout, the Waka Ama crews, the bouquet table, the Avurudu bun game), in portrait, square and landscape tiles (`ar` per tile). Display type is Bricolage Grotesque 800; there is no script face. Scrolling only writes one CSS variable (`--p`) on the hero; the columns and bars are pure CSS from it (`Hero.jsx`, `.hero*`/`.wall-*`/`.field-*` in `site.css`). With reduced motion there is no pinning and no story: a static wall and the first card. Words are `HERO_CHAPTERS` and photos are `HERO_WALL` in `src/data/site.js` (files `src/Photos/hero-*.jpg`, 640px wide; six tiles per column so they always cover the screen; avoid sponsor banners in frame). All 24 wall photos are different, from any year; nobody should be pictured who asked not to be (the Avurudu pink-saree photos were removed at a member's request). Swap in each new season's photos.
+Navy, gold, cream and white. The values are at the top of `src/styles/base.css`.
+
+| Name | Value | For |
+|---|---|---|
+| `--navy`, `--royal` | `#13206b` `#2b41b0` | the opening, photos, the team, words on light, buttons on gold |
+| `--gold`, `--gold-lit` | `#ffbf1f` `#ffd054` | the main button, "Sign up", "First time?", tickets |
+| `--cream`, `--warm` | `#fff1cf` `#fffaf0` | "Coming up", the questions, words on navy, the forms |
+| `--white` | `#ffffff` | the sponsors, because their pictures are made for white |
+| `--film` | `#0b1240` | the film itself |
+
+- Two sections next to each other never have the same colour. Don't make a second white one: a lot of white looked like a hospital.
+- Words on gold and cream are navy. Gold words only on navy.
+- No colour belongs to one language or one greeting.
 
 ## Type
-- Display: Bricolage Grotesque 800, tight tracking, left-aligned. One calligraphic accent (Pinyon Script) borrowed from the New Year poster, used on a single phrase. Body: Figtree. Sinhala and Tamil: Noto Sans Sinhala and Noto Sans Tamil.
+
+Yaldevi for anything that shows off (it has Latin, Sinhala and Tamil letters that match), Hanken Grotesk for reading. Both are in `src/fonts/`. Section headings are `--t1`, or a little smaller when they are a whole sentence. Only the greeting, "Sign up", the month on the big ticket and "Say hi" go bigger. No small label above a heading, and no spaced-out capitals.
+
+## The parts
+
+- **The opening.** Film with rounded holes, ALSA and frame numbers printed on the edge, a slight tilt. The greeting sits in one big frame and rolls over at the same moment as the film moves on.
+- **Sign up.** The biggest words after the opening, two buttons exactly as wide as the words, and everybody next to them.
+- **Tickets.** One for each thing in the year, and the stub tears off. The next one is big, and it is also the second button in the opening. After joining you get one with your name on it.
+- **Photos.** Pick a year and every event of it is in view, each with a thumbnail and its name. Nobody has to drag anything to find an album.
+- **First time?** Five worries as messages. Pick one and the club writes back. On a phone it's a chat that fits on one screen: your worry on the right, the photo and the answer in one message, and the other four in an even block underneath. No tall stack of uneven bubbles, and the answer is always in view after a tap.
+- **Questions.** Closed until somebody opens one. The words that matter in an answer are bold. No highlighter.
+- **The team.** Everybody in a photo of the same size, team by team, nobody bigger than the rest.
+- **Sponsors.** Their own banners and logos, whole and big enough to read.
+- **Say hi.** The harbour in the evening with a waka crew, and Instagram, Facebook and email as icons.
+
+Each of these turns up once. Before adding a new idea, see if one of them already does the job.
+
+## Photos
+
+Groups only, and nobody singled out. The one exception is the committee: each of them has a small portrait with a name and a role in the team section. No names on other people, no drinks, no food as the subject, no photo twice. Bright pictures of people doing something win over posed ones. Words and buttons stay off faces.
 
 ## Motion
-- Ease-out curves `cubic-bezier(0.23, 1, 0.32, 1)`; press feedback `scale(0.97)` on every button; hover effects only on devices with a mouse; entrances are one short rise per group, staggered 60ms; no entrance animation on anything used many times a day; reduced motion keeps state changes and drops movement.
 
-## Rules
-- No emoji as icons (use `src/components/icons.jsx`). No stat bars or counters. Testimonials verbatim.
+- Only the opening moves by itself. Everything else answers the visitor.
+- There is no pause button, the committee had it taken out. The opening stands still for anyone whose phone or computer asks for less motion (`src/utils/motion.js`), and everything is still there, finished. That setting is now the only way to stop it, so never make anything else move by itself.
+- On a slow device the film gets lighter by itself, in steps, and in the end it stands still (`EFFORTS` in `src/behaviours/film.js`).
+- Pressing: `scale(0.97)`. Opening and closing: under 300 ms on `--out`. Sections don't fade in as you scroll.
+
+## Any device
+
+- From 240 px wide to a 5120 px screen, upright or on its side, with letters at more than one and a half times their size, and without a graphics card.
+- The page stops growing at 2560 px and stays in the middle. Use `var(--vw)` instead of `vw` for anything that grows with the window, or it won't.
+- Safari 15 and Chrome 100 are the oldest browsers it is made for. What they need is in `src/styles/older.css`. Anything older gets a few words and a link to Instagram.
+- Things to press are at least 44 px. Hover is only ever an extra.
+
+## Don't bring back
+
+Film, cinema or credits below the opening. A pause button. Stat counters, testimonials, name tags on photos, single portraits outside the team, emoji as icons, a 3D scene, a wall of flags. New Sinhala or Tamil words need somebody who reads the script to check them first.
+
+## Files
+
+`src/styles/site.css` lists the styles, one file per section. `src/behaviours/` has the movement under the same names. The film is `film.js` (it draws) and `filmShaders.js`, and `hang.js` works out where the strips go for every window.

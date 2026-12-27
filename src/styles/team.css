@@ -1,0 +1,181 @@
+/* Who runs it: everybody on the committee with a photo of the same size, team by team, then the past committees. */
+.team {
+  padding: clamp(52px, 5vw, 96px) var(--edge) clamp(24px, 2.6vw, 48px);
+  color: var(--cream);
+  background: var(--navy);
+}
+.team h2 {
+  font-size: clamp(2.125rem, 4.4vw, 5.25rem);
+  line-height: 1.02;
+}
+/* a group for each team, up to three next to each other, with three faces to a row */
+.team .teams {
+  --gap: clamp(10px, 1vw, 18px);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(18.75rem, 30%)), 1fr));
+  gap: clamp(34px, 3.2vw, 60px) clamp(28px, 3.2vw, 60px);
+  margin-top: clamp(26px, 2.8vw, 52px);
+}
+.team .teams h3 {
+  margin-bottom: 12px;
+  color: var(--gold);
+  font-size: clamp(1.5rem, 2.1vw, 2.5rem);
+  line-height: 1.1;
+}
+.team .teams ul {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px var(--gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.team .face {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--tile);
+  color: var(--soft);
+  font: 700 3rem/1 var(--show);
+}
+.team .face img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.team .teams b {
+  display: block;
+  margin-top: 11px;
+  font: 700 clamp(1.1875rem, 1.5vw, 1.875rem)/1.1 var(--show);
+  overflow-wrap: anywhere;
+}
+.team .role {
+  display: block;
+  margin-top: 2px;
+  font: 400 clamp(0.9375rem, 1.05vw, 1.25rem)/1.25 var(--read);
+  color: var(--soft);
+  text-wrap: balance;
+}
+.team .role span {
+  white-space: nowrap;
+}
+
+/* past committees: one line, and it opens */
+.team summary {
+  font: 400 clamp(1.1875rem, 1.65vw, 2rem)/1.4 var(--show);
+  color: var(--soft);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  min-height: 48px;
+  margin-top: clamp(16px, 2vw, 36px);
+  cursor: pointer;
+  list-style: none;
+  border-radius: 6px;
+}
+.team summary::-webkit-details-marker {
+  display: none;
+}
+.team summary b {
+  font-weight: 700;
+  color: var(--cream);
+}
+.team summary::after {
+  content: "";
+  width: 0.62em;
+  height: 0.62em;
+  margin-left: 0.15em;
+  background:
+    linear-gradient(currentColor 0 0) center / 100% 3px no-repeat,
+    linear-gradient(currentColor 0 0) center / 3px 100% no-repeat;
+}
+.team [open] > summary::after {
+  background-size:
+    100% 3px,
+    3px 0;
+}
+.team summary:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 4px;
+}
+.team .years {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 40px 36px;
+  padding: 22px 0 20px;
+}
+.team [open] .years {
+  animation: years-in 0.5s var(--out);
+}
+@keyframes years-in {
+  from {
+    opacity: 0;
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0);
+  }
+}
+.team .years h3 {
+  padding-bottom: 10px;
+  color: var(--gold);
+  font-size: 1.75rem;
+  line-height: 1;
+}
+.team .years dl > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  column-gap: 14px;
+}
+.team .years dt {
+  color: var(--soft);
+  font: 400 1.0625rem/1.6 var(--show);
+}
+.team .years dd {
+  font: 600 1.125rem/1.6 var(--show);
+}
+@media (hover: hover) and (pointer: fine) {
+  .team summary:hover {
+    color: var(--cream);
+  }
+}
+
+@media (max-width: 899px) {
+  .team .years {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 599px) {
+  .team .years {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 34px;
+  }
+}
+/* very narrow phones, or very big letters: the names stand next to the faces */
+@media (max-width: 22.4375em) {
+  .team .teams ul {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .team .teams li {
+    display: grid;
+    grid-template: 1fr auto auto 1fr / 64px minmax(0, 1fr);
+    column-gap: 14px;
+  }
+  .team .teams li .face {
+    grid-area: 1 / 1 / 5 / 2;
+  }
+  .team .teams li b {
+    grid-area: 2 / 2;
+    margin: 0;
+  }
+  .team .teams li .role {
+    grid-area: 3 / 2;
+  }
+}
+.still .team [open] .years {
+  animation: none;
+}
