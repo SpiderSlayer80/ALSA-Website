@@ -1,6 +1,5 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-import { ViteImageOptimizer } from 'vite-plugin-image-optimizer';
 import fs from 'fs';
 import path from 'path';
 import { pathToFileURL } from 'url';
@@ -107,15 +106,6 @@ export default defineConfig({
     react(),
     vercelApiPlugin(),
     resizeImagesPlugin(),
-    // Auto-compresses the remaining images on build. The resized WebPs above are already
-    // encoded, so they are skipped here rather than compressed twice.
-    ViteImageOptimizer({
-      exclude: /\.webp$/i,
-      jpg: { quality: 75 },
-      jpeg: { quality: 75 },
-      png: { quality: 80 },
-      webp: { quality: 75 },
-    }),
   ],
   // The dev server only answers this computer. To test on a phone, run `npm run dev:phone` on a network you trust.
 });
