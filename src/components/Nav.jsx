@@ -1,4 +1,4 @@
-// Nav — fixed top bar in deep maroon with a gold keyline. On phones it shows a hamburger that
+// Nav — fixed top bar in ALSA blue. On phones it shows a hamburger that
 // opens MobileMenu. The link for the section on screen gets a gold underline; on sections with no
 // link (join, faq, sponsors...) nothing is lit.
 import { useState, useEffect } from 'react';
@@ -6,6 +6,7 @@ import { SITE, NAV_LINKS, PAGE_SECTIONS } from '../data/site';
 import MobileMenu from './MobileMenu';
 import logoLion from '../Logos/logo full lion.png';
 import { ArrowRightIcon } from './icons';
+import { scrollToHash } from '../utils/scroll';
 
 export default function Nav() {
   const [scrolled, setScrolled] = useState(false);
@@ -50,13 +51,7 @@ export default function Nav() {
     };
   }, []);
 
-  // Programmatic scroll: works inside iframes where default hash-link navigation can be intercepted.
-  const handleNavClick = href => e => {
-    const el = document.querySelector(href);
-    if (!el) return;
-    e.preventDefault();
-    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
+  const handleNavClick = href => e => { if (scrollToHash(href)) e.preventDefault(); };
 
   return (
     <>

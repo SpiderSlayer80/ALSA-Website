@@ -1,4 +1,4 @@
-// Taking the $10 payment without ever charging twice.
+// Taking the membership payment without ever charging twice.
 //
 // Every payment that is started is remembered on this device until the member list has the sign-up (or for a
 // day). Pressing Pay again, even in a new tab or with a corrected email, asks Stripe about that payment first

@@ -1,7 +1,7 @@
 // Hero — "The Season": a pinned scroll story.
 //
 // The hero pins to the screen for about two screens of scrolling. Four columns of photographs from
-// the current season drift past in opposite directions while a gold poster card in the middle changes
+// past events drift past in opposite directions while a navy poster card in the middle changes
 // its big words as you go (A home away from home → Meet people → Celebrate → Play → Come along).
 // Story bars along the top of the card fill like Instagram stories. The card always keeps the way in
 // (Join, what's on, the next event), so nobody has to scroll to act.
@@ -14,7 +14,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useMotionValueEvent, useReducedMotion, useScroll } from 'framer-motion';
 import { SITE, EVENTS, HERO_CHAPTERS, HERO_WALL } from '../data/site';
-import { todayISO, splitShortDate } from '../utils/dates';
+import { splitShortDate } from '../utils/dates';
+import { upcomingEvents } from '../utils/events';
 import lionFace from '../Logos/logo lion face.png?w=160';
 import { ArrowRightIcon } from './icons';
 
@@ -57,10 +58,7 @@ export default function Hero() {
   useMotionValueEvent(scrollYProgress, 'change', v => { if (!reduce) update(v); });
   useEffect(() => { if (!reduce) update(scrollYProgress.get()); }, [reduce]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const today = todayISO();
-  const nextEvent = [...EVENTS]
-    .filter(e => !e.hidden && typeof e.dateISO === 'string' && e.dateISO >= today)
-    .sort((a, b) => a.dateISO.localeCompare(b.dateISO))[0] || null;
+  const nextEvent = upcomingEvents(EVENTS)[0] || null;
   const { day, month } = nextEvent ? splitShortDate(nextEvent.date) : { day: '', month: '' };
 
   const ch = HERO_CHAPTERS[chapter] || HERO_CHAPTERS[0];
@@ -70,7 +68,7 @@ export default function Hero() {
       <div className="hero-stage">
         <div className="field-pattern" aria-hidden="true" />
         <div className="field-disc" aria-hidden="true" />
-        <div className="hero-wall" aria-hidden="false" role="group" aria-label="Photos from the 2026 season">
+        <div className="hero-wall" role="group" aria-label="Photos from ALSA events">
           {HERO_WALL.map((tiles, i) => (
             <div key={i} className={`wall-col ${i % 2 === 0 ? 'up' : 'down'}`}>
               <motion.div

@@ -1,7 +1,7 @@
 import Stripe from 'stripe';
 
 // Membership price is fixed server-side — the client can never influence the
-// amount charged. Update here (and the copy in src/data/site.js, and
+// amount charged. Update here (and fullPrice in src/data/site.js, and
 // MEMBERSHIP_AMOUNT_CENTS in apps-script.gs, which re-checks it) if the fee changes.
 const MEMBERSHIP_AMOUNT_CENTS = 1000; // NZD $10.00
 const MEMBERSHIP_CURRENCY = 'nzd';

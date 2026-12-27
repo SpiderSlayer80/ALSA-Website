@@ -4,7 +4,7 @@ import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
-  SITE, EVENTS, TEAM, FAQ, SPONSORS, GALLERY_EVENTS, MEMBERSHIP_TIERS, UNIVERSITIES, HERO_CHAPTERS, HERO_WALL,
+  SITE, FULL_PRICE, EVENTS, TEAM, FAQ, SPONSORS, GALLERY_EVENTS, MEMBERSHIP_TIERS, UNIVERSITIES, HERO_CHAPTERS, HERO_WALL,
   NAV_LINKS, FOOTER_NAV, PAGE_SECTIONS, CONTACT_INFO, PILLARS,
 } from '../src/data/site.js';
 
@@ -65,6 +65,12 @@ describe('team and sponsors', () => {
       expect(m.name && m.role && m.group).toBeTruthy();
     }
   });
+  it('publishes nobody who has left: every photo and intro belongs to someone in TEAM', () => {
+    const names = files => files.map(f => f.replace(/\.[^.]+$/, '')).sort();
+    const team = names(TEAM.map(m => m.photo));
+    expect(names(fs.readdirSync(src('exec photos')))).toEqual(team);
+    for (const n of names(fs.readdirSync(src('Exec Intros')))) expect(team, n).toContain(n);
+  });
   it('sponsors have logos that exist', () => {
     for (const s of SPONSORS.filter(s => s.photo)) expect(exists('sponsors', s.photo), s.photo).toBe(true);
   });
@@ -75,10 +81,22 @@ describe('membership, FAQ and links', () => {
     expect(MEMBERSHIP_TIERS.map(t => t.id).sort()).toEqual(['full', 'social']);
     for (const t of MEMBERSHIP_TIERS) expect(t.perks.length).toBeGreaterThan(2);
   });
-  it('states the same price everywhere', () => {
-    const full = MEMBERSHIP_TIERS.find(t => t.id === 'full');
-    expect(full.price).toBe('$10');
-    expect(FAQ.some(f => /NZD \$10/.test(f.a))).toBe(true);
+  it('charges, checks and shows the same price everywhere', () => {
+    const read = file => fs.readFileSync(path.join(process.cwd(), file), 'utf8');
+    const cents = file => Number(read(file).match(/MEMBERSHIP_AMOUNT_CENTS\s*=\s*(\d+)/)[1]);
+    expect(cents('api/create-payment-intent.js')).toBe(SITE.fullPrice * 100);
+    expect(cents('apps-script.gs')).toBe(SITE.fullPrice * 100);
+    for (const file of ['index.html', 'apps-script.gs']) {
+      const prices = read(file).match(/NZD \$\d+/g);
+      expect(new Set(prices), file).toEqual(new Set([FULL_PRICE]));
+    }
+    expect(MEMBERSHIP_TIERS.find(t => t.id === 'full').price).toBe('$' + SITE.fullPrice);
+  });
+  it('says membership ends on 31 December and comes with a sticker, never "a year" or a card', () => {
+    const text = JSON.stringify([FAQ, MEMBERSHIP_TIERS, HERO_CHAPTERS]) + fs.readFileSync(path.join(process.cwd(), 'index.html'), 'utf8');
+    expect(text).toContain('31 December');
+    expect(text).toContain('membership sticker');
+    expect(text).not.toMatch(/\$\d+( a|\/| per )year|(member|membership|ALSA) card/i);
   });
   it('FAQ answers are filled in', () => { for (const f of FAQ) { expect(f.q.endsWith('?')).toBe(true); expect(f.a.length).toBeGreaterThan(20); } });
   it('every nav and footer link points at a real section', () => {

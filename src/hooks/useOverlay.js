@@ -2,6 +2,7 @@
 //   • moves focus into the layer when it opens, and puts it back where it was when it closes
 //   • keeps Tab and Shift+Tab inside the layer
 //   • closes on Escape
+//   • stops the page behind from scrolling
 // `ref` must point at the layer's root element. `onClose` may change on every render.
 import { useEffect, useRef } from 'react';
 
@@ -14,6 +15,8 @@ export default function useOverlay(open, onClose, ref) {
   useEffect(() => {
     if (!open) return undefined;
     const previous = document.activeElement;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const list = () => {
       const node = ref.current;
       return node
@@ -58,6 +61,7 @@ export default function useOverlay(open, onClose, ref) {
     return () => {
       cancelAnimationFrame(raf);
       document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = overflow;
       if (previous && typeof previous.focus === 'function' && document.contains(previous)) previous.focus();
     };
   }, [open, ref]);

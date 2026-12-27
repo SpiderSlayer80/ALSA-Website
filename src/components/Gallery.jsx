@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { GALLERY_EVENTS } from '../data/site';
 import { CameraIcon, ArrowRightIcon } from './icons';
 import LazyImg from './LazyImg';
+import SectionHead from './SectionHead';
 
 const covers = import.meta.glob('../Covers/*', { eager: true, query: '?w=820', import: 'default' });
 function getCover(filename) {
@@ -27,7 +28,7 @@ const miniItem = {
   show: { opacity: 1, y: 0, transition: { duration: 0.45, ease: [0.22, 1, 0.36, 1] } },
 };
 
-function GalleryCard({ ev, variants, style, mini = false }) {
+function GalleryCard({ ev, variants, mini = false }) {
   // Fade the cover in once it has loaded (a failed image is shown too, so its alt text appears).
   const [loaded, setLoaded] = useState(false);
   // Events with an album are a real link that opens it in a new tab; the rest are a captioned photo.
@@ -45,7 +46,6 @@ function GalleryCard({ ev, variants, style, mini = false }) {
     <Tag
       variants={variants}
       className={`${mini ? 'g-mini-card' : 'g-card'} ${interactive ? '' : 'g-card-static'}`}
-      style={style}
       {...linkProps}
       whileHover={interactive ? { y: -2 } : {}}
       transition={{ duration: 0.3 }}
@@ -96,16 +96,7 @@ export default function Gallery() {
   return (
     <section id="gallery" className="gallery t-dark">
       <div className="lattice" aria-hidden="true" />
-      <motion.div
-        className="section-head"
-        initial={{ opacity: 0, y: 30 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: '-100px' }}
-        transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-      >
-        <h2 className="sec-h">Photo albums</h2>
-        <p className="section-sub">Events going back to 2020. Open one to see the full album.</p>
-      </motion.div>
+      <SectionHead title="Photo albums">Events going back to 2020. Open one to see the full album.</SectionHead>
 
       {/* ── Main featured grid ── */}
       <motion.div
@@ -163,18 +154,14 @@ export default function Gallery() {
               animate="show"
               exit={{ opacity: 0, y: -10, transition: { duration: 0.25 } }}
             >
-              {yearEvents.length > 0 ? (
-                yearEvents.map(ev => (
+              {yearEvents.map(ev => (
                   <GalleryCard
                     key={ev.title}
                     ev={ev}
                     variants={miniItem}
                     mini
                   />
-                ))
-              ) : (
-                <p className="g-empty">No events recorded for {activeYear} yet.</p>
-              )}
+                ))}
             </motion.div>
           )}
         </AnimatePresence>

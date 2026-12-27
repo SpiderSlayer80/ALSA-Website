@@ -2,9 +2,10 @@
 // like, which answers are required, how choices knock on to other answers, the draft kept in sessionStorage,
 // the exact payload sent to the Apps Script (its keys are the Members sheet's columns; see apps-script.gs), and
 // the order things happen in when somebody presses the last button.
-import { UNIVERSITIES } from '../data/site';
+import { UNIVERSITIES, FULL_PRICE } from '../data/site';
 import { stagesFor, NOT_LISTED, isProgrammeChoice } from '../data/uoaProgrammes';
 import { isValidEmail } from './validation';
+import { membershipEnds } from './dates';
 import { postToScript, keepPending, clearPending } from './submit';
 import { takePayment, forgetPayment } from './payment';
 
@@ -24,7 +25,6 @@ export const EMPTY_FORM = {
   otherProgramme: '',  // typed when the programme isn't listed
   year: '',            // UoA: a stage from stagesFor(); others: a study year
   gradYear: '',        // UoA only, required
-  continuingNextYear: '',  // others' optional "still a student next year" answer ('Yes' | 'No')
   cardholderName: '',  // shown only on step 3
   promoOptIn: false,   // opt-in to event announcement emails
 };
@@ -217,7 +217,7 @@ export function friendlyCardError(message, supportEmail) {
 // The success message shown after joining. `saved` is false when the details did not reach the member list.
 export function successNote(membership, paymentId, saved, supportEmail) {
   const note = membership === 'full'
-    ? `Your NZD $10 payment went through${paymentId ? ` (Stripe ref ${paymentId})` : ''}. The receipt is on its way to your inbox.`
+    ? `Your ${FULL_PRICE} payment went through${paymentId ? ` (Stripe ref ${paymentId})` : ''}. The receipt is on its way to your inbox. Your membership runs until ${membershipEnds()}.`
     : 'Social membership is free, so there is nothing to pay.';
   return saved ? note : `${note} One problem: your details didn't reach our member list, so email ${supportEmail} with your name and we'll add you by hand.`;
 }

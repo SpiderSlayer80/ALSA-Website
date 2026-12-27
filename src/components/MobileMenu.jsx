@@ -4,16 +4,8 @@ import { NAV_LINKS } from '../data/site';
 import logoFull from '../Logos/logo full lion.png';
 import logoText from '../Logos/logo text.png?w=440';
 import useOverlay from '../hooks/useOverlay';
+import { scrollToHash } from '../utils/scroll';
 import { ArrowRightIcon, CloseIcon } from './icons';
-
-const MENU_LINKS = NAV_LINKS.filter(l => l.href !== '#join');
-
-// Smooth-scroll to the target manually so the nav works inside iframes
-// (e.g. Responsively) where hash-link defaults can be intercepted.
-function scrollToHash(href) {
-  const el = document.querySelector(href);
-  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-}
 
 export default function MobileMenu({ open, onClose }) {
   const overlayRef = useRef(null);
@@ -66,7 +58,7 @@ export default function MobileMenu({ open, onClose }) {
               <span className="mm-arrow"><ArrowRightIcon size={20} /></span>
             </motion.a>
 
-            {MENU_LINKS.map((l, i) => (
+            {NAV_LINKS.map((l, i) => (
               <motion.a
                 key={l.href}
                 href={l.href}

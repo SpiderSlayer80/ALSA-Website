@@ -391,7 +391,6 @@ section { position: relative; background: var(--bg); color: var(--fg); padding: 
 .g-year-tab { min-height: 44px; padding: 0 18px; border: 2px solid rgba(255, 255, 255, 0.5); border-radius: 999px; font-weight: 700; color: #fff; transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out), border-color 160ms var(--ease-out), transform 160ms var(--ease-out); }
 .g-year-tab:active { transform: scale(0.97); }
 .g-year-tab.is-active { background: var(--gold); border-color: var(--gold); color: var(--blue-dd); }
-.g-empty { color: var(--muted); }
 @media (hover: hover) and (pointer: fine) { .g-year-tab:not(.is-active):hover { border-color: var(--gold); color: var(--gold); } }
 
 /* ── Join ─────────────────────────────────────────────────────────────────── */
@@ -422,7 +421,7 @@ section { position: relative; background: var(--bg); color: var(--fg); padding: 
 .badge-social { background: #dff0ec; color: var(--green-d); }
 .mem-price { font: 800 3.4rem/1 var(--font-display); letter-spacing: -0.05em; color: var(--blue); font-variant-numeric: lining-nums; margin-bottom: 16px; }
 .mem-price sup { font: 700 1rem var(--font-body); letter-spacing: 0; vertical-align: top; margin-right: 4px; }
-.mem-price .per { font: 600 1rem var(--font-body); letter-spacing: 0; color: #44506e; margin-left: 2px; }
+.mem-term { margin: -6px 0 16px; font-size: 0.95rem; font-weight: 600; color: #44506e; }
 .mem-perks { display: grid; gap: 8px; }
 .mem-perks li { position: relative; padding-left: 22px; }
 .mem-perks li::before { content: ''; position: absolute; left: 0; top: 0.5em; width: 12px; height: 12px; background: var(--blue); -webkit-mask: var(--lattice) center / 12px 12px no-repeat; mask: var(--lattice) center / 12px 12px no-repeat; }
@@ -641,7 +640,6 @@ footer { background: var(--ink); color: #fff; padding: clamp(56px, 8vw, 104px) v
 .toast-icon { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; color: #fff; }
 .toast-success .toast-icon { background: var(--green); }
 .toast-error .toast-icon { background: #b42318; }
-.toast-info .toast-icon { background: var(--blue); }
 
 .scroll-top { position: fixed; z-index: 150; right: 20px; bottom: 20px; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--blue-d); color: var(--gold); box-shadow: 0 6px 18px rgba(5, 12, 36, 0.35); transition: transform 160ms var(--ease-out); }
 .scroll-top:active { transform: scale(0.94); }

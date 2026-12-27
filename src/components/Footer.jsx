@@ -1,6 +1,5 @@
 // Footer — site footer with three areas:
 //   • A pointer to the Join form, where members opt in to event emails
-//     (the old footer "Subscribe" box showed a success toast but sent nothing, so it was removed)
 //   • Brand blurb, social icon links, and two-column FOOTER_NAV link groups
 //   • Copyright bar with credit
 import { motion } from 'framer-motion';

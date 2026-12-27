@@ -17,7 +17,7 @@ Still needs a person: 2FA and a second owner on the Google account, live Stripe 
 
 ## Update, 23 Dec 2026
 
-Script version `2026-12-23.1`:
+Script version `2026-12-23.2`:
 
 - `setupOnce` stores the sheet's id and creates two jobs: `reconcilePayments` (daily) and `hourlyChores` (hourly). The hourly job sends welcome emails that had to wait, and carries on unfinished event blasts between 9am and 8pm.
 - Social sign-ups are limited to 40 welcome emails an hour. Paid members are not limited. Emails over the limit are sent later, not dropped.
@@ -52,7 +52,6 @@ None of this is live until the script is pasted in and a new version is deployed
 | Severity | Weakness | Why it matters | Recommended fix |
 |---|---|---|---|
 | **High** | **One Google account owns everything**: the sheet with member data, the script, the sending identity and the NOTIFY and Stripe keys. | If it is taken over, the attacker has every member's details and can email all of them as ALSA. | Passkey or authenticator-app 2FA on that account, a second trusted owner on the sheet and script, and a recovery email that is not the same inbox. Same for GitHub, Vercel, Stripe and the domain registrar. |
-| **Medium** | **Anyone can sign up anyone else.** There is no email confirmation. | Someone can enter a stranger's address with "email me about events" ticked. That person then gets blasts they never asked for. This is also a compliance problem under NZ's Unsolicited Electronic Messages Act. | Double opt-in: send a "confirm your email" link and only add to the blast list after the click. |
 | **Medium** | **Junk sign-ups and messages** can still fill the sheet, because a public form cannot tell a bot from a student. | Polluted member list, wasted time. | Add a bot check (Cloudflare Turnstile is free) and verify it in the script. Needs a CSP change. |
 | **Medium** | **Daily email quota can be burned.** Free Gmail allows about 100 emails a day. | At 40 Social welcome emails an hour, a spammer can use the quota up in under three hours and delay the next event blast. | Lower `CONFIRMATION_EMAILS_PER_HOUR` to 20, or move the sender to a Google Workspace account (1,500 a day). |
 | **Medium** | **Card testing.** Attackers use small payment forms to check stolen cards. | Stripe fees, disputes, and possibly a flagged account. | Add the Vercel Firewall rule from the README, and switch on Stripe Radar's card-testing rules. |

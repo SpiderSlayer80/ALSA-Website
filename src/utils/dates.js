@@ -13,3 +13,9 @@ export function splitShortDate(date) {
   const [day = '', month = ''] = String(date || '').trim().split(/\s+/);
   return { day, month };
 }
+
+// The last day of a Full membership bought now: "31 December 2026". It uses the New Zealand year, like the
+// Apps Script, wherever the visitor's device is.
+export function membershipEnds(now = new Date()) {
+  return `31 December ${new Intl.DateTimeFormat('en-NZ', { timeZone: 'Pacific/Auckland', year: 'numeric' }).format(now)}`;
+}

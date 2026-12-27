@@ -573,6 +573,15 @@ describe('welcome emails are never lost', () => {
     s.post(signup({ email: 'later@example.com' }));
     expect(s.col('Welcome Email')).toBe('Waiting');   // 19 left: kept for paid members and alerts
   });
+  it('tells Full members the end date from the year they paid, and Social members nothing about it', () => {
+    const lateDecember = Date.UTC(2025, 11, 30) / 1000;
+    const s = loadScript(KEY, { stripe: goodPayment({ created: lateDecember }) });
+    s.post(full());
+    for (const text of [s.sent[0].body, s.sent[0].htmlBody]) expect(text).toContain('until 31 December 2025');
+    const social = loadScript();
+    social.post(signup());
+    expect(social.sent[0].body + social.sent[0].htmlBody).not.toContain('31 December');
+  });
   it('a repeat for the same address within ten minutes stays blank', () => {
     const s = loadScript();
     s.post(signup()); s.post(signup());

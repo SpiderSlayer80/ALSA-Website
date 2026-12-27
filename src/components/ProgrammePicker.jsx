@@ -21,7 +21,6 @@ export default function ProgrammePicker({ id, value, onChange, invalid, describe
   const listId = `${uid}-list`;
   const optId = i => `${uid}-opt-${i}`;
   const inputRef = useRef(null);
-  const listRef = useRef(null);
   const [query, setQuery] = useState(value || '');
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
@@ -135,7 +134,7 @@ export default function ProgrammePicker({ id, value, onChange, invalid, describe
       <span className="pp-chev" aria-hidden="true"><ChevronDownIcon size={20} /></span>
 
       {open && (
-        <ul className="pp-list" id={listId} role="listbox" aria-label="University of Auckland programmes" ref={listRef}>
+        <ul className="pp-list" id={listId} role="listbox" aria-label="University of Auckland programmes">
           {results
             ? results.length
               ? results.map(p => row(p.name, <span className="pp-group">{p.group}</span>))

@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { TEAM, SITE } from '../data/site';
-import TiltCard from './TiltCard';
+import SectionHead from './SectionHead';
 import HallOfFame from './HallOfFame';
 import useOverlay from '../hooks/useOverlay';
 import { CloseIcon } from './icons';
 import LazyImg from './LazyImg';
+import { clickable } from '../utils/clickable';
 
 // Exec photos arrive as square portraits cut around each face (`face` in TEAM, src/data/site.js)
 // and resized to 360px WebP by the image step in vite.config.js.
@@ -27,6 +28,8 @@ function getIntro(photoFilename) {
 }
 
 const GROUP_ORDER = ['Executive Committee', 'Managers', 'Committee', 'Junior Reps'];
+// These lead; the rest sit behind one button.
+const LEAD_GROUPS = ['Executive Committee', 'Managers'];
 
 const container = {
   hidden: {},
@@ -41,25 +44,22 @@ const item = {
 function MemberCard({ m, onOpen }) {
   const photoSrc = getPhoto(m.photo);
   const introSrc = getIntro(m.photo);
-  const clickable = Boolean(introSrc);
   return (
     <motion.div variants={item}>
-      <TiltCard
-        className={`team-card${clickable ? ' team-card-clickable' : ''}`}
-        onClick={clickable ? () => onOpen({ name: m.name, role: m.role, src: introSrc }) : undefined}
+      <div
+        className={`team-card${introSrc ? ' team-card-clickable' : ''}`}
+        {...(introSrc ? clickable(() => onOpen({ name: m.name, role: m.role, src: introSrc })) : {})}
       >
-        <div
-          className="team-avatar"
-        >
+        <div className="team-avatar">
           {photoSrc ? (
-            <LazyImg src={photoSrc} alt={m.name} style={m.face ? undefined : { objectPosition: m.crop ?? 'center top' }} />
+            <LazyImg src={photoSrc} alt={m.name} style={m.face ? undefined : { objectPosition: 'center top' }} />
           ) : (
             m.name.split(/\s+/).filter(Boolean).map(w => Array.from(w)[0]).join('').slice(0, 2)
           )}
         </div>
         <div className="team-name">{m.name}</div>
         <div className="team-role">{m.role}</div>
-      </TiltCard>
+      </div>
     </motion.div>
   );
 }
@@ -70,27 +70,12 @@ export default function Team() {
   const overlayRef = useRef(null);
   useOverlay(!!active, () => setActive(null), overlayRef);
 
-  // Lock body scroll while the lightbox is open, and close on Escape.
-  useEffect(() => {
-    if (!active) return;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    const onKey = e => { if (e.key === 'Escape') setActive(null); };
-    window.addEventListener('keydown', onKey);
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [active]);
-
   // A group with no members is skipped, so an empty label never shows above an empty grid.
   const grouped = GROUP_ORDER.map(g => ({
     label: g,
     members: TEAM.filter(m => m.group === g),
   })).filter(g => g.members.length > 0);
 
-  // Lead with the executive committee and managers; the rest sit behind one button.
-  const LEAD_GROUPS = ['Executive Committee', 'Managers'];
   const hasLead = grouped.some(g => LEAD_GROUPS.includes(g.label));
   const visibleGroups = showAll || !hasLead ? grouped : grouped.filter(g => LEAD_GROUPS.includes(g.label));
   const hiddenCount = grouped.filter(g => !visibleGroups.includes(g)).reduce((n, g) => n + g.members.length, 0);
@@ -98,16 +83,7 @@ export default function Team() {
   return (
     <section id="team" className="team t-blue">
       <div className="lattice" aria-hidden="true" />
-      <motion.div
-        className="section-head"
-        initial={{ opacity: 0, y: 30 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: '-80px' }}
-        transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-      >
-        <h2 className="sec-h">The {SITE.committeeYear} committee</h2>
-        <p className="section-sub">The students running ALSA. Tap a photo to read their intro.</p>
-      </motion.div>
+      <SectionHead title={`The ${SITE.committeeYear} committee`}>The students running ALSA. Tap a photo to read their intro.</SectionHead>
 
       {visibleGroups.map(({ label, members }) => (
         <div key={label} className="team-group">

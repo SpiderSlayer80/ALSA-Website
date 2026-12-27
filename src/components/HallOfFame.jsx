@@ -1,92 +1,16 @@
-// HallOfFame — past ALSA committees, revealed when the Events page button is clicked.
-//
-// Photo loading is automatic via import.meta.glob — drop a JPG/PNG into
-// src/past execs/{year}/ and it shows up. Filename conventions:
-//   "Name - Role (Year).jpg"  → individual member card (2020–2022)
-//   "TeamName Year.jpg"       → team group photo (2023+)
-//
-// 2020 is rendered with a unique "Founding Team" treatment — gold rings,
-// laurel badges and a more ceremonial layout — to honour the founders.
-import { useMemo, useRef, useState } from 'react';
+// HallOfFame — past ALSA committees, opened by the button at the bottom of the Team section.
+// Drop a photo into src/past execs/{year}/ and it shows up; utils/pastCommittees.js explains the file names.
+// 2020 gets its own "founding committee" layout, to honour the six who started ALSA.
+import { useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { TrophyIcon, ChevronDownIcon, CloseIcon } from './icons';
 import useOverlay from '../hooks/useOverlay';
+import { clickable } from '../utils/clickable';
+import { pastCommittees } from '../utils/pastCommittees';
 import lionFace from '../Logos/logo lion face.png?w=120';
 
 const allPhotos = import.meta.glob('../past execs/**/*', { eager: true, query: '?w=640', import: 'default' });
-
-// Order roles for individual-format years so leadership shows up first.
-const ROLE_RANK = [
-  'president', 'co-president', 'vice president',
-  'secretary', 'treasurer',
-  'events manager', 'social media manager', 'marketing manager',
-];
-
-// Sort group-photo years' team panels in a sensible order.
-const TEAM_RANK = ['Leadership', 'Events', 'Marketing', 'Finance'];
-
-function parseEntry(filename) {
-  const noExt = filename.replace(/\.[^.]+$/, '');
-  const cleaned = noExt
-    .replace(/\s*\(\d{4}\)\s*$/, '')   // "(2020)"
-    .replace(/\s+\d{4}\s*$/, '')        // trailing " 2023"
-    .trim();
-  if (cleaned.includes(' - ')) {
-    const [name, ...rest] = cleaned.split(' - ');
-    return { type: 'individual', name: name.trim(), role: rest.join(' - ').trim() };
-  }
-  return { type: 'team', team: cleaned };
-}
-
-function rankRole(role) {
-  const idx = ROLE_RANK.indexOf(role.toLowerCase());
-  return idx === -1 ? 99 : idx;
-}
-
-function rankTeam(team) {
-  const idx = TEAM_RANK.indexOf(team);
-  return idx === -1 ? 99 : idx;
-}
-
-// Build per-year payload: { year, mode: 'individual'|'team', members|teams, isFounding }
-function buildYears() {
-  const byYear = {};
-  for (const fullPath of Object.keys(allPhotos)) {
-    const m = fullPath.match(/past execs\/(\d{4})\/([^/]+)$/);
-    if (!m) continue;
-    const [, yearStr, filename] = m;
-    const year = Number(yearStr);
-    const url = allPhotos[fullPath];
-    const entry = parseEntry(filename);
-    if (!byYear[year]) byYear[year] = [];
-    byYear[year].push({ ...entry, url });
-  }
-  return Object.keys(byYear)
-    .map(Number)
-    .sort((a, b) => b - a)
-    .map(year => {
-      const entries = byYear[year];
-      const isIndividual = entries.some(e => e.type === 'individual');
-      if (isIndividual) {
-        return {
-          year,
-          mode: 'individual',
-          isFounding: year === 2020,
-          members: entries
-            .filter(e => e.type === 'individual')
-            .sort((a, b) => rankRole(a.role) - rankRole(b.role)),
-        };
-      }
-      return {
-        year,
-        mode: 'team',
-        isFounding: false,
-        teams: entries
-          .filter(e => e.type === 'team')
-          .sort((a, b) => rankTeam(a.team) - rankTeam(b.team)),
-      };
-    });
-}
+const years = pastCommittees(allPhotos);
 
 const sectionVariants = {
   hidden: { opacity: 0, height: 0 },
@@ -106,7 +30,6 @@ export default function HallOfFame() {
   const peekRef = useRef(null);
   useOverlay(!!peek, () => setPeek(null), peekRef);
 
-  const years = useMemo(buildYears, []);
   const active = years.find(y => y.year === activeYear) || null;
 
   return (
@@ -175,7 +98,7 @@ export default function HallOfFame() {
                   >
                     {active.isFounding ? (
                       <FoundingTeam data={active} onPeek={setPeek} />
-                    ) : active.mode === 'individual' ? (
+                    ) : active.members ? (
                       <IndividualGrid data={active} onPeek={setPeek} />
                     ) : (
                       <TeamGrid data={active} onPeek={setPeek} />
@@ -224,6 +147,27 @@ export default function HallOfFame() {
   );
 }
 
+// Cards that appear one after another.
+function CardGrid({ className, stagger, children }) {
+  return (
+    <motion.div className={className} initial="hidden" animate="show" variants={{ hidden: {}, show: { transition: { staggerChildren: stagger } } }}>
+      {children}
+    </motion.div>
+  );
+}
+
+// One photo that opens larger when pressed. `name` is the caption of the larger photo.
+function PhotoCard({ className, frame, src, alt, name, onPeek, children }) {
+  return (
+    <motion.div className={`${className} hof-peekable`} variants={memberVariants} {...clickable(() => onPeek({ src, name }))}>
+      <div className={frame}>
+        <img loading="lazy" decoding="async" src={src} alt={alt} />
+      </div>
+      {children}
+    </motion.div>
+  );
+}
+
 function FoundingTeam({ data, onPeek }) {
   return (
     <div className="hof-founding">
@@ -232,34 +176,16 @@ function FoundingTeam({ data, onPeek }) {
           <img src={lionFace} alt="" style={{ width: '42px', height: '42px', objectFit: 'contain' }} />
         </div>
         <h4 className="hof-founding-h">The founding committee, 2020</h4>
-        <p className="hof-founding-p">
-          The six students who started ALSA.
-        </p>
+        <p className="hof-founding-p">The six students who started ALSA.</p>
       </div>
-      <motion.div
-        className="hof-founding-grid"
-        initial="hidden"
-        animate="show"
-        variants={{ hidden: {}, show: { transition: { staggerChildren: 0.08 } } }}
-      >
+      <CardGrid className="hof-founding-grid" stagger={0.08}>
         {data.members.map(m => (
-          <motion.div
-            key={m.name}
-            className="hof-founding-card hof-peekable"
-            variants={memberVariants}
-            onClick={() => onPeek({ src: m.url, name: m.name })}
-            role="button"
-            tabIndex={0}
-            onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPeek({ src: m.url, name: m.name }); } }}
-          >
-            <div className="hof-founding-frame">
-              <img loading="lazy" decoding="async" src={m.url} alt={m.name} />
-            </div>
+          <PhotoCard key={m.name} className="hof-founding-card" frame="hof-founding-frame" src={m.url} alt={m.name} name={m.name} onPeek={onPeek}>
             <div className="hof-founding-name">{m.name}</div>
             <div className="hof-founding-role">{m.role}</div>
-          </motion.div>
+          </PhotoCard>
         ))}
-      </motion.div>
+      </CardGrid>
     </div>
   );
 }
@@ -268,30 +194,14 @@ function IndividualGrid({ data, onPeek }) {
   return (
     <div className="hof-year-block">
       <div className="hof-year-h">{data.year} Committee</div>
-      <motion.div
-        className="hof-grid"
-        initial="hidden"
-        animate="show"
-        variants={{ hidden: {}, show: { transition: { staggerChildren: 0.06 } } }}
-      >
+      <CardGrid className="hof-grid" stagger={0.06}>
         {data.members.map(m => (
-          <motion.div
-            key={m.name}
-            className="hof-card hof-peekable"
-            variants={memberVariants}
-            onClick={() => onPeek({ src: m.url, name: m.name })}
-            role="button"
-            tabIndex={0}
-            onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPeek({ src: m.url, name: m.name }); } }}
-          >
-            <div className="hof-photo">
-              <img loading="lazy" decoding="async" src={m.url} alt={m.name} />
-            </div>
+          <PhotoCard key={m.name} className="hof-card" frame="hof-photo" src={m.url} alt={m.name} name={m.name} onPeek={onPeek}>
             <div className="hof-name">{m.name}</div>
             <div className="hof-role">{m.role}</div>
-          </motion.div>
+          </PhotoCard>
         ))}
-      </motion.div>
+      </CardGrid>
     </div>
   );
 }
@@ -300,29 +210,13 @@ function TeamGrid({ data, onPeek }) {
   return (
     <div className="hof-year-block">
       <div className="hof-year-h">{data.year} Committee</div>
-      <motion.div
-        className="hof-team-grid"
-        initial="hidden"
-        animate="show"
-        variants={{ hidden: {}, show: { transition: { staggerChildren: 0.1 } } }}
-      >
+      <CardGrid className="hof-team-grid" stagger={0.1}>
         {data.teams.map(t => (
-          <motion.div
-            key={t.team}
-            className="hof-team-card hof-peekable"
-            variants={memberVariants}
-            onClick={() => onPeek({ src: t.url, name: `${data.year} ${t.team}` })}
-            role="button"
-            tabIndex={0}
-            onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPeek({ src: t.url, name: `${data.year} ${t.team}` }); } }}
-          >
-            <div className="hof-team-photo">
-              <img loading="lazy" decoding="async" src={t.url} alt={`${data.year} ${t.team} team`} />
-            </div>
+          <PhotoCard key={t.team} className="hof-team-card" frame="hof-team-photo" src={t.url} alt={`${data.year} ${t.team} team`} name={`${data.year} ${t.team}`} onPeek={onPeek}>
             <div className="hof-team-label">{t.team}</div>
-          </motion.div>
+          </PhotoCard>
         ))}
-      </motion.div>
+      </CardGrid>
     </div>
   );
 }

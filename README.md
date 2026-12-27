@@ -182,7 +182,7 @@ Find the `EVENTS` array in `site.js`. Each event is an object with fields like:
 
 **To delete an event**: remove the object entirely (keep the surrounding `[ ]` brackets and commas correct).
 
-The site automatically separates upcoming and past events using `dateISO`. Events in the past appear in the "Recent Events" grid; the soonest upcoming event is featured at the top.
+The site automatically separates upcoming and past events using `dateISO`. Upcoming events show soonest first; past ones drop off the list, so add them to the gallery.
 
 > ⚠️ **Important about the `id` field**: once you've used `npm run notify` to email members about an event, **never change that event's `id`**. The notification system uses it to remember which events have already been emailed. If you change it, members might get the same email twice.
 
@@ -191,16 +191,16 @@ The site automatically separates upcoming and past events using `dateISO`. Event
 Find the `TEAM` array. Each member is one line:
 
 ```javascript
-{ name: 'Binuk', role: 'President', group: 'Executive Committee', photo: 'Binuk.jpg', accent: '#F5B800', crop: 'center 50%', face: { x: 51, y: 52, size: 21 } },
+{ name: 'Binuk', role: 'President', group: 'Executive Committee', photo: 'Binuk.jpg', face: { x: 51, y: 52, size: 21 } },
 ```
 
 - `group` controls which row they appear in. It must be exactly one of `'Executive Committee'`, `'Managers'`, `'Committee'` or `'Junior Reps'`. A member with any other group does not show on the site, and there is no error message.
 - `photo` is the filename of their photo in `src/exec photos/`.
-- `accent` is a colour noted against each person (`'#F5B800'` gold or `'#2255cc'` blue). The team section does not currently use it.
 - `face` tells the site where their face is, so it can cut a round portrait around it. The notes above `TEAM` in `site.js` explain the three numbers.
-- `crop` is only used when there is no `face`. Try `'center top'` first and adjust if their head is cut off.
 
-**To add a member**: drop their photo (square, JPG/PNG) into `src/exec photos/`, then add a new line in `TEAM`.
+**To add a member**: drop their photo (square, JPG/PNG) into `src/exec photos/`, then add a new line in `TEAM`. Their intro picture is optional: a PNG with the same name in `src/Exec Intros/` (`Binuk.jpg` → `Binuk.png`).
+
+**To remove a member**: delete their line in `TEAM` *and* both of their files (`src/exec photos/` and `src/Exec Intros/`). Every file in those folders is published with the site, even when no line uses it. `npm test` tells you if one is left over.
 
 ### Editing sponsors
 
@@ -394,11 +394,16 @@ When you're ready for real payments:
 
 ### Changing the price
 
-Two places:
+Four places, which must all match (`npm test` checks them):
 
 1. `api/create-payment-intent.js`: `MEMBERSHIP_AMOUNT_CENTS = 1000` (near the top) is in **cents** (NZD $10.00). Change to e.g. `1500` for $15.
-2. The displayed price in `src/data/site.js` → `MEMBERSHIP_TIERS` array.
-3. `MEMBERSHIP_AMOUNT_CENTS` at the top of `apps-script.gs`. The script re-checks the amount with Stripe and refuses a sign-up whose payment is for a different amount, so it must match.
+2. `fullPrice` in `SITE` at the top of `src/data/site.js` (in dollars). Every price on the page comes from it.
+3. `MEMBERSHIP_AMOUNT_CENTS` at the top of `apps-script.gs`. The script re-checks the amount with Stripe and refuses a sign-up whose payment is for a different amount. The welcome email also names the price: search the file for `NZD $`. Then deploy a new version of the script.
+4. The two descriptions at the top of `index.html` (search results and link previews).
+
+### How long a membership lasts
+
+Full membership runs from the day it is paid until 31 December of that year, whatever month that is. The site works out the date itself (`membershipEnds` in `src/utils/dates.js`), and the script writes the year of the payment in the `Membership Year` column. Members get an ALSA membership sticker (there is no card).
 
 ### How a payment is checked
 
@@ -461,21 +466,24 @@ ALSA-Website/
 ├── api/
 │   └── create-payment-intent.js   ← Vercel serverless function for Stripe
 ├── scripts/
-│   └── notify.js                  ← CLI for sending event emails
+│   ├── notify.js                  ← CLI for sending event emails
+│   └── verify-script.js           ← Checks the live Apps Script matches this repo
 ├── src/
 │   ├── App.jsx                    ← Top-level layout: stitches all sections together
 │   ├── main.jsx                   ← React entry point
 │   ├── components/                ← All UI components (one per section)
+│   │   └── join/                  ← The three steps of the Join form
 │   ├── context/                   ← React contexts (e.g. ToastContext)
 │   ├── data/
-│   │   └── site.js                ← ⭐ ALL editable content lives here
+│   │   ├── site.js                ← ⭐ ALL editable content lives here
+│   │   └── uoaProgrammes.js       ← University of Auckland programmes for the Join form
 │   ├── hooks/                     ← Custom React hooks (overlay focus, scroll reveal, Stripe card)
-│   ├── utils/                     ← Plain logic with tests: Join form rules, programme search, dates, email check
+│   ├── utils/                     ← Plain logic: Join form rules, payment, sending, events, dates, programme search
 │   ├── styles/
 │   │   └── site.css               ← All site styles in one file
 │   ├── event posters/             ← Drop event poster images here
 │   ├── exec photos/               ← Committee photos
-│   ├── Exec Intros/               ← Committee intro videos
+│   ├── Exec Intros/               ← Committee intro pictures (PNG, same name as the photo)
 │   ├── Covers/                    ← Gallery cover images
 │   ├── sponsors/                  ← Sponsor logos
 │   ├── past execs/                ← Hall of Fame photos
@@ -505,11 +513,11 @@ Each component lives in `src/components/`. Most are stitched together by `App.js
 | `Events.jsx` | Upcoming event cards, or the "next one is being planned" card when nothing is scheduled. |
 | `Gallery.jsx` | Photo albums grid, newest first, with a browse-by-year filter. Each card links to the event's album. |
 | `Team.jsx` | Committee photos (round portraits cut around each face) grouped by role. Tap a photo for the person's intro. |
-| `HallOfFame.jsx` | Past committees, used at the bottom of the Team section. |
+| `HallOfFame.jsx` | Past committees, used at the bottom of the Team section. `utils/pastCommittees.js` reads the names and roles from the file names. |
 | `Sponsors.jsx` | Sponsor logos. |
 | `FAQ.jsx` | Accordion of frequently-asked questions. |
 | `Contact.jsx` | Contact form + email/Instagram links. Posts to the Apps Script (`formType: 'contact'`). |
-| `Join.jsx` | The 3-step membership form (membership, details, pay or confirm). Posts to the Apps Script on submit. Its rules are in `utils/joinForm.js`. |
+| `Join.jsx` | The 3-step membership form: holds the answers and submits them to the Apps Script. The steps are `join/MembershipStep.jsx`, `join/DetailsStep.jsx` and `join/PaymentStep.jsx` (in a shared frame, `join/StepForm.jsx`). Its rules are in `utils/joinForm.js`. |
 | `ProgrammePicker.jsx` | Searchable list of University of Auckland programmes (used by Join). Data in `data/uoaProgrammes.js`, search in `utils/programmeSearch.js`. |
 | `Footer.jsx` | Site footer: links, socials, copyright. |
 | `Nav.jsx` / `MobileMenu.jsx` | Top navigation bar and the phone menu. |
@@ -517,7 +525,7 @@ Each component lives in `src/components/`. Most are stitched together by `App.js
 | `ScrollToTop.jsx` / `StickyJoin.jsx` | The floating "back to top" button and the phone "Join ALSA" pill. |
 | `Modal.jsx` | The "you're in" dialog shown after joining. |
 | `LazyImg.jsx` | An image that only loads when it is near the screen. |
-| `TiltCard.jsx` | A keyboard-accessible wrapper for clickable cards. |
+| `SectionHead.jsx` | A section's title and the line under it. |
 | `icons.jsx` | The custom line-icon set. |
 
 ---
@@ -571,7 +579,7 @@ var REPLY_TO              = 'uoa.alsa2020@gmail.com';
 var SITE_URL              = 'https://alsa-website-chi.vercel.app';   // used for links and the logo in emails
 var QUOTA_HEADROOM        = 5;                    // safety buffer below Gmail's 100/day cap
 var NEXT_DAY_HOUR_NZ      = 9;                    // earliest hour (NZ) for sending queued blast emails
-var SCRIPT_VERSION        = '2026-12-23.1';       // bump on every change; `npm run verify-script` compares it with the live copy
+var SCRIPT_VERSION        = '2026-12-23.2';       // bump on every change; `npm run verify-script` compares it with the live copy
 var MEMBERSHIP_AMOUNT_CENTS = 1000;               // must match api/create-payment-intent.js
 var CONFIRMATION_EMAILS_PER_HOUR = 40;            // Social welcome emails over this are sent later; paid members are not limited
 var CONTACT_MESSAGES_PER_HOUR    = 20;

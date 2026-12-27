@@ -1,8 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { EVENTS, SITE } from '../data/site';
-import { CalendarIcon, PinIcon, TicketIcon, InfoIcon, ArrowRightIcon } from './icons';
-import { todayISO, splitShortDate } from '../utils/dates';
+import { CalendarIcon, PinIcon, TicketIcon, InfoIcon, InstagramIcon, ArrowRightIcon } from './icons';
+import SectionHead from './SectionHead';
+import { splitShortDate } from '../utils/dates';
+import { upcomingEvents } from '../utils/events';
 import nuPhoto from '../Photos/IMG_1861.JPG?w=900'; // ?w: resized WebP at build (vite.config.js)
 
 // Load any image dropped into src/event posters/ as a static URL at build time.
@@ -12,48 +14,27 @@ function getPoster(filename) {
   return posters[`../event posters/${filename}`] ?? null;
 }
 
-
 const fadeUp = {
   hidden: { opacity: 0, y: 30 },
   show: { opacity: 1, y: 0, transition: { duration: 0.5, ease: [0.23, 1, 0.32, 1] } },
 };
 
 export default function Events() {
-  const today = todayISO();
-
-  // Every upcoming event is shown (not just the next one), soonest first. Events without a
-  // valid date are skipped rather than crashing the page, and `hidden` is honoured in both lists.
-  // The archive of past events lives in the Gallery section (with photos and albums), so this
-  // section only shows what is coming up, or the empty state.
-  const upcoming = useMemo(() => {
-    const dated = EVENTS.filter(e => e && typeof e.dateISO === 'string' && !e.hidden);
-    return [...dated]
-      .sort((a, b) => a.dateISO.localeCompare(b.dateISO))
-      .filter(e => e.dateISO >= today);
-  }, [today]);
+  // Past events live in the Gallery (with their photos and albums), so this section only shows what is coming up.
+  const upcoming = upcomingEvents(EVENTS);
 
   return (
     <section id="events" className="events t-paper">
-
-      <motion.div
-        className="section-head"
-        initial={{ opacity: 0, y: 30 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: '-100px' }}
-        transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-      >
-        <h2 className="sec-h">What's on</h2>
-        <p className="section-sub">
-          {upcoming.length > 0
-            ? <>Dates, places and tickets. New events go up on Instagram first.</>
-            : <>Nothing is on the calendar right now. The last few are in the <a className="inline-link" href="#gallery">gallery</a>.</>}
-        </p>
-      </motion.div>
+      <SectionHead title="What's on">
+        {upcoming.length > 0
+          ? 'Dates, places and tickets. New events go up on Instagram first.'
+          : <>Nothing is on the calendar right now. The last few are in the <a className="inline-link" href="#gallery">gallery</a>.</>}
+      </SectionHead>
 
       {upcoming.length > 0 ? (
         <div className="upcoming-stack">
           {upcoming.map(ev => (
-            <UpcomingFeature key={ev.id ?? `${ev.dateISO}-${ev.title}`} event={ev} />
+            <UpcomingFeature key={ev.id} event={ev} />
           ))}
         </div>
       ) : (
@@ -73,7 +54,7 @@ function NoUpcomingCard() {
       transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
     >
       <div className="nu-photo">
-        <img loading="lazy" decoding="async"
+        <img
           src={nuPhoto}
           alt="Students laughing during a string-and-bun game at an ALSA event"
           loading="lazy"
@@ -95,21 +76,7 @@ function NoUpcomingCard() {
             rel="noreferrer"
             className="nu-cta nu-cta-primary"
           >
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
-              <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
-              <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
-            </svg>
+            <InstagramIcon size={18} />
             Follow {SITE.instagramHandle}
           </a>
           <a href="#join" className="nu-cta nu-cta-ghost">

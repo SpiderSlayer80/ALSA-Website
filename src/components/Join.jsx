@@ -1,40 +1,28 @@
-// Join — 3-step membership registration form.
-//   Step 1: Choose Full ($10/yr via Stripe) or Social (free). Price and perks come first,
-//           so nobody hands over personal details before knowing what it costs.
-//   Step 2: Personal details, with an inline error under each field that needs fixing.
-//   Step 3: Payment (Stripe card element) or free confirmation.
-// On submit, data goes to the Apps Script endpoint and the success Modal is triggered via onSuccess().
-// The rules (required fields, the payload, paying and sending, the draft) are in src/utils/joinForm.js;
-// the Stripe card fields are src/hooks/useStripeCard.js. This file is the steps and their markup.
+// Join — the three-step membership form. This file holds the answers, moves between the steps and submits.
+//   Step 1  join/MembershipStep.jsx   Full (paid through Stripe) or Social (free)
+//   Step 2  join/DetailsStep.jsx      personal and study details
+//   Step 3  join/PaymentStep.jsx      check the answers, then pay or confirm
+// The rules (required fields, the payload, paying and sending, the draft) are in src/utils/joinForm.js and the
+// Stripe card fields in src/hooks/useStripeCard.js. After a sign-up, onSuccess() opens the welcome dialog.
 import { useState, useEffect, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { SITE, MEMBERSHIP_TIERS, UNIVERSITIES, STUDY_YEARS, FIELDS_OF_STUDY } from '../data/site';
-import { NOT_LISTED, stageQuestion } from '../data/uoaProgrammes';
+import { SITE, FULL_PRICE } from '../data/site';
 import { useToast } from '../context/ToastContext';
 import useStripeCard from '../hooks/useStripeCard';
-import PrivacyNote from './PrivacyNote';
 import { resendPending } from '../utils/submit';
-import { LockIcon, ArrowRightIcon, ArrowLeftIcon } from './icons';
-import lionFace from '../Logos/logo lion face.png?w=180';
 import joinPhoto from '../Photos/IMG_2102.JPG?w=900'; // ?w: resized WebP at build (vite.config.js)
 import LazyImg from './LazyImg';
-import ProgrammePicker from './ProgrammePicker';
+import MembershipStep from './join/MembershipStep';
+import DetailsStep from './join/DetailsStep';
+import PaymentStep from './join/PaymentStep';
 import { isValidEmail } from '../utils/validation';
 import {
-  ANOTHER_UNI, EMPTY_FORM, FIELD_IDS, gradYearChoices, stagesOf, validateDetails,
-  applyUniversity, applyProgramme, buildSignupPayload, submissionFor, completeSignup, loadDraft, saveDraft, clearDraft, successNote,
+  EMPTY_FORM, FIELD_IDS, validateDetails, applyUniversity, applyProgramme, buildSignupPayload, submissionFor,
+  completeSignup, loadDraft, saveDraft, clearDraft, successNote,
 } from '../utils/joinForm';
-
-const GRAD_YEARS = gradYearChoices();
 
 // Maps step number → how much of the progress bar is filled (animated with scaleX, so layout is untouched).
 const PROG = { 1: 0.33, 2: 0.66, 3: 1 };
-
-const stepVariants = {
-  enter: { opacity: 0, x: 30 },
-  center: { opacity: 1, x: 0, transition: { duration: 0.45, ease: [0.22, 1, 0.36, 1] } },
-  exit: { opacity: 0, x: -30, transition: { duration: 0.3 } },
-};
 
 export default function Join({ onSuccess }) {
   const toast = useToast();
@@ -49,7 +37,8 @@ export default function Join({ onSuccess }) {
   const [errors, setErrors] = useState({});
   const [memError, setMemError] = useState('');
   const [confirmReset, setConfirmReset] = useState(false);
-  const { stripeRef, cardElRefs, setNumberRef, setExpiryRef, setCvcRef, cardError, setCardError, cardComplete } = useStripeCard();
+  const card = useStripeCard();
+  const { stripeRef, cardElRefs, setCardError } = card;
   const [submitting, setSubmitting] = useState(false);
   const busy = useRef(false); // stops a double click before the button is redrawn as disabled
   const [submitError, setSubmitError] = useState('');
@@ -155,9 +144,6 @@ export default function Join({ onSuccess }) {
     setStep(3);
   }
 
-  const errProps = key => (errors[key] ? { 'aria-invalid': true, 'aria-describedby': `err-${key}` } : {});
-  const fieldError = name => (errors[name] ? <div className="fg-err" id={`err-${name}`} role="alert">{errors[name]}</div> : null);
-
   async function handleSubmit() {
     if (busy.current) return;
     busy.current = true;
@@ -229,19 +215,12 @@ export default function Join({ onSuccess }) {
     setForm({ ...EMPTY_FORM });
   }
 
-  const isSocial = selMem === 'social';
-  const chosenTier = MEMBERSHIP_TIERS.find(tier => tier.id === selMem);
-  const cardReady = cardComplete && form.cardholderName.trim().length > 0;
-  const payBlocked = submitting || (!isSocial && !cardReady);
-
   const helpRow = withReset => (
     <div className="form-help-row">
       <span>Questions? Email <a href={`mailto:${SITE.email}`}>{SITE.email}</a></span>
       {withReset && <button type="button" className="link-btn" disabled={submitting} onClick={startOver}>{confirmReset ? 'Click again to clear the form' : 'Start over'}</button>}
     </div>
   );
-  const fullTier = MEMBERSHIP_TIERS.find(t => t.id === 'full');
-  const priceLine = fullTier ? `${fullTier.pricePrefix || ''}${fullTier.price}${fullTier.period}` : '';
 
   return (
     <section id="join" className="join t-tint">
@@ -257,8 +236,8 @@ export default function Join({ onSuccess }) {
         >
           <h2 className="sec-h">Join ALSA</h2>
           <p>
-            Full membership is {priceLine}; Social is free. Three short steps and you're a
-            member. Questions first? <a href="#faq">Read the FAQ</a>.
+            Full membership is {FULL_PRICE}, from the day you pay until 31 December. Social is free.
+            Three short steps and you're a member. Questions first? <a href="#faq">Read the FAQ</a>.
           </p>
         </motion.div>
         <figure className="join-photo">
@@ -286,298 +265,48 @@ export default function Join({ onSuccess }) {
           <div className="form-body">
             <AnimatePresence mode="wait">
               {step === 1 && (
-                <motion.form key="s1" noValidate onSubmit={e => { e.preventDefault(); continueFromMembership(); }} variants={stepVariants} initial="enter" animate="center" exit="exit" onAnimationComplete={def => { if (def === 'center') focusStepHeading(); }}>
-                  <div className="step-label">Step 1 of 3</div>
-                  <div className="step-title" tabIndex={-1}>Choose a membership</div>
-                  <div className="mem-grid" role="radiogroup" aria-label="Membership type">
-                    {MEMBERSHIP_TIERS.map(tier => (
-                      <motion.label
-                        key={tier.id}
-                        className={`mem-card ${selMem === tier.id ? 'chosen' : ''}`}
-                        whileHover={{ y: -2 }}
-                      >
-                        <input
-                          type="radio"
-                          name="mem"
-                          value={tier.id}
-                          checked={selMem === tier.id}
-                          onChange={() => { setSelMem(tier.id); setMemError(''); }}
-                        />
-                        <div className={`mem-badge ${tier.badgeClass}`}>{tier.badge}</div>
-                        <div className="mem-price">
-                          {tier.pricePrefix && <sup>{tier.pricePrefix}</sup>}
-                          {tier.price}
-                          <span className="per">{tier.period}</span>
-                        </div>
-                        <ul className="mem-perks">
-                          {tier.perks.map(perk => <li key={perk}>{perk}</li>)}
-                        </ul>
-                      </motion.label>
-                    ))}
-                  </div>
-                  {memError && <div className="fg-err" id="err-mem" role="alert" tabIndex={-1}>{memError}</div>}
-                  <p className="form-note">
-                    Changed your mind after paying? Email {SITE.email} within 14 days and we'll refund the $10, as long as you haven't been to a members-only event yet.
-                  </p>
-                  <div className="form-nav">
-                    <motion.button className="btn-next" type="submit" whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}>
-                      Continue <ArrowRightIcon />
-                    </motion.button>
-                  </div>
-                  {helpRow(false)}
-                </motion.form>
+                <MembershipStep
+                  key="s1"
+                  membership={selMem}
+                  onChoose={id => { setSelMem(id); setMemError(''); }}
+                  error={memError}
+                  helpRow={helpRow(false)}
+                  onSubmit={continueFromMembership}
+                  onShown={focusStepHeading}
+                />
               )}
-
               {step === 2 && (
-                <motion.form key="s2" noValidate onSubmit={e => { e.preventDefault(); continueFromDetails(); }} variants={stepVariants} initial="enter" animate="center" exit="exit" onAnimationComplete={def => { if (def === 'center') focusStepHeading(); }}>
-                  <div className="step-label">Step 2 of 3</div>
-                  <div className="step-title" tabIndex={-1}>Your details</div>
-                  <div className="fgrid">
-                    <div className="fg">
-                      <label htmlFor="join-firstName">First name *</label>
-                      <input id="join-firstName" autoComplete="given-name" maxLength={60} type="text" placeholder="e.g. Amara" value={form.firstName} onChange={e => setField('firstName', e.target.value)} {...errProps('firstName')} />
-                      {fieldError('firstName')}
-                    </div>
-                    <div className="fg">
-                      <label htmlFor="join-lastName">Last name *</label>
-                      <input id="join-lastName" autoComplete="family-name" maxLength={60} type="text" placeholder="e.g. Silva" value={form.lastName} onChange={e => setField('lastName', e.target.value)} {...errProps('lastName')} />
-                      {fieldError('lastName')}
-                    </div>
-                    <div className="fg">
-                      <label htmlFor="join-email">Email address *</label>
-                      <input id="join-email" autoComplete="email" maxLength={254} type="email" placeholder="you@example.com" value={form.email} onChange={e => setField('email', e.target.value)} onBlur={checkEmailOnBlur} {...errProps('email')} />
-                      {fieldError('email')}
-                    </div>
-                    <div className="fg">
-                      <label htmlFor="join-phone">Phone number</label>
-                      <input id="join-phone" autoComplete="tel" maxLength={20} type="tel" placeholder="+64 21 000 0000" value={form.phone} onChange={e => setField('phone', e.target.value)} />
-                    </div>
-                    <div className="fg full">
-                      <label htmlFor="join-university">Where do you study? *</label>
-                      <select id="join-university" value={form.university} onChange={e => chooseUniversity(e.target.value)} {...errProps('university')}>
-                        <option value="">Select your university</option>
-                        {UNIVERSITIES.map(u => <option key={u}>{u}</option>)}
-                      </select>
-                      {fieldError('university')}
-                      {!errors.university && <div className="fg-help">Not sure what to pick? Read the <a href="#faq">FAQ</a>.</div>}
-                    </div>
-
-                    {form.atUoA === 'Yes' && <>
-                      <div className="fg">
-                        <label htmlFor="join-upi">UPI *<span className="fg-hint"> your UoA login, e.g. lbal981</span></label>
-                        <input id="join-upi" maxLength={12} type="text" placeholder="e.g. lbal981" value={form.upi} onChange={e => setField('upi', e.target.value)} {...errProps('upi')} />
-                        {fieldError('upi')}
-                      </div>
-                      <div className="fg">
-                        <label htmlFor="join-universityId">Student ID <span className="fg-hint">(optional)</span></label>
-                        <input id="join-universityId" maxLength={20} type="text" placeholder="e.g. 123456789" value={form.universityId} onChange={e => setField('universityId', e.target.value)} />
-                      </div>
-                    </>}
-
-                    {form.university === ANOTHER_UNI && <>
-                      <div className="fg">
-                        <label htmlFor="join-otherUni">Which university? *</label>
-                        <input id="join-otherUni" maxLength={80} type="text" autoComplete="organization" value={form.otherUni} onChange={e => setField('otherUni', e.target.value)} {...errProps('otherUni')} />
-                        {fieldError('otherUni')}
-                      </div>
-                      <div className="fg">
-                        <label htmlFor="join-universityId-2">Student ID <span className="fg-hint">(optional)</span></label>
-                        <input id="join-universityId-2" maxLength={20} type="text" placeholder="Student ID number" value={form.universityId} onChange={e => setField('universityId', e.target.value)} />
-                      </div>
-                    </>}
-
-                    {form.atUoA === 'Yes' && <>
-                      <div className="fg full">
-                        <label htmlFor="join-field">What are you studying? *</label>
-                        <ProgrammePicker
-                          id="join-field"
-                          value={form.field}
-                          onChange={chooseProgramme}
-                          invalid={!!errors.field}
-                          describedBy={errors.field ? 'err-field' : 'join-field-help'}
-                        />
-                        {fieldError('field')}
-                        {!errors.field && <div className="fg-help" id="join-field-help">Search every University of Auckland programme. Short forms like BCom or LLB work too.</div>}
-                      </div>
-                      {form.field === NOT_LISTED && (
-                        <div className="fg full">
-                          <label htmlFor="join-otherProgramme">Programme name *</label>
-                          <input id="join-otherProgramme" maxLength={80} type="text" value={form.otherProgramme} onChange={e => setField('otherProgramme', e.target.value)} {...errProps('otherProgramme')} />
-                          {fieldError('otherProgramme')}
-                        </div>
-                      )}
-                      <div className="fg">
-                        <label htmlFor="join-year">{stageQuestion(stagesOf(form).term)} *</label>
-                        <select id="join-year" value={form.year} onChange={e => setField('year', e.target.value)} disabled={!form.field} {...errProps('year')}>
-                          <option value="">{form.field ? `Select ${{ Part: 'a Part', Stage: 'a Stage' }[stagesOf(form).term] || 'a year'}` : 'Choose your programme first'}</option>
-                          {stagesOf(form).options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-                        </select>
-                        {fieldError('year')}
-                      </div>
-                      <div className="fg">
-                        <label htmlFor="join-gradYear">Graduation year *</label>
-                        <select id="join-gradYear" value={form.gradYear} onChange={e => setField('gradYear', e.target.value)} {...errProps('gradYear')} aria-describedby={errors.gradYear ? 'err-gradYear' : 'join-gradYear-help'}>
-                          <option value="">Select year</option>
-                          <optgroup label="Graduating">
-                            {GRAD_YEARS.ahead.map(y => <option key={y}>{y}</option>)}
-                          </optgroup>
-                          <optgroup label="Already graduated">
-                            {GRAD_YEARS.past.map(y => <option key={y}>{y}</option>)}
-                          </optgroup>
-                        </select>
-                        {fieldError('gradYear')}
-                        {!errors.gradYear && <div className="fg-help" id="join-gradYear-help">The year you finish your programme, or finished it.</div>}
-                      </div>
-                    </>}
-
-                    {form.atUoA === 'No' && <details className="fg-more"><summary>A few optional details</summary><div className="fgrid fg-more-grid">
-                      <div className="fg">
-                        <label htmlFor="join-field">What are you studying?</label>
-                        <select id="join-field" value={form.field} onChange={e => setField('field', e.target.value)}>
-                          <option value="">Select field</option>
-                          {FIELDS_OF_STUDY.map(f => <option key={f}>{f}</option>)}
-                        </select>
-                      </div>
-                      <div className="fg">
-                        <label htmlFor="join-year">Year of study</label>
-                        <select id="join-year" value={form.year} onChange={e => setField('year', e.target.value)}>
-                          <option value="">Select year</option>
-                          {STUDY_YEARS.map(y => <option key={y}>{y}</option>)}
-                        </select>
-                      </div>
-                    </div></details>}
-
-                    <div className="fg full">
-                      <label className="promo-optin">
-                        <input
-                          type="checkbox"
-                          checked={form.promoOptIn}
-                          onChange={e => setField('promoOptIn', e.target.checked)}
-                        />
-                        <span className="promo-optin-box" aria-hidden="true">
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                            <polyline points="20 6 9 17 4 12" />
-                          </svg>
-                        </span>
-                        <span className="promo-optin-copy">
-                          <span className="promo-optin-title">Email me when a new event is announced</span>
-                          <span className="promo-optin-sub">Only for new events. You confirm by email first, and can unsubscribe any time.</span>
-                        </span>
-                      </label>
-                    </div>
-                  </div>
-                  <input className="hp-field" type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" value={trap} onChange={e => setTrap(e.target.value)} />
-                  <PrivacyNote form="join" />
-                  <div className="form-nav">
-                    <button type="button" className="btn-back" onClick={() => setStep(1)}><ArrowLeftIcon /> Back</button>
-                    <motion.button className="btn-next" type="submit" whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}>
-                      {isSocial ? 'Review and confirm' : 'Continue to payment'} <ArrowRightIcon />
-                    </motion.button>
-                  </div>
-                  {helpRow(true)}
-                </motion.form>
+                <DetailsStep
+                  key="s2"
+                  form={form}
+                  errors={errors}
+                  setField={setField}
+                  onUniversity={chooseUniversity}
+                  onProgramme={chooseProgramme}
+                  onEmailBlur={checkEmailOnBlur}
+                  isSocial={selMem === 'social'}
+                  trap={trap}
+                  setTrap={setTrap}
+                  helpRow={helpRow(true)}
+                  onBack={() => setStep(1)}
+                  onSubmit={continueFromDetails}
+                  onShown={focusStepHeading}
+                />
               )}
-
               {step === 3 && (
-                <motion.form key="s3" noValidate onSubmit={e => { e.preventDefault(); handleSubmit(); }} variants={stepVariants} initial="enter" animate="center" exit="exit" onAnimationComplete={def => { if (def === 'center') focusStepHeading(); }}>
-                  <div className="step-label">Step 3 of 3</div>
-                  <div className="step-title" tabIndex={-1}>{isSocial ? 'Check and confirm' : 'Check and pay'}</div>
-                  <dl className="review-box">
-                    <div><dt>Membership</dt><dd>{isSocial ? 'Social, free' : 'Full, NZD $10 for the year'} <button type="button" className="link-btn" disabled={submitting} onClick={() => setStep(1)}>Edit</button></dd></div>
-                    <div><dt>Name</dt><dd>{`${form.firstName} ${form.lastName}`.trim()} <button type="button" className="link-btn" disabled={submitting} onClick={() => setStep(2)}>Edit</button></dd></div>
-                    <div><dt>Email</dt><dd>{form.email} <button type="button" className="link-btn" disabled={submitting} onClick={() => setStep(2)}>Edit</button></dd></div>
-                    <div><dt>Studying at</dt><dd>{form.university === ANOTHER_UNI ? form.otherUni.trim() : form.university}{form.year ? `, ${form.year}` : ''} <button type="button" className="link-btn" disabled={submitting} onClick={() => setStep(2)}>Edit</button></dd></div>
-                    {form.atUoA === 'Yes' && <div><dt>Programme</dt><dd>{form.field === NOT_LISTED ? form.otherProgramme.trim() : form.field} <button type="button" className="link-btn" disabled={submitting} onClick={() => setStep(2)}>Edit</button></dd></div>}
-                    {form.atUoA === 'Yes' && <div><dt>Graduating</dt><dd>{form.gradYear} <button type="button" className="link-btn" disabled={submitting} onClick={() => setStep(2)}>Edit</button></dd></div>}
-                  </dl>
-                  {chosenTier && (
-                    <ul className="mem-perks review-perks" aria-label={`What ${isSocial ? 'Social' : 'Full'} membership includes`}>
-                      {chosenTier.perks.map(perk => <li key={perk}>{perk}</li>)}
-                    </ul>
-                  )}
-
-                  {isSocial ? (
-                    <div style={{ textAlign: 'center', padding: '36px 0' }}>
-                      <motion.div
-                        style={{ marginBottom: '18px', display: 'inline-block' }}
-                        animate={{ y: [0, -8, 0], rotate: [0, 4, -4, 0] }}
-                        transition={{ duration: 0.8, ease: 'easeInOut' }}
-                      >
-                        <img src={lionFace} alt="" style={{ width: '76px', height: '76px', objectFit: 'contain' }} />
-                      </motion.div>
-                      <p style={{ color: 'var(--muted)', lineHeight: 1.75, maxWidth: '380px', margin: '0 auto' }}>
-                        Social membership is free. Confirm below and we'll email you to say you're in.
-                      </p>
-                    </div>
-                  ) : (
-                    <>
-                      <div className="order-box">
-                        <div>
-                          <div className="olabel">ALSA Full membership, {new Date().getFullYear()}</div>
-                          <div className="osub">Every event, member discounts and an AGM vote</div>
-                        </div>
-                        <div className="order-amt">NZD $10</div>
-                      </div>
-                      <div className="stripe-row">
-                        <div className="stripe-secure">
-                          <LockIcon size={14} /> Secured by <span className="stripe-badge">stripe</span>
-                        </div>
-                        <div className="card-brands" style={{ marginLeft: 'auto' }}>
-                          <div className="cbrand" style={{ color: '#1a1f71' }}>VISA</div>
-                          <div className="cbrand" style={{ color: '#eb001b' }}>MC</div>
-                          <div className="cbrand" style={{ color: '#2e77bc' }}>AMEX</div>
-                        </div>
-                      </div>
-                      <div className="card-fields">
-                        <div className="fg full">
-                          <label htmlFor="join-cardholderName">Cardholder name *</label>
-                          <input
-                            id="join-cardholderName"
-                            autoComplete="cc-name"
-                            maxLength={80}
-                            type="text"
-                            placeholder="Name on card"
-                            value={form.cardholderName}
-                            onChange={e => setField('cardholderName', e.target.value)}
-                          />
-                        </div>
-                        <div className="fg full" role="group" aria-labelledby="lbl-card-number">
-                          <span className="fg-lbl" id="lbl-card-number">Card number *</span>
-                          <div ref={setNumberRef} className="stripe-field" />
-                        </div>
-                        <div className="fg" role="group" aria-labelledby="lbl-card-expiry">
-                          <span className="fg-lbl" id="lbl-card-expiry">Expiry *</span>
-                          <div ref={setExpiryRef} className="stripe-field" />
-                        </div>
-                        <div className="fg" role="group" aria-labelledby="lbl-card-cvc">
-                          <span className="fg-lbl" id="lbl-card-cvc">CVC *</span>
-                          <div ref={setCvcRef} className="stripe-field" />
-                        </div>
-                      </div>
-                      <div id="card-errors" role="alert" aria-live="polite">{cardError}</div>
-                      <p className="form-note">
-                        Refunds: email {SITE.email} within 14 days of paying, before your first members-only event.
-                      </p>
-                    </>
-                  )}
-
-                  {!isSocial && !cardReady && <p className="form-note" id="pay-hint">Fill in the name and card details and the Pay button will switch on.</p>}
-                  {submitError && <div className="fg-err cf-fail" role="alert">{submitError}</div>}
-                  <div className="form-nav" style={{ marginTop: '28px' }}>
-                    <button type="button" className="btn-back" disabled={submitting} onClick={() => setStep(2)}><ArrowLeftIcon /> Back</button>
-                    <motion.button
-                      className={`btn-next ${!isSocial ? 'btn-pay' : ''}`}
-                      type="submit"
-                      disabled={payBlocked}
-                      aria-describedby={!isSocial && !cardReady ? 'pay-hint' : undefined}
-                      whileHover={{ scale: submitting ? 1 : 1.02 }}
-                      whileTap={{ scale: submitting ? 1 : 0.97 }}
-                    >
-                      {submitting ? 'Processing…' : <>{isSocial ? 'Confirm and join free' : 'Pay NZD $10'} <ArrowRightIcon /></>}
-                    </motion.button>
-                  </div>
-                  {helpRow(true)}
-                </motion.form>
+                <PaymentStep
+                  key="s3"
+                  form={form}
+                  setField={setField}
+                  membership={selMem}
+                  card={card}
+                  submitting={submitting}
+                  submitError={submitError}
+                  goTo={setStep}
+                  helpRow={helpRow(true)}
+                  onSubmit={handleSubmit}
+                  onShown={focusStepHeading}
+                />
               )}
             </AnimatePresence>
           </div>

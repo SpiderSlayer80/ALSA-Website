@@ -10,13 +10,16 @@ export const SITE = {
   instagram: 'https://instagram.com/uoa.alsa',
   instagramHandle: '@uoa.alsa',
   facebook: 'https://facebook.com/alsanz',
-  location: 'Auckland, New Zealand',
   committeeYear: '2026',   // the year of the committee in TEAM below; change it when they do
+  fullPrice: 10,           // Full membership in NZD. README, "Changing the price", lists the other places it is set
   // Replace with your Stripe publishable key from Stripe Dashboard → Developers → API Keys
   stripeKey: 'pk_test_51TQJK7KtECflMRWtFDN5ENA7AaCY6U4nqrNOeumNi0UVtcKCrv30FOkujDmfp4j33qbrq9at1dioXMN0abHrvLMy00lT3HUDlp',
   // Paste your Google Apps Script web app URL here after deploying (see README / setup instructions)
   sheetsUrl: 'https://script.google.com/macros/s/AKfycbxKThZaBCGeq5E6BxbIqo5DotExV4JqXub_TW2Nqgn52vGF6hZb4LpYXwWVGt_Ewp6s/exec',
 };
+
+// "NZD $10", for every sentence that names the price.
+export const FULL_PRICE = `NZD $${SITE.fullPrice}`;
 
 // ─── Navigation ──────────────────────────────────────────────────────────────
 export const NAV_LINKS = [
@@ -41,7 +44,7 @@ export const HERO_CHAPTERS = [
   { title: 'Meet|your|people.',           accent: 1, text: 'Seniors who remember their first week look out for new arrivals.' },
   { title: 'Celebrate|with|us.',          accent: 1, text: 'Avurudu games, Raaga on stage and kiribath.' },
   { title: 'Cricket,|futsal,|karaoke.',   accent: 1, text: 'Plus the match against AUIS, and a stein or two.' },
-  { title: 'Come|along|too.',             accent: 1, text: 'Full membership is NZD $10 a year. Social is free.' },
+  { title: 'Come|along|too.',             accent: 1, text: `Full membership is ${FULL_PRICE} until 31 December. Social is free.` },
 ];
 
 // HERO_WALL: four columns of photographs that drift past the card (phones show the first three). The
@@ -178,24 +181,22 @@ export const EVENTS = [
 //   size = how wide the face is, as a % of the photo's width (a selfie is ~40, a full-length shot ~8)
 //   The portrait is cut from the full-size photo when the site builds, so it stays sharp.
 //   New member? Open their photo, estimate the three numbers, then check it in `npm run dev`.
-// crop: only used when a member has no `face` yet. A CSS object-position value ("center top",
-//   "30% 10%") that picks which part of the photo shows inside the circle.
 export const TEAM = [
-  { name: 'Binuk',     role: 'President',             group: 'Executive Committee', photo: 'Binuk.jpg',     accent: '#F5B800', crop: 'center 50%', face: { x: 51, y: 52, size: 21 } },
-  { name: 'Kalishika', role: 'Vice President',        group: 'Executive Committee', photo: 'Kalshika.JPG',  accent: '#F5B800', crop: 'center top', face: { x: 37, y: 25, size: 50 } },
-  { name: 'Thisas',    role: 'Secretary',             group: 'Executive Committee', photo: 'Thisas.jpg',    accent: '#F5B800', crop: 'center top', face: { x: 52, y: 36, size: 11 } },
-  { name: 'Lakindu',   role: 'Marketing Manager',     group: 'Managers',   photo: 'Lakindu.jpg',   accent: '#F5B800', crop: '100% 50%', face: { x: 21, y: 43, size: 7 } },
-  { name: 'Shazana',   role: 'Events Manager',        group: 'Managers',   photo: 'Shazana.jpeg',  accent: '#F5B800', crop: 'center top', face: { x: 49, y: 29, size: 9 } },
-  { name: 'Dinith',    role: 'Finance Manager',       group: 'Managers',   photo: 'Dinith.jpeg',   accent: '#F5B800', crop: 'center top', face: { x: 49, y: 34, size: 15 } },
-  { name: 'Mahimi',    role: 'Events Co-ordinator',   group: 'Committee', photo: 'Mahimi.JPG',    accent: '#2255cc', crop: 'center top', face: { x: 53, y: 27, size: 21 } },
-  { name: 'Ravindu',   role: 'Events Co-ordinator',   group: 'Committee', photo: 'Ravindu.jpeg',  accent: '#2255cc', crop: 'center top', face: { x: 41, y: 57, size: 9 } },
-  { name: 'Misha',     role: 'Graphic Designer',      group: 'Committee', photo: 'Misha.jpg',     accent: '#2255cc', crop: 'center', face: { x: 50, y: 48, size: 14 } },
-  { name: 'Sharon',    role: 'Graphic Designer',      group: 'Committee', photo: 'Sharon.jpeg',   accent: '#2255cc', crop: 'center', face: { x: 47, y: 44, size: 30 } },
-  { name: 'Riveen',    role: 'Treasurer',             group: 'Committee', photo: 'Riveen.JPG',    accent: '#2255cc', crop: 'center top', face: { x: 36, y: 36, size: 27 } },
-  { name: 'Shakeel',   role: 'Treasurer',             group: 'Committee', photo: 'Shakeel.jpeg',  accent: '#2255cc', crop: '5% top', face: { x: 33, y: 45, size: 17 } },
-  { name: 'Shenan',    role: 'Junior Representative', group: 'Junior Reps', photo: 'Shenan.jpg',   accent: '#2255cc', crop: 'center top', face: { x: 47, y: 43, size: 16 } },
-  { name: 'Navik',     role: 'Junior Representative', group: 'Junior Reps', photo: 'Navik.jpg',    accent: '#2255cc', crop: 'center top', face: { x: 46, y: 26, size: 12 } },
-  { name: 'Chethani',  role: 'Junior Representative', group: 'Junior Reps', photo: 'Chethani.jpg', accent: '#2255cc', crop: 'center top', face: { x: 52, y: 40, size: 13 } },
+  { name: 'Binuk',     role: 'President',             group: 'Executive Committee', photo: 'Binuk.jpg',     face: { x: 51, y: 52, size: 21 } },
+  { name: 'Kalishika', role: 'Vice President',        group: 'Executive Committee', photo: 'Kalshika.JPG',  face: { x: 37, y: 25, size: 50 } },
+  { name: 'Thisas',    role: 'Secretary',             group: 'Executive Committee', photo: 'Thisas.jpg',    face: { x: 52, y: 36, size: 11 } },
+  { name: 'Lakindu',   role: 'Marketing Manager',     group: 'Managers',   photo: 'Lakindu.jpg',   face: { x: 21, y: 43, size: 7 } },
+  { name: 'Shazana',   role: 'Events Manager',        group: 'Managers',   photo: 'Shazana.jpeg',  face: { x: 49, y: 29, size: 9 } },
+  { name: 'Dinith',    role: 'Finance Manager',       group: 'Managers',   photo: 'Dinith.jpeg',   face: { x: 49, y: 34, size: 15 } },
+  { name: 'Mahimi',    role: 'Events Co-ordinator',   group: 'Committee', photo: 'Mahimi.JPG',    face: { x: 53, y: 27, size: 21 } },
+  { name: 'Ravindu',   role: 'Events Co-ordinator',   group: 'Committee', photo: 'Ravindu.jpeg',  face: { x: 41, y: 57, size: 9 } },
+  { name: 'Misha',     role: 'Graphic Designer',      group: 'Committee', photo: 'Misha.jpg',     face: { x: 50, y: 48, size: 14 } },
+  { name: 'Sharon',    role: 'Graphic Designer',      group: 'Committee', photo: 'Sharon.jpeg',   face: { x: 47, y: 44, size: 30 } },
+  { name: 'Riveen',    role: 'Treasurer',             group: 'Committee', photo: 'Riveen.JPG',    face: { x: 36, y: 36, size: 27 } },
+  { name: 'Shakeel',   role: 'Treasurer',             group: 'Committee', photo: 'Shakeel.jpeg',  face: { x: 33, y: 45, size: 17 } },
+  { name: 'Shenan',    role: 'Junior Representative', group: 'Junior Reps', photo: 'Shenan.jpg',   face: { x: 47, y: 43, size: 16 } },
+  { name: 'Navik',     role: 'Junior Representative', group: 'Junior Reps', photo: 'Navik.jpg',    face: { x: 46, y: 26, size: 12 } },
+  { name: 'Chethani',  role: 'Junior Representative', group: 'Junior Reps', photo: 'Chethani.jpg', face: { x: 52, y: 40, size: 13 } },
 ];
 
 // ─── FAQ ──────────────────────────────────────────────────────────────────────
@@ -206,7 +207,11 @@ export const FAQ = [
   },
   {
     q: 'What\'s the difference between Full and Social membership?',
-    a: 'Full is NZD $10 a year: every event, early registration, member discounts, an ALSA card and a vote at the AGM. Social is free: social events, the WhatsApp community and the monthly newsletter. Plenty of people start on Social and upgrade after their first event.',
+    a: 'Full is ' + FULL_PRICE + ': every event, early registration, member discounts, an ALSA membership sticker and a vote at the AGM. Social is free: social events, the WhatsApp community and the monthly newsletter. Plenty of people start on Social and upgrade after their first event.',
+  },
+  {
+    q: 'How long does Full membership last?',
+    a: 'From the day you pay until 31 December of that same year, whichever month you join. The earlier in the year you join, the more you get out of it. To stay a Full member, join again in the new year.',
   },
   {
     q: 'How many events do you run each year?',
@@ -226,7 +231,7 @@ export const FAQ = [
   },
   {
     q: 'Can I get a refund?',
-    a: 'Yes. Email uoa.alsa2020@gmail.com within 14 days of paying and, as long as you haven\'t been to a members-only event yet, we\'ll refund the full $10.',
+    a: 'Yes. Email ' + SITE.email + ' within 14 days of paying and, as long as you haven\'t been to a members-only event yet, we\'ll refund the full $' + SITE.fullPrice + '.',
   },
 ];
 
@@ -463,33 +468,29 @@ export const MEMBERSHIP_TIERS = [
   {
     id: 'full',
     badge: 'Full',
-    badgeClass: 'badge-full',
-    price: '$10',
+    price: `$${SITE.fullPrice}`,
     pricePrefix: 'NZD ',
-    period: '/year',
+    term: 'From the day you pay until 31\u00a0December',
     perks: [
       'Every ALSA event',
       'Early registration for events',
       'Member discounts',
       'A vote at the AGM (annual general meeting)',
-      'An ALSA member card',
+      'An ALSA membership sticker',
     ],
-    isDefault: true,
   },
   {
     id: 'social',
     badge: 'Social',
-    badgeClass: 'badge-social',
     price: '$0',
     pricePrefix: '',
-    period: '/year',
+    term: 'Free, nothing to pay',
     perks: [
       'Social events',
       'The ALSA WhatsApp community',
       'The monthly newsletter',
       'No vote at the AGM',
     ],
-    isDefault: false,
   },
 ];
 
@@ -504,6 +505,7 @@ export const UNIVERSITIES = [
   'Not at uni yet',
 ];
 
+// The next two are for students who are not at the University of Auckland (UoA uses uoaProgrammes.js).
 export const STUDY_YEARS = [
   '1st Year', '2nd Year', '3rd Year', '4th Year', '5th Year',
   'Postgraduate', 'PhD', 'Alumni',
@@ -517,9 +519,9 @@ export const FIELDS_OF_STUDY = [
 // ─── Contact info ─────────────────────────────────────────────────────────────
 // icon: SVG key — 'email' | 'instagram' | 'facebook'
 export const CONTACT_INFO = [
-  { icon: 'email',     label: 'Email',     value: 'uoa.alsa2020@gmail.com',                        href: 'mailto:uoa.alsa2020@gmail.com',      external: false },
-  { icon: 'instagram', label: 'Instagram', value: '@uoa.alsa',                                     href: 'https://instagram.com/uoa.alsa',     external: true  },
-  { icon: 'facebook',  label: 'Facebook',  value: 'Auckland Lankan Students Association',          href: SITE.facebook,        external: true  },
+  { icon: 'email',     label: 'Email',     value: SITE.email,           href: `mailto:${SITE.email}`, external: false },
+  { icon: 'instagram', label: 'Instagram', value: SITE.instagramHandle, href: SITE.instagram,           external: true },
+  { icon: 'facebook',  label: 'Facebook',  value: SITE.fullName,        href: SITE.facebook,            external: true },
 ];
 
 // ─── Footer navigation ────────────────────────────────────────────────────────

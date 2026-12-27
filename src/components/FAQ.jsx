@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { FAQ as FAQ_ITEMS } from '../data/site';
 import { PlusIcon } from './icons';
+import SectionHead from './SectionHead';
 
 export default function FAQ() {
   const [open, setOpen] = useState(0);
@@ -13,15 +14,7 @@ export default function FAQ() {
     <section id="faq" className="faq t-paper">
       <div className="lattice" aria-hidden="true" />
       <div className="faq-layout">
-      <motion.div
-        className="section-head"
-        initial={{ opacity: 0, y: 30 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: '-80px' }}
-        transition={{ duration: 0.45, ease: [0.23, 1, 0.32, 1] }}
-      >
-        <h2 className="sec-h">Frequently asked</h2>
-      </motion.div>
+      <SectionHead title="Frequently asked" />
 
       <div className="faq-list">
         {FAQ_ITEMS.map((item, i) => {

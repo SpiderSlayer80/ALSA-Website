@@ -1,4 +1,4 @@
-// Sponsors — the businesses that back ALSA, as a plain grid (it used to be a scrolling marquee).
+// Sponsors — the businesses that back ALSA, as a plain grid.
 // To add a sponsor, drop a photo in src/sponsors/ and edit SPONSORS in src/data/site.js.
 import { SPONSORS } from '../data/site';
 import { useReveal } from '../hooks/useReveal';

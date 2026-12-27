@@ -6,9 +6,9 @@ const ToastContext = createContext(null);
 // Small drawn icons (one stroke weight, currentColor) instead of text glyphs.
 function ToastIcon({ type }) {
   const p = { width: 14, height: 14, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 3, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true };
-  if (type === 'success') return <svg {...p}><polyline points="20 6 9 17 4 12" /></svg>;
-  if (type === 'error') return <svg {...p}><line x1="12" y1="6" x2="12" y2="13" /><line x1="12" y1="18" x2="12.01" y2="18" /></svg>;
-  return <svg {...p}><line x1="12" y1="11" x2="12" y2="18" /><line x1="12" y1="6" x2="12.01" y2="6" /></svg>;
+  return type === 'success'
+    ? <svg {...p}><polyline points="20 6 9 17 4 12" /></svg>
+    : <svg {...p}><line x1="12" y1="6" x2="12" y2="13" /><line x1="12" y1="18" x2="12.01" y2="18" /></svg>;
 }
 
 export function useToast() {
@@ -21,7 +21,7 @@ export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([]);
 
   // Each toast gets a random ID so we can remove it individually after its timer fires.
-  const push = useCallback((message, type = 'info', duration = 3600) => {
+  const push = useCallback((message, type, duration = 3600) => {
     const id = Math.random().toString(36).slice(2);
     setToasts(t => [...t, { id, message, type }]);
     setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), duration);
@@ -30,7 +30,6 @@ export function ToastProvider({ children }) {
   const api = {
     success: msg => push(msg, 'success'),
     error: msg => push(msg, 'error'),
-    info: msg => push(msg, 'info'),
   };
 
   return (
