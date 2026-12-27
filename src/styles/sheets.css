@@ -1,0 +1,542 @@
+/* The sheets for joining and asking, and everything in their forms. */
+.locked {
+  overflow: hidden;
+}
+.sheet {
+  width: min(600px, calc(100vw - 32px));
+  max-width: none;
+  max-height: min(860px, calc(100dvh - 32px));
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: var(--warm);
+  color: var(--navy);
+  overflow: auto;
+  overscroll-behavior: contain;
+  opacity: 0;
+  transform: translateY(18px) scale(0.985);
+  transition:
+    opacity 0.18s,
+    transform 0.18s var(--out);
+}
+.sheet[data-open] {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.24s,
+    transform 0.32s var(--out);
+}
+.sheet::backdrop {
+  background: #070d33cc;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.sheet[data-open]::backdrop {
+  opacity: 1;
+}
+@starting-style {
+  .sheet[data-open] {
+    opacity: 0;
+    transform: translateY(24px) scale(0.985);
+  }
+  .sheet[data-open]::backdrop {
+    opacity: 0;
+  }
+}
+.sheet {
+  --line: #13206b2e;
+  --pad: clamp(24px, 4vw, 42px);
+  --low: var(--pad);
+  scroll-padding: 84px 0 112px;
+}
+.sheet-in {
+  position: relative;
+  padding: var(--pad) var(--pad) var(--low);
+}
+.sheet h2 {
+  font-size: clamp(2.25rem, 4.4vw, 3.125rem);
+  padding-right: 56px;
+  outline: none;
+}
+.sheet .shut {
+  position: absolute;
+  right: 14px;
+  top: 14px;
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  transition: background-color 0.16s;
+}
+.sheet .shut svg {
+  width: 24px;
+  fill: currentColor;
+}
+.sheet h3 {
+  margin: 2px 0 16px;
+  outline: none;
+}
+.sheet .where {
+  margin-top: 16px;
+  color: var(--quiet);
+}
+.sheet .tiers {
+  display: grid;
+  gap: 12px;
+}
+.sheet .tier {
+  --stub: 118px;
+  --fill: var(--white);
+  position: relative;
+  display: block;
+  cursor: pointer;
+  isolation: isolate;
+  border-radius: 10px;
+  transition: transform 0.16s var(--out);
+}
+.sheet .tier:active {
+  transform: scale(0.985);
+}
+.sheet .tier::before {
+  box-shadow: inset 0 0 0 2px #13206b38;
+}
+.sheet .tier input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+}
+.sheet .tier.on {
+  --fill: var(--gold);
+}
+.sheet .tier.on::before {
+  box-shadow: none;
+}
+.sheet .tier input:focus-visible + .tier-in {
+  outline: 3px solid var(--navy);
+  outline-offset: 3px;
+  border-radius: 10px;
+}
+.sheet .tier-in {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--stub);
+  min-height: 92px;
+}
+.sheet .tier-in > span {
+  padding: 16px 18px 16px 20px;
+  line-height: 1.35;
+}
+.sheet .tier b {
+  display: block;
+  margin-bottom: 3px;
+  font: 700 1.5rem/1.1 var(--show);
+}
+.sheet .tier i {
+  display: grid;
+  place-content: center;
+  text-align: center;
+  margin: 12px 0;
+  border-left: 2px dotted #13206b73;
+  font: 700 1.5rem/1.05 var(--show);
+}
+.sheet .tier i small {
+  display: block;
+  font: 500 0.9375rem/1.2 var(--read);
+}
+.sheet .fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  align-items: start;
+}
+.sheet .field {
+  grid-column: 1 / -1;
+}
+.sheet .field.half {
+  grid-column: auto;
+}
+/* the list of programmes opens under its field, so on a phone the field goes to the very top (ProgrammePicker.jsx) */
+.sheet .field.to-top {
+  scroll-margin-top: -64px;
+}
+.sheet .ask-form {
+  display: grid;
+  gap: 16px;
+  margin-top: 20px;
+}
+.sheet .field :is(label, .label) {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+.sheet :is(.opt, .hint) {
+  font-weight: 400;
+  color: var(--quiet);
+}
+.sheet .hint {
+  margin-top: 6px;
+  font-size: 1rem;
+}
+dialog :is(input:not([type="radio"], [type="checkbox"]), select, textarea, .stripe-field) {
+  width: 100%;
+  min-height: 52px;
+  padding: 0 14px;
+  border: 2px solid #13206b5c;
+  border-radius: 6px;
+  background: var(--white);
+  color: inherit;
+  font: 400 1.0625rem/1.4 var(--read);
+}
+dialog textarea {
+  padding: 12px 14px;
+  resize: vertical;
+}
+dialog :is(input:not([type="radio"], [type="checkbox"]), select, textarea):focus,
+.stripe-field.StripeElement--focus {
+  outline: none;
+  border-color: var(--navy);
+  box-shadow: 0 0 0 3px var(--gold);
+}
+[aria-invalid="true"] {
+  border-color: #b3261e !important;
+}
+.sheet .err {
+  color: #a81f18;
+  font-weight: 500;
+  margin-top: 6px;
+}
+.sheet .err:empty {
+  display: none;
+}
+.sheet .check {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin-top: 20px;
+  cursor: pointer;
+}
+.sheet .check span {
+  font-weight: 500;
+}
+.sheet .check small {
+  display: block;
+  margin-top: 2px;
+  font: 400 1rem/1.45 var(--read);
+  color: var(--quiet);
+}
+.sheet .check input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--navy);
+  flex: none;
+}
+.sheet .review div {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.sheet .review dt {
+  color: var(--quiet);
+}
+.sheet .review dd {
+  font-weight: 600;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.sheet .note {
+  margin-top: 18px;
+  color: var(--quiet);
+}
+.sheet .nav {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 14px calc(-1 * var(--pad)) calc(-1 * var(--low));
+  padding: 14px var(--pad) max(14px, var(--low) - 8px);
+  background: var(--warm);
+  box-shadow: 0 -1px 0 var(--line);
+}
+.sheet .ask-form .nav {
+  margin-top: 0;
+}
+/* what went wrong goes right above the buttons, where it is always in view */
+.sheet .nav .err {
+  flex: 0 0 100%;
+  margin: 0;
+}
+.sheet .next,
+.sheet .back {
+  min-height: 58px;
+  padding: 0 24px;
+  border-radius: 10px;
+  font: 700 1.1875rem/1 var(--show);
+  transition:
+    background-color 0.16s,
+    transform 0.16s var(--out);
+}
+.sheet .next {
+  flex: 1;
+  background: var(--navy);
+  color: var(--white);
+}
+.sheet .back {
+  box-shadow: inset 0 0 0 2px var(--navy);
+}
+.sheet :is(.next, .back):active {
+  transform: scale(0.98);
+}
+.sheet [hidden] {
+  display: none;
+}
+.sheet .next:is(:disabled, [aria-disabled]) {
+  background: #13206b8c;
+  cursor: default;
+}
+/* a field only programs fill in */
+.sheet .trap {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  opacity: 0;
+}
+.sheet .privacy {
+  margin: 10px 0 6px;
+}
+.sheet .privacy summary {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  list-style: none;
+  cursor: pointer;
+}
+.sheet .privacy summary::-webkit-details-marker {
+  display: none;
+}
+.sheet .privacy p {
+  margin: 4px 0 12px;
+  color: var(--quiet);
+}
+.sheet .review + .pen {
+  margin-top: 18px;
+}
+.sheet .review dd .pen {
+  margin-left: 10px;
+}
+.sheet .fields.card {
+  margin-top: 30px;
+}
+.stripe-field {
+  padding: 15px 14px;
+}
+.stripe-field.StripeElement--invalid {
+  border-color: #b3261e;
+}
+.sheet .sent {
+  margin-top: 28px;
+  outline: none;
+}
+.sheet .sent .next {
+  width: 100%;
+  margin-top: 24px;
+}
+/* the list of programmes: type a few letters, or scroll */
+.pp {
+  position: relative;
+}
+.pp input {
+  padding-right: 46px !important;
+}
+.pp-chev {
+  position: absolute;
+  right: 14px;
+  top: 16px;
+  pointer-events: none;
+  transition: transform 0.16s var(--out);
+}
+.pp[data-open] .pp-chev {
+  transform: rotate(180deg);
+}
+.pp-list {
+  position: absolute;
+  z-index: 5;
+  inset: calc(100% + 6px) 0 auto;
+  max-height: 292px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 6px 0;
+  border-radius: 6px;
+  background: var(--cream);
+  box-shadow: var(--float);
+  line-height: 1.35;
+}
+.pp-opt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 46px;
+  padding: 8px 14px;
+  cursor: pointer;
+}
+.pp-opt[data-active] {
+  background: var(--gold);
+}
+.pp-opt[aria-selected="true"] {
+  font-weight: 600;
+}
+.pp-opt mark {
+  background: none;
+  color: inherit;
+  font-weight: 700;
+}
+.pp-head {
+  padding: 14px 14px 4px;
+  font: 700 1.125rem/1.2 var(--show);
+}
+.pp-group,
+.pp-empty {
+  font-size: 1rem;
+  color: var(--quiet);
+}
+.pp-opt .pp-group {
+  flex: none;
+}
+.pp-empty {
+  padding: 12px 14px;
+}
+.pp-other {
+  border-top: 1px solid var(--line);
+}
+/* the last step: a ticket with your name on it */
+.sheet .pass {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 108px;
+  margin: 34px 2px 6px;
+  min-height: 206px;
+  --stub: 108px;
+  color: var(--navy);
+  transform: rotate(-1.6deg);
+  filter: drop-shadow(1px 2px 0 #cf9620) drop-shadow(2px 7px 7px #7a460055);
+}
+.sheet .pass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  --x: calc(100% - var(--stub));
+  /* the same thick paper as the tickets on the page: grain, a little light from the side, a white stub, a punched tear */
+  background:
+    var(--grain) 0 0 / 180px,
+    linear-gradient(118deg, #ffffff4d, #fff0 38%, #1d0f0018),
+    linear-gradient(90deg, var(--gold) var(--x), var(--warm) 0);
+  --cut:
+    radial-gradient(circle 9px at var(--x) 0, #0000 97%, #000), radial-gradient(circle 9px at var(--x) 100%, #0000 97%, #000),
+    radial-gradient(circle 3px at var(--x) 50%, #0000 94%, #000) 0 0 / 100% 13px repeat round;
+  -webkit-mask: var(--cut);
+  mask: var(--cut);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+.sheet .done .next {
+  margin-top: 22px;
+  width: 100%;
+}
+.sheet .pass > div {
+  padding: 20px 14px 20px 22px;
+  align-self: center;
+}
+.sheet .pass h3 {
+  font-size: clamp(2.375rem, 11.6vw, 3.5rem);
+  line-height: 0.94;
+  margin: 0 0 12px;
+  overflow-wrap: anywhere;
+}
+.sheet .pass h3 span {
+  display: block;
+}
+.sheet .pass > p {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 8px;
+  margin: 14px 0;
+  font: 700 1.25rem/1 var(--show);
+}
+.sheet .pass img {
+  width: 58px;
+  height: 58px;
+}
+.still .sheet .pass {
+  animation: none;
+}
+.sheet .pass {
+  animation: pass 0.5s var(--out);
+}
+@keyframes pass {
+  from {
+    transform: translateY(14px) rotate(-4deg);
+    opacity: 0;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .sheet .tier:not(.on):hover {
+    --fill: #fff6df;
+  }
+  .sheet .next:not(:disabled, [aria-disabled]):hover {
+    background: var(--royal);
+  }
+  .sheet .back:hover,
+  .sheet .shut:hover {
+    background: var(--cream);
+  }
+}
+@media (max-width: 899px) {
+  .sheet {
+    --pad: 20px;
+    --low: calc(22px + env(safe-area-inset-bottom));
+    width: 100%;
+    max-height: 92dvh;
+    margin: auto 0 0;
+    border-radius: 16px 16px 0 0;
+  }
+  .sheet-in {
+    padding-top: 24px;
+  }
+  .sheet .fields {
+    grid-template-columns: 1fr;
+  }
+  .sheet .field.half {
+    grid-column: 1 / -1;
+  }
+  .sheet .card {
+    grid-template-columns: 1fr 1fr;
+  }
+  .sheet .card .half {
+    grid-column: auto;
+  }
+  .sheet :is(.tier, .pass) {
+    --stub: 92px;
+  }
+  .sheet .pass {
+    grid-template-columns: minmax(0, 1fr) 92px;
+  }
+  .pp-group {
+    display: none;
+  }
+}
+@media (max-width: 359px) {
+  .sheet .nav {
+    gap: 10px;
+  }
+  .sheet .nav :is(.next, .back) {
+    padding: 0 14px;
+    font-size: 1.0625rem;
+  }
+}

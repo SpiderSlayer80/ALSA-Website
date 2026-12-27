@@ -270,7 +270,7 @@ describe('the script and the website agree', () => {
     for (const key of [...sent, 'stripePaymentIntentId']) expect(read.has(key), key).toBe(true);
   });
   it('reads every field the contact form sends', () => {
-    const contact = fs.readFileSync('src/components/Contact.jsx', 'utf8');
+    const contact = fs.readFileSync('src/components/AskForm.jsx', 'utf8');
     const block = contact.slice(contact.indexOf("formType: 'contact'"), contact.indexOf('}),', contact.indexOf("formType: 'contact'")));
     for (const key of [...block.matchAll(/^\s*(\w+):/gm)].map(m => m[1])) expect(CODE.includes(key === 'formType' ? 'formType' : `body.${key}`), key).toBe(true);
   });

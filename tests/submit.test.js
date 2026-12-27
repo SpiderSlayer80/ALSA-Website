@@ -235,7 +235,7 @@ describe('never charged twice', () => {
     w.mode = 'dropped';
     await w.pay();
     w.stripe.retrievePaymentIntent.mockResolvedValueOnce(answer);
-    expect((await w.pay()).paymentError).toMatch(/couldn't tell/);
+    expect((await w.pay()).paymentError).toMatch(/couldn’t tell/);
     expect(w.created).toBe(1);
     expect(w.stripe.confirmCardPayment).toHaveBeenCalledOnce();
   });

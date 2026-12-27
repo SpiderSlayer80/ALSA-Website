@@ -7,13 +7,21 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { UOA_PROGRAMMES, NOT_LISTED } from '../data/uoaProgrammes';
 import { norm, PROGRAMME_INDEX, searchProgrammes, exactProgramme } from '../utils/programmeSearch';
+import { escapeRegExp } from '../utils/escapeRegExp';
 import { ChevronDownIcon } from './icons';
 
-function Highlight({ text, query }) {
-  const tokens = norm(query).split(' ').filter(Boolean);
-  if (!tokens.length) return text;
-  const re = new RegExp(`(${tokens.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`, 'gi');
-  return text.split(re).map((part, i) => (i % 2 ? <mark key={i}>{part}</mark> : part));
+// the whole list, group by group, for when nothing has been typed
+const GROUPS = UOA_PROGRAMMES.map(({ group }) => ({ group, items: PROGRAMME_INDEX.filter(p => p.group === group) }));
+
+// Finds the typed words in a name, or null when nothing has been typed.
+function matcher(query) {
+  const words = norm(query);
+  return words && new RegExp(`(${words.split(' ').map(escapeRegExp).join('|')})`, 'gi');
+}
+
+function Highlight({ text, find }) {
+  if (!find) return text;
+  return text.split(find).map((part, i) => (i % 2 ? <mark key={i}>{part}</mark> : part));
 }
 
 export default function ProgrammePicker({ id, value, onChange, invalid, describedBy }) {
@@ -31,6 +39,7 @@ export default function ProgrammePicker({ id, value, onChange, invalid, describe
   }, [value]);
 
   const results = useMemo(() => searchProgrammes(query), [query]);
+  const find = useMemo(() => matcher(query), [query]);
   // the options, in the order they are shown; "not listed" always closes the list
   const options = useMemo(() => [...(results ?? PROGRAMME_INDEX).map(p => p.name), NOT_LISTED], [results]);
 
@@ -54,6 +63,12 @@ export default function ProgrammePicker({ id, value, onChange, invalid, describe
     setActive(text.trim() ? 0 : -1);
     if (value) onChange(''); // typing again clears the earlier pick until a new one is chosen
   }
+
+  // On a phone the keyboard takes the lower half of the screen, so the field goes to the top and the list gets the rest.
+  const onFocus = event => {
+    setOpen(true);
+    if (matchMedia('(pointer: coarse)').matches) event.target.closest('.field')?.scrollIntoView({ block: 'start' });
+  };
 
   function onKeyDown(e) {
     if (e.key === 'ArrowDown') {
@@ -101,7 +116,7 @@ export default function ProgrammePicker({ id, value, onChange, invalid, describe
         onClick={() => choose(name)}
         onMouseMove={() => { if (i !== active) setActive(i); }}
       >
-        <span className="pp-name">{name === NOT_LISTED ? name : <Highlight text={name} query={query} />}</span>
+        <span>{name === NOT_LISTED ? name : <Highlight text={name} find={find} />}</span>
         {extra}
       </li>
     );
@@ -126,7 +141,7 @@ export default function ProgrammePicker({ id, value, onChange, invalid, describe
         placeholder="Start typing, e.g. commerce or BSc"
         value={query}
         onChange={onInput}
-        onFocus={() => setOpen(true)}
+        onFocus={onFocus}
         onClick={() => setOpen(true)}
         onKeyDown={onKeyDown}
         onBlur={onBlur}
@@ -138,15 +153,15 @@ export default function ProgrammePicker({ id, value, onChange, invalid, describe
           {results
             ? results.length
               ? results.map(p => row(p.name, <span className="pp-group">{p.group}</span>))
-              : <li className="pp-empty" role="presentation">No programme matches "{query.trim()}".</li>
-            : UOA_PROGRAMMES.map(g => [
-                <li key={`h-${g.group}`} className="pp-head" role="presentation">{g.group}</li>,
-                ...PROGRAMME_INDEX.filter(p => p.group === g.group).map(p => row(p.name)),
+              : <li className="pp-empty" role="presentation">No programme matches “{query.trim()}”. Try a shorter word.</li>
+            : GROUPS.map(({ group, items }) => [
+                <li key={`h-${group}`} className="pp-head" role="presentation">{group}</li>,
+                ...items.map(p => row(p.name)),
               ])}
           {row(NOT_LISTED)}
         </ul>
       )}
-      <div className="sr-only" aria-live="polite">
+      <div className="vh" aria-live="polite">
         {open && query.trim() ? `${count} ${count === 1 ? 'programme matches' : 'programmes match'}` : ''}
       </div>
     </div>

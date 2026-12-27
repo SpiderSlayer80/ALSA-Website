@@ -33,7 +33,7 @@ export default class ErrorBoundary extends Component {
     return (
       <div className="section-error" role="alert">
         <p>This part of the page didn&rsquo;t load.</p>
-        <button type="button" className="btn-next" onClick={() => window.location.reload()}>Reload the page</button>
+        <button type="button" className="btn navy" onClick={() => window.location.reload()}>Reload the page</button>
       </div>
     );
   }

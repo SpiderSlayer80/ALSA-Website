@@ -1,0 +1,357 @@
+/* What sits round the sections: the bar at the top, the phone menu, the ticket button and small notices. */
+.skip {
+  position: fixed;
+  left: 12px;
+  top: 12px;
+  z-index: 50;
+  background: var(--white);
+  color: var(--navy);
+  padding: 12px 18px;
+  border-radius: 8px;
+  opacity: 0; /* a full-page screenshot would show it otherwise */
+  transform: translateY(-80px);
+}
+.skip:focus {
+  opacity: 1;
+  transform: none;
+}
+.topbar {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  height: 72px;
+  padding: 0 var(--edge);
+  color: var(--cream);
+  pointer-events: none;
+  transition: background-color 0.22s;
+}
+.topbar > * {
+  pointer-events: auto;
+}
+.topbar[data-stuck] {
+  background: var(--navy);
+  pointer-events: auto;
+}
+.topbar .logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-right: clamp(8px, 1.1vw, 34px);
+  min-height: 48px;
+  font: 700 1.625rem/1 var(--show);
+  text-decoration: none;
+}
+.topbar .logo img {
+  width: 40px;
+  height: 40px;
+}
+.topbar .logo span {
+  padding-top: 3px;
+}
+.topbar .links {
+  display: flex;
+}
+.topbar .links a {
+  padding: 12px clamp(8px, 0.62vw, 15px);
+  font-weight: 500;
+  text-decoration: none;
+  transition: color 0.16s;
+}
+.topbar .btn {
+  min-height: 46px;
+  margin-left: auto;
+  padding: 0 min(20px, 4vw);
+  font-size: min(1.0625rem, 6.3vw); /* the widths keep the bar on one line when a phone shows bigger letters */
+  white-space: nowrap;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-8px);
+  transition:
+    background-color 0.16s,
+    opacity 0.18s,
+    transform 0.22s var(--out),
+    visibility 0s 0.22s;
+}
+.topbar[data-far] .btn {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition:
+    background-color 0.16s,
+    opacity 0.18s,
+    transform 0.22s var(--out);
+}
+.topbar[data-far] .btn:active {
+  transform: scale(0.97);
+}
+.topbar .burger {
+  display: none;
+  min-height: 48px;
+  padding: 0 4px;
+  font: 600 min(1.125rem, 6.7vw)/1 var(--show);
+}
+/* the menu on phones: big words, then the next event and the way in */
+.menu-panel {
+  position: fixed;
+  inset: 0;
+  z-index: 19;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 28px;
+  padding: 84px var(--edge) calc(22px + env(safe-area-inset-bottom));
+  background: linear-gradient(200deg, #2137a0, var(--navy) 46%, #0f1955);
+  color: var(--cream);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.menu-panel:not([data-open]) {
+  display: none;
+  opacity: 0;
+  pointer-events: none;
+}
+.menu-panel {
+  transition:
+    opacity 0.18s,
+    display 0.18s allow-discrete;
+}
+@starting-style {
+  .menu-panel[data-open] {
+    opacity: 0;
+  }
+}
+.menu-open {
+  overflow: hidden;
+}
+.menu-open .topbar {
+  background: none;
+}
+.menu-open .topbar .btn {
+  visibility: hidden;
+}
+.menu-panel nav a {
+  display: flex;
+  align-items: center;
+  min-height: clamp(58px, 11 * var(--sv), 104px);
+  font: 700 clamp(2.125rem, min(12.4vw, 7.4 * var(--sv)), 4.25rem)/1 var(--show);
+  letter-spacing: -0.01em;
+  text-decoration: none;
+}
+.menu-panel .act {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.menu-panel .act .btn {
+  flex: none;
+}
+/* a ticket: card with two bites out of it where the stub tears off */
+.next-ticket {
+  --stub: 5.25rem;
+  --fill: var(--cream);
+  position: relative;
+  display: flex;
+  min-height: 60px;
+  color: var(--navy);
+  text-decoration: none;
+  isolation: isolate;
+  transition: transform 0.16s var(--out);
+}
+.next-ticket::before,
+.sheet .tier::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--fill);
+  --x: calc(100% - var(--stub));
+  -webkit-mask:
+    radial-gradient(circle 7px at var(--x) 0, #0000 97%, #000) top / 100% 51% no-repeat,
+    radial-gradient(circle 7px at var(--x) 100%, #0000 97%, #000) bottom / 100% 51% no-repeat;
+  mask:
+    radial-gradient(circle 7px at var(--x) 0, #0000 97%, #000) top / 100% 51% no-repeat,
+    radial-gradient(circle 7px at var(--x) 100%, #0000 97%, #000) bottom / 100% 51% no-repeat;
+  border-radius: 10px;
+  transition: background-color 0.16s;
+}
+.next-ticket span {
+  flex: 1;
+  display: grid;
+  align-content: center;
+  padding: 0 18px 0 20px;
+  font: 700 1.1875rem/1.1 var(--show);
+  white-space: nowrap;
+}
+.next-ticket small {
+  font: 500 0.9375rem/1.25 var(--read);
+}
+.next-ticket i {
+  width: var(--stub);
+  display: grid;
+  place-items: center;
+  font: 700 1.125rem/1 var(--show);
+  border-left: 2px dotted #13206b73;
+  margin: 10px 0;
+}
+.next-ticket:active {
+  transform: scale(0.97);
+}
+@media (hover: hover) and (pointer: fine) {
+  .topbar .links a:hover {
+    color: var(--gold);
+  }
+  .next-ticket:hover {
+    --fill: var(--white);
+  }
+}
+@media (max-width: 68.6875em) {
+  .topbar .links a:last-child {
+    display: none;
+  }
+}
+@media (max-width: 899px) {
+  .topbar {
+    height: 60px;
+  }
+  .topbar .links {
+    display: none;
+  }
+  .topbar .logo {
+    margin-right: auto;
+    font-size: 1.5rem;
+  }
+  .topbar .logo img {
+    width: 36px;
+    height: 36px;
+  }
+  .topbar .burger {
+    display: block;
+  }
+  .topbar .btn {
+    position: absolute;
+    right: calc(var(--edge) + min(3.9rem, 24vw));
+    min-height: 44px;
+    padding: 0 16px;
+  }
+  .next-ticket {
+    --stub: 4.25rem;
+  }
+  .next-ticket span {
+    padding: 0 8px 0 16px;
+  }
+  .next-ticket i {
+    font-size: 1.0625rem;
+  }
+}
+@media (max-width: 429px) {
+  .next-ticket {
+    --stub: 4.5rem;
+  }
+  .next-ticket span {
+    padding: 0 8px 0 15px;
+  }
+}
+@media (max-width: 379px) {
+  .next-ticket {
+    --stub: 4.125rem;
+  }
+  .next-ticket span {
+    padding: 0 4px 0 12px;
+    font-size: 1.0625rem;
+  }
+  .next-ticket small {
+    font-size: 0.9375rem;
+  }
+  .next-ticket i {
+    font-size: 1rem;
+  }
+}
+@media (max-width: 359px) {
+  .next-ticket {
+    --stub: 4.25rem;
+  }
+}
+@media (max-height: 460px) and (max-width: 899px) {
+  .menu-panel {
+    padding-top: 64px;
+  }
+  .menu-panel nav {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}
+/* a phone turned sideways keeps the menu beside the name, clear of the photos */
+@media (max-width: 899px) and (min-aspect-ratio: 11/10) {
+  .topbar .logo {
+    margin-right: 26px;
+  }
+  .topbar .btn {
+    right: var(--edge);
+  }
+}
+
+/* a small message at the bottom of the page, for news that did not come from a press */
+.notice {
+  position: fixed;
+  z-index: 30;
+  inset: auto 16px calc(16px + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: fit-content;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 10px 10px 10px 20px;
+  border-radius: 10px;
+  background: var(--cream);
+  color: var(--navy);
+  box-shadow: var(--float);
+}
+.notice .btn {
+  min-height: 44px;
+  padding: 0 18px;
+  font-size: 1.0625rem;
+}
+/* index.html has these words for when the page cannot start. They wait, so nobody else sees them */
+.waiting {
+  min-height: 100vh;
+  padding: 72px var(--edge);
+  color: var(--cream);
+  background: var(--navy);
+  font-size: 1.25rem;
+}
+.waiting p {
+  max-width: 30em;
+  animation: show 0.3s 7s both;
+}
+@keyframes show {
+  from {
+    visibility: hidden;
+    opacity: 0;
+  }
+}
+/* a part of the page that could not load */
+.section-error {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  padding: 72px var(--edge);
+  text-align: center;
+}
+/* too narrow for the name and the button next to each other: the button says the name as well */
+@media (max-width: 19.3em) {
+  .topbar .logo span {
+    transition: opacity 0.18s;
+  }
+  .topbar[data-far] .logo span {
+    opacity: 0;
+  }
+  .next-ticket span {
+    white-space: normal;
+  }
+  .next-ticket i {
+    flex: none;
+  }
+}

@@ -2,16 +2,11 @@
 // Edit this file to update content across the whole site.
 
 export const SITE = {
-  name: 'ALSA',
-  fullName: 'Auckland Lankan Students Association',
-  description:
-    "The student-run club for Sri Lankan students at the University of Auckland. Avurudu, the cricket match against AUIS, stein nights and a lot of kiribath. Everyone is welcome.",
+  fullPrice: 10, // Full membership in NZD. README, "Changing the price", lists the other places it is set
   email: 'uoa.alsa2020@gmail.com',
   instagram: 'https://instagram.com/uoa.alsa',
   instagramHandle: '@uoa.alsa',
   facebook: 'https://facebook.com/alsanz',
-  committeeYear: '2026',   // the year of the committee in TEAM below; change it when they do
-  fullPrice: 10,           // Full membership in NZD. README, "Changing the price", lists the other places it is set
   // Replace with your Stripe publishable key from Stripe Dashboard → Developers → API Keys
   stripeKey: 'pk_test_51TQJK7KtECflMRWtFDN5ENA7AaCY6U4nqrNOeumNi0UVtcKCrv30FOkujDmfp4j33qbrq9at1dioXMN0abHrvLMy00lT3HUDlp',
   // Paste your Google Apps Script web app URL here after deploying (see README / setup instructions)
@@ -22,108 +17,102 @@ export const SITE = {
 export const FULL_PRICE = `NZD $${SITE.fullPrice}`;
 
 // ─── Navigation ──────────────────────────────────────────────────────────────
+// Each goes to a section by its id. A link to #contact works too: it opens the message form.
 export const NAV_LINKS = [
-  { label: 'About', href: '#about' },
-  { label: 'Events', href: '#events' },
-  { label: 'Gallery', href: '#gallery' },
-  { label: 'Team', href: '#team' },
-  { label: 'Contact', href: '#contact' },
+  { label: 'Coming up', href: '#events' },
+  { label: 'Photos', href: '#gallery' },
+  { label: 'First time?', href: '#about' },
+  { label: 'Who runs it', href: '#team' },
 ];
 
-// Every section the page scrolls through, in page order. The nav highlights a link only when
-// the section in view is one of NAV_LINKS; on the others (join, faq, ...) nothing is lit.
-export const PAGE_SECTIONS = ['home', 'about', 'events', 'gallery', 'join', 'faq', 'team', 'sponsors', 'contact'];
-
-// ─── Hero: the scroll story ───────────────────────────────────────────────────
-// HERO_CHAPTERS: the big words as the hero scrolls. Every title is THREE short lines separated by "|"
-// (phones stack them; the desktop card runs them together), and `accent` is the number of the line shown in
-// gold (0 is the first). Keep each line short (about nine characters) so it fits a phone at poster size.
-// `text` is the line under the title ('' means SITE.description); `short` is the version phones show.
-export const HERO_CHAPTERS = [
-  { title: 'A home|away from|home.',      accent: 1, text: '', short: 'The student-run club for Sri Lankan students at the University of Auckland.' },
-  { title: 'Meet|your|people.',           accent: 1, text: 'Seniors who remember their first week look out for new arrivals.' },
-  { title: 'Celebrate|with|us.',          accent: 1, text: 'Avurudu games, Raaga on stage and kiribath.' },
-  { title: 'Cricket,|futsal,|karaoke.',   accent: 1, text: 'Plus the match against AUIS, and a stein or two.' },
-  { title: 'Come|along|too.',             accent: 1, text: `Full membership is ${FULL_PRICE} until 31 December. Social is free.` },
-];
-
-// HERO_WALL: four columns of photographs that drift past the card (phones show the first three). The
-// photos can be from any year. Each of the 24 slots is a DIFFERENT photograph: a file in src/Photos that starts with "hero-".
-// `ar` is the tile's shape: 4 / 5 (portrait), 1 / 1 (square) or 4 / 3 (landscape). Pick bright, busy shots,
-// big groups in landscape. Keep six tiles per column, and keep each column's shapes adding up to at least
-// 6.2 (portrait 1.25, square 1, landscape 0.75) so the columns always cover the screen.
-const P = '4 / 5', S = '1 / 1', L = '4 / 3';
-const TILE = {
-  futsalCrowd:   { photo: 'hero-futsal-crowd.jpg',    ar: L, alt: 'The whole futsal turnout lined up on the rooftop court, about sixty people in red, white and black' },
-  futsalCircle:  { photo: 'hero-futsal-circle.jpg',   ar: S, alt: 'A circle of ALSA members on the futsal court listening to a speaker with a microphone' },
-  futsal:        { photo: 'hero-futsal.jpg',          ar: P, alt: 'Futsal players cheering with their arms raised' },
-  futsalStands:  { photo: 'hero-futsal-stands.jpg',   ar: S, alt: 'A crowd of futsal players and ALSA members mingling beside the registration table' },
-  futsalPlayers: { photo: 'hero-futsal-players.jpg',  ar: P, alt: 'Futsal players in red shirts gathered round a speaker on the court' },
-  cricket:       { photo: 'hero-cricket.jpg',         ar: P, alt: 'Cricketers in blue raising their bats in celebration' },
-  cricketThree:  { photo: 'hero-cricket-three.jpg',   ar: S, alt: 'Three ALSA members in hoodies smiling at the cricket day' },
-  cricketWalk:   { photo: 'hero-cricket-walk.jpg',    ar: S, alt: 'Three ALSA cricketers in blue walking off the pitch in the sun' },
-  basketball:    { photo: 'hero-basketball.jpg',       ar: L, alt: 'A ten-person ALSA basketball team in colourful jerseys posing with the ball (2023 tournament)' },
-  meetCircle:    { photo: 'hero-meet-circle.jpg',     ar: L, alt: 'A big circle of students playing a game under the trees at the Meet and Greet' },
-  meetReaders:   { photo: 'hero-meet-readers.jpg',    ar: P, alt: 'Students in a close group reading cards together at the Meet and Greet' },
-  meetGirls:     { photo: 'hero-meet-girls.jpg',      ar: S, alt: 'Four friends posing together with the Meet and Greet crowd behind them' },
-  flag:          { photo: 'hero-flag.jpg',            ar: P, alt: 'Two ALSA members holding up the Sri Lankan flag at the Meet and Greet' },
-  flagTrio:      { photo: 'hero-flag-trio.jpg',       ar: L, alt: 'Three ALSA members holding the Sri Lankan flag in front of the Meet and Greet crowd' },
-  threeGuys:     { photo: 'hero-three-guys.jpg',      ar: P, alt: 'Three ALSA members smiling together, one in a Sri Lanka cricket shirt' },
-  waka:          { photo: 'hero-waka.jpg',            ar: P, alt: 'Two ALSA members in life jackets on the beach before the waka ama race' },
-  wakaCrew:      { photo: 'hero-waka-crew.jpg',       ar: S, alt: 'ALSA members in bright life jackets holding paddles, laughing before the waka ama race' },
-  wakaCrowd:     { photo: 'hero-waka-crowd.jpg',      ar: S, alt: 'A huddle of ALSA members in life jackets at the waka ama race' },
-  wakaBoats:     { photo: 'hero-waka-boats.jpg',      ar: L, alt: 'A waka ama crew paddling across the harbour with the city behind' },
-  wakaBeach:     { photo: 'hero-waka-beach.jpg',      ar: S, alt: 'Two ALSA members in life jackets smiling on the beach' },
-  wakaPaddles:   { photo: 'hero-waka-paddles.jpg',    ar: P, alt: 'A crowd of paddlers in life jackets on the sunny waka ama race grounds' },
-  bouquet:       { photo: 'hero-bouquet.jpg',         ar: P, alt: 'Three ALSA members holding the bouquets they made' },
-  bouquetCrowd:  { photo: 'hero-bouquet-crowd.jpg',   ar: S, alt: 'ALSA members crowded round a table making flower bouquets' },
-  cricket2022:   { photo: 'hero-cricket-2022.jpg',    ar: P, alt: 'Two ALSA cricketers in blue jerseys laughing together (2022 match against AUIS)' },
+// ─── Hero ─────────────────────────────────────────────────────────────────────
+// The first screen. The three greetings take turns, each for the same time, and the last word of the quote
+// changes with them ("You had us at vanakkam."). Get any change to the Sinhala or Tamil checked by a reader.
+// `photos` run on the strips of film: the first on the left strip, the second on the right one, and so on.
+// `y` is the part of the photo to keep, from 0 (top) to 100 (bottom).
+export const HERO = {
+  greetings: [
+    { word: 'Hello', lang: 'en', said: 'hello' },
+    { word: 'ආයුබෝවන්', lang: 'si', said: 'ayubowan' },
+    { word: 'வணக்கம்', lang: 'ta', said: 'vanakkam' },
+  ],
+  intro: 'We’re the Sri Lankan club at Auckland Uni.',
+  photos: [
+    { photo: 'circle22', y: 45 },
+    { photo: 'row26a', y: 28 },
+    { photo: 'sign25', y: 46 },
+    { photo: 'team22', y: 50 },
+    { photo: 'boats', y: 60 },
+    { photo: 'nine25', y: 40 },
+    { photo: 'limes26', y: 40 },
+    { photo: 'bibs', y: 50 },
+    { photo: 'team25', y: 75 },
+    { photo: 'band72', y: 70 },
+    { photo: 'race22', y: 60 },
+    { photo: 'seven25', y: 40 },
+  ],
 };
-export const HERO_WALL = [
-  [TILE.futsalCrowd, TILE.flag,      TILE.wakaCrew,  TILE.cricket,   TILE.basketball, TILE.cricket2022],
-  [TILE.meetCircle,  TILE.futsal,    TILE.wakaCrowd, TILE.threeGuys, TILE.futsalStands, TILE.wakaPaddles],
-  [TILE.bouquet,     TILE.futsalCircle, TILE.wakaBoats, TILE.cricketWalk, TILE.waka,    TILE.meetGirls],
-  [TILE.wakaBeach,   TILE.flagTrio,  TILE.bouquetCrowd, TILE.futsalPlayers, TILE.meetReaders, TILE.cricketThree],
+
+// ─── The year ─────────────────────────────────────────────────────────────────
+// What usually happens when, shown as tickets. As soon as an event in EVENTS (below) has a date, its own ticket
+// takes the place of the matching stop here. The two are matched by a shared word, such as "futsal".
+// `at` finishes the sentence "See you at ...". `photo` is a name in src/data/photos.js, and `crop` says which
+// part to keep and how close to come ("x y zoom") on the big ticket, on a small one (laptop) and on a phone.
+// `phone` is only for a photo that needs its own cut when it is the big ticket on a phone.
+// `bigPhoto` is for a stop whose photo is too tall for the big ticket.
+export const YEAR_LINE = [
+  {
+    month: 3, when: 'March', name: 'Meet and Greet', at: 'the Meet and Greet',
+    text: 'The first hangout of the year, before lectures get busy.',
+    photo: 'band25', crop: { big: '50% 10% 1.14', long: '45% 92% 1.35', tall: '58% 52% 1.3', phone: '50% 47% 1.12' },
+  },
+  {
+    month: 4, when: 'April', name: 'Avurudu and Puthandu', at: 'Avurudu and Puthandu',
+    text: 'Sinhala and Tamil New Year. Rabaan drumming and games all evening.',
+    photo: 'limes24c', crop: { big: '100% 40% 1.3', long: '100% 33% 1.65', tall: '62% 32% 1.55' },
+  },
+  {
+    month: 8, when: 'August', name: 'Futsal', at: 'the futsal',
+    text: 'Some years it has been basketball and netball instead.',
+    photo: 'nine', crop: { big: '50% 55%', long: '50% 52%', tall: '46% 60%' },
+  },
+  {
+    month: 9, when: 'September', name: 'Cricket', at: 'the cricket',
+    text: 'The match against the Indian Society. In 2026 it was a tri series.',
+    photo: 'triall', crop: { big: '54% 56% 1.16', long: '50% 72% 1.14', tall: '58% 62% 1.14' },
+  },
+  {
+    month: 10, when: 'October', name: 'One Last Stein', at: 'the last stein',
+    text: 'A themed night out. Past themes: Coachella, the jungle, angels and devils.',
+    photo: 'boothstrip', bigPhoto: 'boothwide', crop: { big: '50% 50%', long: '50% 77% 1.08', tall: '50% 50%' },
+  },
 ];
 
-// ─── About pillars ───────────────────────────────────────────────────────────
-export const PILLARS = [
-// icon: key into the PILLAR_ICONS map in About.jsx (custom SVG line icons)
-  {
-    icon: 'lamp',
-    title: 'Culture',
-    text: 'Avurudu games, Raaga on stage and kiribath. The things you would be doing at home this time of year, done here.',
-  },
-  {
-    icon: 'people',
-    title: 'Someone who has been there',
-    text: 'Seniors who remember their own first week look out for the people just arriving, so nobody starts uni in a new country on their own.',
-  },
-  {
-    icon: 'cap',
-    title: 'Study',
-    text: 'Study groups, course advice and career leads from students a year or two ahead of you.',
-  },
-  {
-    icon: 'cricket',
-    title: 'Sport and nights out',
-    text: 'The cricket match against AUIS, futsal, karaoke you might regret and steins you won\'t.',
-  },
+// ─── First time? ──────────────────────────────────────────────────────────────
+// Five worries and what the club writes back, a sentence to a line. Keep it at five short ones: on a phone the picked one
+// is in the chat and the other four lie in a block of two by two. The first sentence of an answer is set big there.
+// `x` and `y` (in %) say which part of the photo to keep.
+export const WORRIES = [
+  { worry: 'I don’t know anyone.', reply: ['Neither did we.', 'Stay an hour and you’ll have a group chat.'], photo: 'table20', x: 30, y: 0 },
+  { worry: 'I’m not Sri\u00a0Lankan.', reply: ['Come anyway.', 'Any student can join.'], photo: 'crewcircle', y: 50 },
+  { worry: 'I’m terrible at cricket.', reply: ['Someone has to keep score.'], photo: 'trisit', y: 66 },
+  { worry: 'What does it cost?', reply: ['Social is free.', `Full is $${SITE.fullPrice} until 31\u00a0December, about two coffees.`], photo: 'bench25', x: 30, y: 0 },
+  { worry: 'What if I’m late?', reply: ['You’ll be early.', 'We run on Sri Lankan time.'], photo: 'crewsand', y: 54 },
 ];
 
 // ─── Events ───────────────────────────────────────────────────────────────────
-// id:            unique stable string (e.g. 'meet-greet-2026'). Used to dedupe email blasts —
-//               never reuse an id, never change it after a blast has been sent.
-// dateISO:       YYYY-MM-DD — drives the upcoming/past split automatically.
-// poster:        filename of the event poster inside src/event posters/ (square Instagram-post style works best).
-// eventbriteUrl: paste the Eventbrite event link if the event is ticketed — hovering the poster reveals a Buy Tickets overlay,
-//               clicking opens Eventbrite in a new tab. Leave as '' for free/non-ticketed events.
-// tickets:      optional array of ticket tiers shown directly on the event card, e.g.
-//                 [{ name: 'ALSA Member', price: 15 }, { name: 'Non-member', price: 20 }]
-//               Use `note` instead of `price` for non-numeric tiers (e.g. { name: 'Door sales', note: 'Cash only' }).
-//               Leave undefined or [] to hide the price list. Buying still happens on Eventbrite.
-// notifyMembers: set to true and run `npm run notify` to email all opted-in members about this event.
-//               Apps Script dedupes by id, so re-running notify after a blast is sent is a no-op.
+// Events with a date. The next one becomes the big ticket and the button in the hero, and goes away by itself
+// the day after. Without one, the site shows the next stop of YEAR_LINE.
+// id:            unique, never changed and never reused (e.g. 'meet-greet-2027'): it stops an email going out twice.
+// dateISO:       YYYY-MM-DD. Drives everything the page shows.
+// date, time:    as written in the email ("19 MAR", "6:00 PM").
+// photo:         optional name from src/data/photos.js for the ticket. Left out, it borrows the year line's photo.
+// poster:        optional file in src/event posters/. Adds a "See the poster" link.
+// eventbriteUrl: the Eventbrite link if there are tickets. Adds a "Get tickets" button.
+// tickets:       optional prices, e.g. [{ name: 'ALSA member', price: 10 }, { name: 'Door sales', note: 'cash only' }].
+// hidden:        true keeps it off the site.
+// notifyMembers: set to true and run `npm run notify` to email everyone who opted in. Apps Script remembers the
+//               id, so running it twice sends nothing twice.
 export const EVENTS = [
   {
     id: 'meet-greet-2026',
@@ -132,9 +121,7 @@ export const EVENTS = [
     time: '6:00 PM',
     title: 'Meet and Greet',
     location: 'Albert Park, Mt Eden',
-    tag: 'Social',
     description: 'The first hangout of the year. Meet the 2026 committee and a few people from your course before lectures get busy.',
-    color: 'blue',
     poster: 'Meet & Greet Event poster 2026.jpg',
     eventbriteUrl: '',
     notifyMembers: false,
@@ -146,9 +133,7 @@ export const EVENTS = [
     time: '6:00 PM',
     title: 'Sinhala & Tamil New Year: Avurudu 2026',
     location: 'B201 Atrium (Arts Building), UoA',
-    tag: 'Flagship',
-    description: 'Kiribath, rabaan drumming and aluth avurudu games all evening. Our biggest night of the year.',
-    color: 'gold',
+    description: 'Rabaan drumming and New Year games all evening. Our biggest night of the year.',
     poster: 'New Years Poster 2026.jpg',
     eventbriteUrl: '',
     notifyMembers: false,
@@ -160,9 +145,7 @@ export const EVENTS = [
     time: '7:00 PM',
     title: 'South Asian Club Movie Night',
     location: 'University of Auckland',
-    tag: 'Collab',
     description: 'A film on the big screen with the South Asian Club, snacks included. Come on your own or bring a friend.',
-    color: 'blue',
     poster: '',          // e.g. 'movienight.jpg' inside src/event posters/
     eventbriteUrl: '',    // paste Eventbrite event URL here when ticketed
     tickets: [
@@ -174,245 +157,347 @@ export const EVENTS = [
   },
 ];
 
-// ─── Team / Committee ─────────────────────────────────────────────────────────
-// face: where the person's face is in their photo, so the site can cut a round portrait around it.
-//   x = how far across the face's centre is (0 = left edge, 100 = right edge)
-//   y = how far down the face's centre is (0 = top, 100 = bottom)
-//   size = how wide the face is, as a % of the photo's width (a selfie is ~40, a full-length shot ~8)
-//   The portrait is cut from the full-size photo when the site builds, so it stays sharp.
-//   New member? Open their photo, estimate the three numbers, then check it in `npm run dev`.
+// ─── The committee ────────────────────────────────────────────────────────────
+// Shown team by team, everybody's photo the same size. Leave `role` out when the name of the team already says it.
+// The photo comes from src/Photos/team/ and is added with `npm run portrait` (see README.md). Somebody without a photo
+// gets the first letter of their name.
 export const TEAM = [
-  { name: 'Binuk',     role: 'President',             group: 'Executive Committee', photo: 'Binuk.jpg',     face: { x: 51, y: 52, size: 21 } },
-  { name: 'Kalishika', role: 'Vice President',        group: 'Executive Committee', photo: 'Kalshika.JPG',  face: { x: 37, y: 25, size: 50 } },
-  { name: 'Thisas',    role: 'Secretary',             group: 'Executive Committee', photo: 'Thisas.jpg',    face: { x: 52, y: 36, size: 11 } },
-  { name: 'Lakindu',   role: 'Marketing Manager',     group: 'Managers',   photo: 'Lakindu.jpg',   face: { x: 21, y: 43, size: 7 } },
-  { name: 'Shazana',   role: 'Events Manager',        group: 'Managers',   photo: 'Shazana.jpeg',  face: { x: 49, y: 29, size: 9 } },
-  { name: 'Dinith',    role: 'Finance Manager',       group: 'Managers',   photo: 'Dinith.jpeg',   face: { x: 49, y: 34, size: 15 } },
-  { name: 'Mahimi',    role: 'Events Co-ordinator',   group: 'Committee', photo: 'Mahimi.JPG',    face: { x: 53, y: 27, size: 21 } },
-  { name: 'Ravindu',   role: 'Events Co-ordinator',   group: 'Committee', photo: 'Ravindu.jpeg',  face: { x: 41, y: 57, size: 9 } },
-  { name: 'Misha',     role: 'Graphic Designer',      group: 'Committee', photo: 'Misha.jpg',     face: { x: 50, y: 48, size: 14 } },
-  { name: 'Sharon',    role: 'Graphic Designer',      group: 'Committee', photo: 'Sharon.jpeg',   face: { x: 47, y: 44, size: 30 } },
-  { name: 'Riveen',    role: 'Treasurer',             group: 'Committee', photo: 'Riveen.JPG',    face: { x: 36, y: 36, size: 27 } },
-  { name: 'Shakeel',   role: 'Treasurer',             group: 'Committee', photo: 'Shakeel.jpeg',  face: { x: 33, y: 45, size: 17 } },
-  { name: 'Shenan',    role: 'Junior Representative', group: 'Junior Reps', photo: 'Shenan.jpg',   face: { x: 47, y: 43, size: 16 } },
-  { name: 'Navik',     role: 'Junior Representative', group: 'Junior Reps', photo: 'Navik.jpg',    face: { x: 46, y: 26, size: 12 } },
-  { name: 'Chethani',  role: 'Junior Representative', group: 'Junior Reps', photo: 'Chethani.jpg', face: { x: 52, y: 40, size: 13 } },
+  {
+    team: 'Leadership',
+    people: [
+      { name: 'Binuk', role: 'President' },
+      { name: 'Kalishika', role: 'Vice President' },
+      { name: 'Thisas', role: 'Secretary' },
+    ],
+  },
+  {
+    team: 'Events',
+    people: [
+      { name: 'Shazana', role: 'Events Manager' },
+      { name: 'Mahimi', role: 'Events Co-ordinator' },
+      { name: 'Ravindu', role: 'Events Co-ordinator' },
+    ],
+  },
+  {
+    team: 'Marketing',
+    people: [
+      { name: 'Lakindu', role: 'Marketing Manager' },
+      { name: 'Misha', role: 'Graphic Designer' },
+      { name: 'Sharon', role: 'Graphic Designer' },
+    ],
+  },
+  {
+    team: 'Finance',
+    people: [
+      { name: 'Dinith', role: 'Finance Manager' },
+      { name: 'Riveen', role: 'Treasurer' },
+      { name: 'Shakeel', role: 'Treasurer' },
+    ],
+  },
+  {
+    team: 'Junior Representatives',
+    people: [
+      { name: 'Shenan' },
+      { name: 'Navik' },
+      { name: 'Chethani' },
+    ],
+  },
+];
+
+// Past committees, newest first. When a new committee takes over, add last year's here.
+export const PAST_COMMITTEES = [
+  {
+    year: 2025,
+    people: [
+      { name: 'Shenaya', role: 'Co-President' },
+      { name: 'Keerthi', role: 'Co-President' },
+      { name: 'Kalishika', role: 'Vice President' },
+      { name: 'Dimithri', role: 'Secretary' },
+      { name: 'Hariene', role: 'Events Manager' },
+      { name: 'Hakeem', role: 'Events Co-ordinator' },
+      { name: 'Thisas', role: 'Events Co-ordinator' },
+      { name: 'Dinith', role: 'Finance Manager' },
+      { name: 'Riveen', role: 'Treasurer' },
+      { name: 'Binu', role: 'Marketing Manager' },
+      { name: 'Lavindu', role: 'Graphic Designer' },
+      { name: 'Lakindu', role: 'Graphic Designer' },
+    ],
+  },
+  {
+    year: 2024,
+    people: [
+      { name: 'Herschelle', role: 'Co-President' },
+      { name: 'Dimithri', role: 'Co-President' },
+      { name: 'Vibhava', role: 'Vice President' },
+      { name: 'Keerthi', role: 'Vice President' },
+      { name: 'Joanne', role: 'Events Manager' },
+      { name: 'Ranudi', role: 'Events Co-ordinator' },
+      { name: 'Kalishika', role: 'Events Co-ordinator' },
+      { name: 'Jude', role: 'Finance Manager' },
+      { name: 'Revanka', role: 'Treasurer' },
+      { name: 'Nimna', role: 'Marketing Manager' },
+      { name: 'Mihini', role: 'Graphic Designer' },
+      { name: 'Vidu', role: 'Graphic Designer' },
+      { name: 'Dulmi', role: 'Junior Representative' },
+      { name: 'Dinith', role: 'Junior Representative' },
+      { name: 'Shenaya', role: 'Junior Representative' },
+    ],
+  },
+  {
+    year: 2023,
+    people: [
+      { name: 'Sammani', role: 'President' },
+      { name: 'Herschelle', role: 'Vice President' },
+      { name: 'Dimithri', role: 'Vice President' },
+      { name: 'Thisara', role: 'Secretary' },
+      { name: 'Jude', role: 'Treasurer' },
+      { name: 'Akitha', role: 'Events Manager' },
+      { name: 'Vibhava', role: 'Events Director' },
+      { name: 'Joanne', role: 'Events Co-ordinator' },
+      { name: 'Aaditha', role: 'Finance Director' },
+      { name: 'Keerthi', role: 'Sponsorship' },
+      { name: 'Araliya', role: 'Marketing Director' },
+      { name: 'Kaveya', role: 'Social Media' },
+      { name: 'Nimna', role: 'Graphic Designer' },
+    ],
+  },
+  {
+    year: 2022,
+    people: [
+      { name: 'Dineth', role: 'Co-President' },
+      { name: 'Nikhila', role: 'Co-President' },
+      { name: 'Annjala', role: 'Vice President' },
+      { name: 'Januek', role: 'Vice President' },
+      { name: 'Thisara', role: 'Treasurer' },
+      { name: 'Sammani', role: 'Events Manager' },
+      { name: 'Joanne', role: 'Social Media Manager' },
+    ],
+  },
+  {
+    year: 2021,
+    people: [
+      { name: 'Kusalei', role: 'President' },
+      { name: 'Chapa', role: 'Vice President' },
+      { name: 'Januek', role: 'Treasurer' },
+      { name: 'Dineth', role: 'Events Manager' },
+      { name: 'Nikhila', role: 'Social Media Manager' },
+    ],
+  },
+  {
+    year: 2020,
+    people: [
+      { name: 'Yasas', role: 'President' },
+      { name: 'Dinuki', role: 'Vice President' },
+      { name: 'Amanda', role: 'Secretary' },
+      { name: 'Githmi', role: 'Treasurer' },
+      { name: 'Wisura', role: 'Events Manager' },
+      { name: 'Savani', role: 'Social Media Manager' },
+    ],
+  },
 ];
 
 // ─── FAQ ──────────────────────────────────────────────────────────────────────
+// "The boring bits". An answer stays hidden until somebody opens the question. `bold` are the words that matter in it:
+// they must appear in the answer exactly.
+// The club's email address and the words "Send us a message" turn into links by themselves.
 export const FAQ = [
   {
-    q: 'Who can join ALSA?',
-    a: 'Any student with a connection to Sri Lanka. No connection but you like the food and the music? You can join too. Undergrads, postgrads, PhD and exchange students and alumni are all welcome.',
-  },
-  {
-    q: 'What\'s the difference between Full and Social membership?',
-    a: 'Full is ' + FULL_PRICE + ': every event, early registration, member discounts, an ALSA membership sticker and a vote at the AGM. Social is free: social events, the WhatsApp community and the monthly newsletter. Plenty of people start on Social and upgrade after their first event.',
+    q: 'What’s the difference between Full and Social membership?',
+    a: `Full is ${FULL_PRICE}: every event, early registration, member discounts, a membership sticker and a vote at the AGM, our yearly meeting. Social is free: social events, the WhatsApp community and the monthly newsletter. Plenty of people start on Social and upgrade after their first event.`,
+    bold: [FULL_PRICE, 'Social is free'],
   },
   {
     q: 'How long does Full membership last?',
-    a: 'From the day you pay until 31 December of that same year, whichever month you join. The earlier in the year you join, the more you get out of it. To stay a Full member, join again in the new year.',
-  },
-  {
-    q: 'How many events do you run each year?',
-    a: 'Usually 10 to 15. The big three are Avurudu, Raaga (our cultural night) and the food festival. Around them: cricket, welcome nights, study sessions and a stein or two.',
-  },
-  {
-    q: 'Can businesses sponsor ALSA?',
-    a: 'Yes. We work with Sri Lankan businesses, restaurants and brands around Auckland. Send a message through the contact form and we\'ll send you our sponsorship deck.',
-  },
-  {
-    q: 'I haven\'t started at uni yet. Can I still join?',
-    a: 'Yes. You don\'t need a student login: pick Social (it\'s free) and choose Not at uni yet. Questions before you arrive? Send us a message.',
+    a: 'From the day you pay until 31 December of that same year, whichever month you join. The earlier you join, the more you get out of it. To stay a Full member, join again in the new year.',
+    bold: ['until 31 December'],
   },
   {
     q: 'How do I pay, and do I get a receipt?',
     a: 'Full membership is paid by card on this page, through Stripe, and the receipt comes by email straight after. Social is free, so there is nothing to pay.',
+    bold: ['paid by card', 'receipt comes by email'],
   },
   {
     q: 'Can I get a refund?',
-    a: 'Yes. Email ' + SITE.email + ' within 14 days of paying and, as long as you haven\'t been to a members-only event yet, we\'ll refund the full $' + SITE.fullPrice + '.',
+    a: `Yes. Email ${SITE.email} within 14 days of paying and, as long as you haven’t been to a members-only event yet, we’ll refund the full $${SITE.fullPrice}.`,
+    bold: ['within 14 days', `refund the full $${SITE.fullPrice}`],
+  },
+  {
+    q: 'I haven’t started at uni yet. Can I still join?',
+    a: 'Yes. You don’t need a student login: pick Social (it’s free) and choose Not at uni yet. Questions before you arrive? Send us a message.',
+    bold: ['pick Social', 'Not at uni yet'],
+  },
+  {
+    q: 'Can businesses sponsor ALSA?',
+    a: 'Yes. We work with Sri Lankan businesses, restaurants and brands around Auckland. Send a message through the contact form and we’ll send you our sponsorship deck.',
+    bold: ['Yes', 'sponsorship deck'],
   },
 ];
 
 // ─── Sponsors ─────────────────────────────────────────────────────────────────
-// photo: filename inside src/sponsors/ — leave blank if no image yet
+// Their banners and logos, shown whole. To add one, put the picture in src/sponsors/ (a jpg, png or webp, at least
+// 1000 pixels wide if they have it) and give it a line here. Empty margins round a picture are cut off by themselves.
+// name:    as they write it.      picture: the file in src/sponsors/.
+// offers:  optional, what the banner says, for people who cannot see it.
+// logo:    true for a bare logo. It needs less room than a banner with words on it.
+// url:     optional, their website. The picture then links to it.
 export const SPONSORS = [
-  { name: 'Aaraksha',         photo: 'Aaraskha.jpeg' },
-  { name: 'Eco Air & Cargo',  photo: 'Eco Air & cargo.jpg' },
-  { name: 'Sithari Cars',     photo: 'Sithari Cars.jpg' },
-  { name: 'Sri Lanka NZ',     photo: 'SriLankaNZ.png' },
+  { name: 'Aarakshaa', picture: 'Aaraskha.jpeg', offers: 'insurance, loans, KiwiSaver, accountancy and tax. Phone 0800 0800 55' },
+  { name: 'Eco Air & Sea Cargo', picture: 'Eco Air & cargo.jpg', offers: 'parcels between Sri Lanka and New Zealand' },
+  { name: 'Sithari Cars', picture: 'Sithari Cars.jpg', logo: true },
+  { name: 'Sri Lanka NZ', picture: 'SriLankaNZ.png', logo: true },
 ];
 
-// ─── Gallery events ───────────────────────────────────────────────────────────
-// photo:    paste the Google Drive direct image URL for the cover photo.
-//   How to get it: right-click file in Drive → Share → Anyone with link → copy link.
-//   Then change the URL from:
-//     https://drive.google.com/file/d/FILE_ID/view
-//   to:
-//     https://drive.google.com/uc?export=view&id=FILE_ID
-// albumUrl: link to the full Google Drive/Photos folder for this event.
-// year:     used for the year-filter browser below the main grid.
-// The first entry is displayed larger as the featured/most recent event.
+// ─── Albums ───────────────────────────────────────────────────────────────────
+// Every past event, newest first. The photos section shows them by year, all events of a year at once.
+// photo:    its thumbnail, a name in src/data/photos.js. x and y (in %) say which part to keep, if the middle is wrong.
+// lead:     true shows this one big when the year has an odd number of events. Without it the newest is.
+// albumUrl: the event's folder in the shared PHOTOS folder on Drive. Leave it as '' if there is none.
 export const GALLERY_EVENTS = [
   // ── 2026 ──────────────────────────────────────────────────────────────────
-  // Dates were confirmed by the committee. albumUrl is the event's folder in the shared
-  // PHOTOS folder on Drive.
   {
     title: 'Quiz Night 2026',
     date: '16 September 2026',
-    year: 2026,
-    photo: 'src/Covers/Quiz Night 2026.jpg',
+    photo: 'quiz26',
+    y: 55,
     albumUrl: 'https://drive.google.com/drive/folders/16yyGLlpyVjRz7fOGOtOjFiVo-cmepOFs?usp=sharing',
   },
   {
     title: 'Cricket Tri Series 2026',
     date: '12 September 2026',
-    year: 2026,
-    photo: 'src/Covers/Cricket Tri Series 2026.jpg',
+    photo: 'huddle2',
+    y: 60,
+    lead: true,
     albumUrl: 'https://drive.google.com/drive/folders/1Y4lDWtTqG9VlYUnPgym1R3DYKfs4cybV?usp=sharing',
   },
   {
     title: 'Futsal 2026',
     date: '1 August 2026',
-    year: 2026,
-    photo: 'src/Covers/Futsal 2026.jpg',
+    photo: 'goalarms',
+    y: 80,
     albumUrl: 'https://drive.google.com/drive/folders/14EwzewyXrr9-iUTVyLlEEf2zItPaCATg?usp=sharing',
   },
   {
     title: 'Bouquet Making 2026',
     date: '5 June 2026',
-    year: 2026,
-    photo: 'src/Covers/Bouquet Making 2026.jpg',
+    photo: 'bouquet26',
+    y: 60,
     albumUrl: 'https://drive.google.com/drive/folders/1cxOC1ducG2dq77jgDJyUBcnS77J5TBdr?usp=sharing',
   },
   {
-    title: 'New Year\'s 2026',
+    title: 'Avurudu and Puthandu 2026',
     date: '24 April 2026',
-    year: 2026,
-    photo: 'src/Covers/New Years 2026.JPG',
+    photo: 'batikcrew',
     albumUrl: 'https://drive.google.com/drive/folders/1G5zkrxuQQCXWQ7CB1ELq3iF9ZhjVXq2d?usp=drive_link',
   },
   {
     title: 'Waka Ama 2026',
     date: '21 March 2026',
-    year: 2026,
-    photo: 'src/Covers/Waka ama 2026.JPG',
+    photo: 'crewtalk',
     albumUrl: 'https://drive.google.com/drive/folders/1-wjy8PCuMxG_vYRcMI-x0a7mxz5KMys5?usp=drive_link',
   },
   {
     title: 'Meet & Greet 2026',
     date: '19 March 2026',
-    year: 2026,
-    photo: 'src/Covers/Meet & Greet 2026.png',
+    photo: 'backs26',
+    y: 70,
     albumUrl: 'https://drive.google.com/drive/folders/1KvPq9WpwWGN3aouM9NQvXsYaLqZDhD2L?usp=drive_link',
   },
   // ── 2025 ──────────────────────────────────────────────────────────────────
   {
     title: 'One Last Stein 2025',
     date: '9 October 2025',
-    year: 2025,
-    photo: 'src/Covers/Stein 2025.jpg',
-    albumUrl: 'https://www.facebook.com/media/set/?set=a.122105249805051554&type=3&rdid=wcPqqDur6EEsX2hZ&share_url=https%3A%2F%2Fwww.facebook.com%2Fshare%2F1CQovLWwGv%2F%3Futm_source%3Dig%26utm_medium%3Dsocial%26utm_content%3Dlink_in_bio#',
+    photo: 'stein25',
+    albumUrl: 'https://www.facebook.com/media/set/?set=a.122105249805051554&type=3',
   },
   {
     title: 'ALSA vs AUIS Cricket 2025',
     date: '21 September 2025',
-    year: 2025,
-    photo: 'src/Covers/ALSA vs AUIS Cricket 2025.jpg',
+    photo: 'stand',
+    y: 80,
+    lead: true,
     albumUrl: 'https://drive.google.com/drive/folders/1Y4jBAwib2SpikPqohL4-ERHxTh26FKvE?usp=sharing',
   },
   {
     title: 'Futsal Tournament 2025',
     date: '24 August 2025',
-    year: 2025,
-    photo: 'src/Covers/Futsal Tournament 2025.jpg',
+    photo: 'white25',
+    y: 76,
     albumUrl: 'https://drive.google.com/drive/folders/1_XnPlPDwBIuF52OzLH0GfCis8ra3zuRf?usp=sharing',
   },
   {
-    title: 'New Year\'s 2025',
+    title: 'Avurudu and Puthandu 2025',
     date: '10 April 2025',
-    year: 2025,
-    photo: 'src/Covers/New Year\'s 2025.jpg',
+    photo: 'crowd25',
     albumUrl: 'https://drive.google.com/drive/folders/1XzYyu85doL_qFkdn-67p_AEu8cSMsTPs?usp=sharing',
   },
   {
     title: 'Meet & Greet 2025',
     date: '13 March 2025',
-    year: 2025,
-    photo: 'src/Covers/Meet & Greet 2025.jpg',
+    photo: 'rotunda25',
     albumUrl: 'https://drive.google.com/drive/folders/1guWuNBB0sAniAPN8iqs9X8eRLHMVQeId?usp=sharing',
   },
   // ── 2024 ──────────────────────────────────────────────────────────────────
   {
     title: 'Into the Jungle 2024',
     date: '10 October 2024',
-    year: 2024,
-    photo: 'src/Covers/Stein 2024.jpg',
+    photo: 'party15',
+    y: 60,
     albumUrl: 'https://drive.google.com/drive/folders/1TSpH-SA_d90ogWobg9iYQtWAD9rPCmNE?usp=sharing',
   },
   {
     title: 'ALSA vs AUIS Cricket 2024',
     date: '22 September 2024',
-    year: 2024,
-    photo: 'src/Covers/ALSA vs AUIS 2024.jpg',
+    photo: 'line24',
+    lead: true,
     albumUrl: 'https://drive.google.com/drive/folders/1Fi_yw1JHrNOMOi9uNFf1jUlhTNxnBfqz?usp=sharing',
   },
   {
     title: 'Karaoke Night 2024',
     date: '24 July 2024',
-    year: 2024,
-    photo: 'src/Covers/Karoke Night 2024.jpg',
+    photo: 'karaoke24',
     albumUrl: '',
   },
   {
-    title: 'New Year\'s 2024',
+    title: 'Avurudu and Puthandu 2024',
     date: '7 May 2024',
-    year: 2024,
-    photo: 'src/Covers/New Years 2024.jpg',
+    photo: 'ball24',
     albumUrl: 'https://drive.google.com/drive/folders/1p-y4HxmBtm3cS-Mqv6zF4AGgEsh1opDW?usp=sharing',
   },
   {
     title: 'Meet & Greet 2024',
     date: '6 March 2024',
-    year: 2024,
-    photo: 'src/Covers/Meet & Greet 2024.jpg',
+    photo: 'sign24',
     albumUrl: '',
   },
   // ── 2023 ──────────────────────────────────────────────────────────────────
   {
     title: 'Angels & Devils 2023',
     date: '28 September 2023',
-    year: 2023,
-    photo: 'src/Covers/Stein 2023.jpg',
+    photo: 'lights168',
     albumUrl: 'https://drive.google.com/drive/folders/1F9_FhpONUmC9ZpludoKwCkSQ88XBLXW0?usp=sharing',
   },
   {
     title: 'Netball & Basketball Tournament 2023',
     date: '23 July 2023',
-    year: 2023,
-    photo: 'src/Covers/Basketball 2023.jpg',
+    photo: 'netball23',
     albumUrl: 'https://drive.google.com/drive/folders/1xkYXo1ccdu_1ki3tsGAlsx3A97i7FoTR?usp=sharing',
   },
   {
     title: 'Baila Party 2023',
     date: '20 May 2023',
-    year: 2023,
-    photo: 'src/Covers/Baila party 2023.jpg',
+    photo: 'baila23',
     albumUrl: 'https://drive.google.com/drive/folders/1MC6x6JKu5DSX0UcTDdD-WrXwLemo4hPP?usp=sharing',
   },
   {
-    title: 'New Year\'s 2023',
+    title: 'Avurudu and Puthandu 2023',
     date: '26 April 2023',
-    year: 2023,
-    photo: 'src/Covers/New Years 2023.jpg',
+    photo: 'ny23',
     albumUrl: 'https://drive.google.com/drive/folders/1nsC_tpxee731HY82oq9I1AYE6K1ByrQI?usp=sharing',
   },
   {
     title: 'ALSA vs AUIS Cricket 2023',
     date: '26 April 2023',
-    year: 2023,
-    photo: 'src/Covers/ALSA vs AUIS 2023.jpg',
+    photo: 'cricket23',
     albumUrl: 'https://drive.google.com/drive/folders/1BIlKUgbSNVzRW1A3nb1uG0xugKlyxcPo?usp=sharing',
   },
 
@@ -420,77 +505,63 @@ export const GALLERY_EVENTS = [
   {
     title: 'Coachella 2022',
     date: '16 September 2022',
-    year: 2022,
-    photo: 'src/Covers/Stein 2022.jpg',
+    photo: 'booth153',
     albumUrl: 'https://drive.google.com/drive/folders/1mZ0iBsYftcEgvuyFN3yxpkZGcSyun4Hg?usp=sharing',
   },
   {
     title: 'Basketball & Netball Tournament 2022',
     date: '23 July 2022',
-    year: 2022,
-    photo: 'src/Covers/Basketball 2022.jpg',
+    photo: 'hoops22',
     albumUrl: 'https://drive.google.com/drive/folders/1-5384JLvDJG3sMeyv77CoOPYJmuoFxGd?usp=sharing',
   },
   {
-    title: 'New Year\'s 2022',
+    title: 'Avurudu and Puthandu 2022',
     date: '18 May 2022',
-    year: 2022,
-    photo: 'src/Covers/New Years 2022.jpg',
+    photo: 'all22',
+    y: 100,
     albumUrl: 'https://drive.google.com/drive/folders/1PbTpopivIIF9avne-X8P-tskbLj65cFw?usp=sharing',
   },
   {
     title: 'ALSA vs AUIS Cricket 2022',
     date: '2 April 2022',
-    year: 2022,
-    photo: 'src/Covers/ALSA vs AUIS 2022.jpg',
+    photo: 'both22',
+    y: 45,
     albumUrl: 'https://drive.google.com/drive/folders/1xr-JQO-FJHr1TPuUoyRhfWGclTj0LIQN?usp=sharing',
   },
   // ── 2021 ──────────────────────────────────────────────────────────────────
   {
-    title: 'New Year\'s 2021',
+    title: 'Avurudu and Puthandu 2021',
     date: '31 March 2021',
-    year: 2021,
-    photo: 'src/Covers/New Years 2021.jpg',
+    photo: 'ny21',
+    y: 30,
     albumUrl: '',
   },
   // ── 2020 ──────────────────────────────────────────────────────────────────
   {
     title: 'Meet & Greet 2020',
     date: '5 August 2020',
-    year: 2020,
-    photo: 'src/Covers/Meet & Greet 2020.jpg',
+    photo: 'knot20',
     albumUrl: 'https://drive.google.com/drive/folders/1ZtDQ3m7RFdo-VDd_GQgtzdoOqmMxrCiv?usp=sharing',
   }
 ];
 
-// ─── Membership tiers ────────────────────────────────────────────────────────
+// ─── Membership ───────────────────────────────────────────────────────────────
+// The two ways in, in the order the form shows them. The price is `fullPrice` at the top of this file.
 export const MEMBERSHIP_TIERS = [
   {
-    id: 'full',
-    badge: 'Full',
-    price: `$${SITE.fullPrice}`,
-    pricePrefix: 'NZD ',
-    term: 'From the day you pay until 31\u00a0December',
-    perks: [
-      'Every ALSA event',
-      'Early registration for events',
-      'Member discounts',
-      'A vote at the AGM (annual general meeting)',
-      'An ALSA membership sticker',
-    ],
+    id: 'social',
+    name: 'Social',
+    price: 'Free',
+    summary: 'Social events, the WhatsApp community and the monthly newsletter',
+    button: 'Join for free',
   },
   {
-    id: 'social',
-    badge: 'Social',
-    price: '$0',
-    pricePrefix: '',
-    term: 'Free, nothing to pay',
-    perks: [
-      'Social events',
-      'The ALSA WhatsApp community',
-      'The monthly newsletter',
-      'No vote at the AGM',
-    ],
+    id: 'full',
+    name: 'Full',
+    price: `$${SITE.fullPrice}`,
+    period: 'until 31 December',
+    summary: 'Every event, early registration, member discounts, a membership sticker and a vote at the AGM',
+    button: 'Full member',
   },
 ];
 
@@ -505,7 +576,6 @@ export const UNIVERSITIES = [
   'Not at uni yet',
 ];
 
-// The next two are for students who are not at the University of Auckland (UoA uses uoaProgrammes.js).
 export const STUDY_YEARS = [
   '1st Year', '2nd Year', '3rd Year', '4th Year', '5th Year',
   'Postgraduate', 'PhD', 'Alumni',
@@ -514,35 +584,4 @@ export const STUDY_YEARS = [
 export const FIELDS_OF_STUDY = [
   'Engineering', 'Science', 'Commerce', 'Medical and Health Sciences',
   'Law', 'Arts', 'Architecture', 'Education', 'Other',
-];
-
-// ─── Contact info ─────────────────────────────────────────────────────────────
-// icon: SVG key — 'email' | 'instagram' | 'facebook'
-export const CONTACT_INFO = [
-  { icon: 'email',     label: 'Email',     value: SITE.email,           href: `mailto:${SITE.email}`, external: false },
-  { icon: 'instagram', label: 'Instagram', value: SITE.instagramHandle, href: SITE.instagram,           external: true },
-  { icon: 'facebook',  label: 'Facebook',  value: SITE.fullName,        href: SITE.facebook,            external: true },
-];
-
-// ─── Footer navigation ────────────────────────────────────────────────────────
-export const FOOTER_NAV = [
-  {
-    heading: 'Explore',
-    links: [
-      { label: 'Home', href: '#home' },
-      { label: 'About', href: '#about' },
-      { label: 'Events', href: '#events' },
-      { label: 'Gallery', href: '#gallery' },
-      { label: 'Team', href: '#team' },
-      { label: 'Sponsors', href: '#sponsors' },
-    ],
-  },
-  {
-    heading: 'Get involved',
-    links: [
-      { label: 'Join ALSA', href: '#join' },
-      { label: 'Sponsor ALSA', href: '#contact' },
-      { label: 'FAQ', href: '#faq' },
-    ],
-  },
 ];

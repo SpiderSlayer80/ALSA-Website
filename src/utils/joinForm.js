@@ -2,9 +2,9 @@
 // like, which answers are required, how choices knock on to other answers, the draft kept in sessionStorage,
 // the exact payload sent to the Apps Script (its keys are the Members sheet's columns; see apps-script.gs), and
 // the order things happen in when somebody presses the last button.
-import { UNIVERSITIES, FULL_PRICE } from '../data/site';
+import { FULL_PRICE, SITE, UNIVERSITIES } from '../data/site';
 import { stagesFor, NOT_LISTED, isProgrammeChoice } from '../data/uoaProgrammes';
-import { isValidEmail } from './validation';
+import { BAD_EMAIL, isValidEmail } from './validation';
 import { membershipEnds } from './dates';
 import { postToScript, keepPending, clearPending } from './submit';
 import { takePayment, forgetPayment } from './payment';
@@ -29,19 +29,9 @@ export const EMPTY_FORM = {
   promoOptIn: false,   // opt-in to event announcement emails
 };
 
-// Control ids, so the first invalid field can be focused after a failed "Continue".
-export const FIELD_IDS = {
-  firstName: 'join-firstName',
-  lastName: 'join-lastName',
-  email: 'join-email',
-  university: 'join-university',
-  otherUni: 'join-otherUni',
-  upi: 'join-upi',
-  field: 'join-field',
-  otherProgramme: 'join-otherProgramme',
-  year: 'join-year',
-  gradYear: 'join-gradYear',
-};
+// Where somebody studies and what, in words: their own when they typed one instead of picking it from a list.
+export const universityOf = form => (form.university === ANOTHER_UNI ? form.otherUni.trim() : form.university);
+export const programmeOf = form => (form.field === NOT_LISTED ? form.otherProgramme.trim() : form.field);
 
 // Graduation year choices: this year and the next eight first, then the last six years for alumni.
 export function gradYearChoices(thisYear = new Date().getFullYear()) {
@@ -54,19 +44,19 @@ export function gradYearChoices(thisYear = new Date().getFullYear()) {
 // Where a UoA student is in their programme, in its own words (Part II, Stage I, Year 3...).
 export const stagesOf = form => stagesFor(form.field === NOT_LISTED ? '' : form.field);
 
-// What is wrong with step 2 (details): { fieldName: message }, empty when everything is fine.
+// What is wrong with step 2 (details): { key: message }, empty when everything is fine. The control of a key is "join-<key>".
 export function validateDetails(form) {
   const e = {};
   if (!form.firstName.trim()) e.firstName = 'Enter your first name.';
   if (!form.lastName.trim()) e.lastName = 'Enter your last name.';
   if (!form.email.trim()) e.email = 'Enter your email address.';
-  else if (!isValidEmail(form.email)) e.email = 'That email doesn\'t look right. Check for a missing @ or dot.';
+  else if (!isValidEmail(form.email)) e.email = BAD_EMAIL;
   if (!form.university) e.university = 'Choose where you study.';
   else if (form.university === ANOTHER_UNI && !form.otherUni.trim()) e.otherUni = 'Tell us which university.';
   if (form.atUoA === 'Yes') {
-    if (!form.upi.trim()) e.upi = 'Enter your UPI, for example lbal981.';
-    else if (!/^[a-z]+\d+$/i.test(form.upi.trim())) e.upi = 'A UPI is a few letters then numbers, like lbal981. Check it for typos.';
-    if (!form.field || !isProgrammeChoice(form.field)) e.field = 'Choose your programme from the list. Not there? Pick "My programme isn\'t listed".';
+    if (!form.upi.trim()) e.upi = 'Enter your UPI, for example abcd123.';
+    else if (!/^[a-z]+\d+$/i.test(form.upi.trim())) e.upi = 'A UPI is a few letters then numbers, like abcd123. Check it for typos.';
+    if (!form.field || !isProgrammeChoice(form.field)) e.field = 'Choose your programme from the list. Not there? Pick “My programme isn’t listed”.';
     else if (form.field === NOT_LISTED && !form.otherProgramme.trim()) e.otherProgramme = 'Type the name of your programme.';
     const st = stagesOf(form);
     if (!form.year || !st.options.some(o => o.value === form.year)) {
@@ -97,7 +87,6 @@ export function applyProgramme(form, value) {
 export function buildSignupPayload(form, membership, thisYear = new Date().getFullYear()) {
   const isUoA = form.atUoA === 'Yes';
   const paid = membership === 'full' ? 'Yes (via website)' : 'Social (Free)';
-  const programme = form.field === NOT_LISTED ? form.otherProgramme.trim() : form.field;
   return {
     firstName: form.firstName.trim(),
     lastName: form.lastName.trim(),
@@ -106,13 +95,13 @@ export function buildSignupPayload(form, membership, thisYear = new Date().getFu
     // UoA columns
     upi: isUoA ? form.upi : '',
     universityId: isUoA ? form.universityId : '',
-    fieldUoA: isUoA ? programme : '',
+    fieldUoA: isUoA ? programmeOf(form) : '',
     yearUoA: isUoA ? form.year : '',
     continuingNextYear: isUoA && form.gradYear ? (Number(form.gradYear) > thisYear ? 'Yes' : 'No') : '', // still a student next year
     gradYear: isUoA ? form.gradYear : '',
     paidUoA: isUoA ? paid : '',
     // other universities' columns
-    universityOther: !isUoA ? (form.university === ANOTHER_UNI ? form.otherUni.trim() : form.university) : '',
+    universityOther: !isUoA ? universityOf(form) : '',
     universityIdOther: !isUoA ? form.universityId : '',
     fieldOther: !isUoA ? form.field : '',
     yearOther: !isUoA ? form.year : '',
@@ -178,9 +167,10 @@ export async function completeSignup(data, { url, payment = null, storage, fetch
 export const DRAFT_KEY = 'alsaJoinDraft';
 const DRAFT_FIELDS = ['firstName', 'lastName', 'email', 'atUoA', 'university', 'otherUni', 'field', 'otherProgramme', 'year', 'gradYear', 'promoOptIn'];
 
-export function loadDraft(storage = window.sessionStorage) {
+// Reading window.sessionStorage throws in a browser that blocks storage, so it happens inside the try.
+export function loadDraft(storage) {
   try {
-    const raw = JSON.parse(storage.getItem(DRAFT_KEY) || 'null');
+    const raw = JSON.parse((storage ?? window.sessionStorage).getItem(DRAFT_KEY) || 'null');
     if (!raw || typeof raw !== 'object') return {};
     // a draft saved before the university options changed: drop the stale choice
     if (raw.fields && raw.fields.university && !UNIVERSITIES.includes(raw.fields.university)) {
@@ -193,31 +183,29 @@ export function loadDraft(storage = window.sessionStorage) {
   }
 }
 
-export function saveDraft(step, membership, form, storage = window.sessionStorage) {
+export function saveDraft(step, membership, form, storage) {
   try {
     const fields = {};
     DRAFT_FIELDS.forEach(k => { fields[k] = form[k]; });
-    storage.setItem(DRAFT_KEY, JSON.stringify({ step: Math.min(step, 2), selMem: membership, fields }));
+    (storage ?? window.sessionStorage).setItem(DRAFT_KEY, JSON.stringify({ step: Math.min(step, 2), selMem: membership, fields }));
   } catch { /* storage full or blocked: the draft is a convenience only */ }
 }
 
-export function clearDraft(storage = window.sessionStorage) {
-  try { storage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
+export function clearDraft(storage) {
+  try { (storage ?? window.sessionStorage).removeItem(DRAFT_KEY); } catch { /* ignore */ }
 }
 
 // ── Messages ──
-// Stripe's own card messages ("Your card number is incomplete.") are already plain language and are shown
-// as they are. Our own technical failures are replaced with something a person can act on.
-export function friendlyCardError(message, supportEmail) {
-  const m = `${message}`;
-  const technical = ['Card mount failed', 'Stripe init failed', 'Payment error', 'Stripe failed to load'].some(p => m.startsWith(p));
-  return technical ? `The secure card form couldn't load. Refresh the page and try again, or email ${supportEmail} and we'll sort it out.` : message;
-}
+// Said when Stripe's part of the form cannot start, whatever the reason. Mistakes in the card fields come in Stripe's
+// own words, which are plain enough.
+export const NO_CARD_FORM = `The secure card form couldn’t load. Refresh the page and try again, or email ${SITE.email} and we’ll sort it out.`;
 
-// The success message shown after joining. `saved` is false when the details did not reach the member list.
+// The success message shown after joining. `saved` is false when the details did not reach the member list. Only then
+// does somebody need the payment's reference: otherwise it is in the receipt.
 export function successNote(membership, paymentId, saved, supportEmail) {
   const note = membership === 'full'
-    ? `Your ${FULL_PRICE} payment went through${paymentId ? ` (Stripe ref ${paymentId})` : ''}. The receipt is on its way to your inbox. Your membership runs until ${membershipEnds()}.`
+    ? `Your ${FULL_PRICE} payment went through. The receipt is on its way to your inbox. Your membership runs until ${membershipEnds()}.`
     : 'Social membership is free, so there is nothing to pay.';
-  return saved ? note : `${note} One problem: your details didn't reach our member list, so email ${supportEmail} with your name and we'll add you by hand.`;
+  const proof = paymentId ? ` and this payment reference: ${paymentId}` : '';
+  return saved ? note : `${note} One problem: your details didn’t reach our member list. Email ${supportEmail} with your name${proof}, and we’ll add you by hand.`;
 }

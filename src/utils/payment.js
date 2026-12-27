@@ -1,4 +1,4 @@
-// Taking the membership payment without ever charging twice.
+// Taking the $10 payment without ever charging twice.
 //
 // Every payment that is started is remembered on this device until the member list has the sign-up (or for a
 // day). Pressing Pay again, even in a new tab or with a corrected email, asks Stripe about that payment first
@@ -8,8 +8,8 @@ import { deviceStorage } from './submit';
 export const ATTEMPT_KEY = 'alsaPayment';
 const ATTEMPT_HOURS = 24;
 
-const NOT_STARTED = 'The payment didn\'t start and nothing was charged. Try again in a minute.';
-const unsureMessage = supportEmail => `We couldn't tell whether the payment went through. Check your connection and press Pay again here: we look up this payment first, so it will not charge you twice. If you keep seeing this, email ${supportEmail}, and please don't pay on another phone or computer in the meantime.`;
+const NOT_STARTED = 'The payment didn’t start and nothing was charged. Try again in a minute.';
+const unsureMessage = supportEmail => `We couldn’t tell whether the payment went through. Check your connection and press Pay again here: we look up this payment first, so it will not charge you twice. If you keep seeing this, email ${supportEmail}, and please don’t pay on another phone or computer in the meantime.`;
 
 const tidy = text => String(text || '').normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
 // A client secret looks like "pi_123_secret_456"; the part before "_secret" is the payment's id.
@@ -17,10 +17,10 @@ const paymentIdOf = clientSecret => clientSecret.split('_secret')[0];
 
 // ── Payments started on this device: [{ email, name, clientSecret, at }] ──
 // `email` is the one the payment was started with, which Stripe also holds. `name` is the member's name.
-function readAttempts(storage, now = Date.now()) {
+function readAttempts(storage) {
   try {
     const list = JSON.parse(storage.getItem(ATTEMPT_KEY) || '[]');
-    return Array.isArray(list) ? list.filter(a => a?.clientSecret && now - a.at < ATTEMPT_HOURS * 3600000) : [];
+    return Array.isArray(list) ? list.filter(a => a?.clientSecret && Date.now() - a.at < ATTEMPT_HOURS * 3600000) : [];
   } catch { return []; }
 }
 function writeAttempts(storage, list) {

@@ -1,40 +1,39 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-NZ">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#0d2660" />
-    <meta name="description" content="ALSA is the student-run club for Sri Lankan students at the University of Auckland: Avurudu, Raaga, cricket, food festivals and stein nights. Join for NZD $10 until 31 December, or free as a Social member." />
-    <title>ALSA · Auckland Lankan Students Association</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>ALSA, the Sri Lankan students’ club at the University of Auckland</title>
+    <meta name="description" content="Avurudu and Puthandu, cricket, futsal, waka ama, quiz nights and a themed night out every year. Any student can join ALSA: Social membership is free, Full is NZD $10 until 31 December." />
+    <meta name="theme-color" content="#0f1955" />
+    <link rel="canonical" href="https://alsa-website-chi.vercel.app/" />
+    <link rel="icon" type="image/png" href="/logo-lion.png" />
+    <link rel="apple-touch-icon" href="/logo-lion.png" />
+    <link rel="preload" href="/src/fonts/yaldevi-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/src/fonts/hanken-latin.woff2" as="font" type="font/woff2" crossorigin />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="ALSA" />
-    <meta property="og:title" content="ALSA · Auckland Lankan Students Association" />
-    <meta property="og:description" content="The student-run club for Sri Lankan students at the University of Auckland. Full membership is NZD $10 until 31 December, Social is free." />
+    <meta property="og:locale" content="en_NZ" />
+    <meta property="og:title" content="ALSA, the Sri Lankan students’ club at the University of Auckland" />
+    <meta property="og:description" content="Everyone’s welcome. Social membership is free, Full is NZD $10 until 31 December." />
     <meta property="og:url" content="https://alsa-website-chi.vercel.app/" />
     <meta property="og:image" content="https://alsa-website-chi.vercel.app/og.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Hello, ayubowan and vanakkam in big letters, next to strips of film with photos of ALSA teams and events" />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="canonical" href="https://alsa-website-chi.vercel.app/" />
-    <link rel="icon" type="image/png" href="/logo-lion.png" />
-    <link rel="apple-touch-icon" href="/logo-lion.png" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,500..800&family=Figtree:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
-    <!-- The Sinhala and Tamil faces draw only the greeting (hero and footer), so Google sends just those
-         letters (the text= parameter), not the whole fonts. -->
-    <link
-      href="https://fonts.googleapis.com/css2?family=Noto+Sans+Sinhala:wght@700&family=Noto+Sans+Tamil:wght@700&display=swap&text=ආයුබෝවන්வணக்கம்"
-      rel="stylesheet"
-    />
-    <!-- async: only the Join form's card step needs Stripe, and Join waits for it -->
-    <script src="https://js.stripe.com/v3/" async></script>
+    <noscript><style>.waiting p { animation: none; }</style></noscript>
   </head>
   <body>
-    <div id="root"></div>
+    <!-- React puts the page in here. These words come up only when that takes long, or when the browser is too old for it. -->
+    <div id="root">
+      <div class="waiting">
+        <p>
+          ALSA is the Sri Lankan club at Auckland Uni. This page is slow to open, or your browser is too old for it. You
+          can also find us on <a href="https://www.instagram.com/uoa.alsa/">Instagram, @uoa.alsa</a>.
+        </p>
+      </div>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

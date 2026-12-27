@@ -1,124 +1,116 @@
-// useStripeCard — the three Stripe card fields (number, expiry, CVC) for the Join form.
+// The three card fields of the sign-up form (number, expiry, CVC). They belong to Stripe and sit in its own frames.
 //
-// Stripe.js loads from a <script> tag in index.html, so we poll in case it has not finished
-// loading when the form first renders. The hook creates the elements, mounts each into the div the form
-// gives to setNumberRef / setExpiryRef / setCvcRef, and reports errors and completeness.
-// Once the card number element is mounted, expiry and CVC are linked to it, so confirmCardPayment only
-// needs `cardElRefs.current.number`.
-import { useEffect, useRef, useState } from 'react';
+// Stripe's script is only fetched once somebody picks a Full membership (`wanted`). It has to come from Stripe's own
+// address, which the content security policy in vercel.json allows. mountNumber, mountExpiry and mountCvc go on the
+// empty boxes the fields appear in, as `ref`. Expiry and CVC belong to the number, so paying only needs that one.
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { SITE } from '../data/site';
-import { friendlyCardError } from '../utils/joinForm';
+import { NO_CARD_FORM } from '../utils/joinForm';
 
-const KEYS = ['number', 'expiry', 'cvc'];
+const RETRY = 5000; // when Stripe cannot be reached, try again after this many milliseconds
 
-// matches the site's body font, ink and placeholder colours
-const CARD_STYLE = {
+// The fields are in Stripe's frames, so the site's own typeface cannot be used there.
+const STYLE = {
   base: {
-    fontFamily: 'Figtree, system-ui, sans-serif',
-    fontSize: '16px',
-    fontWeight: '500',
-    color: '#0a1230',
-    iconColor: '#0d2660',
-    '::placeholder': { color: '#5d6784' },
+    fontFamily: 'system-ui, sans-serif',
+    fontSize: '17px',
+    color: '#13206b',
+    iconColor: '#13206b',
+    '::placeholder': { color: '#5b638f' },
   },
-  invalid: { color: '#b3261e', iconColor: '#b3261e' },
+  invalid: { color: '#a81f18', iconColor: '#a81f18' },
 };
 
-export default function useStripeCard() {
-  const [cardError, setCardErrorRaw] = useState('');
-  const [cardDone, setCardDone] = useState({ cardNumber: false, cardExpiry: false, cardCvc: false });
-  const stripeRef = useRef(null);
-  const cardElRefs = useRef({ number: null, expiry: null, cvc: null }); // the Stripe elements
-  const mountedRefs = useRef({ number: false, expiry: false, cvc: false });
-  const divRefs = useRef({ number: null, expiry: null, cvc: null });    // the divs they mount into
+let loading = null;
+function loadStripe() {
+  if (window.Stripe) return Promise.resolve();
+  loading ??= new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = 'https://js.stripe.com/v3/';
+    script.onload = resolve;
+    script.onerror = () => {
+      loading = null;
+      script.remove();
+      reject(new Error('Stripe’s script did not load'));
+    };
+    document.head.append(script);
+  });
+  return loading;
+}
 
-  // Shows a message under the card fields; our own technical failures are made friendlier.
-  const [setCardError] = useState(() => msg => setCardErrorRaw(msg ? friendlyCardError(msg, SITE.email) : ''));
+export default function useStripeCard(wanted) {
+  const [error, setError] = useState('');
+  const [done, setDone] = useState({}); // which fields are complete, by Stripe's names for them
+  const stripe = useRef(null);
+  const fields = useRef({}); // Stripe's fields
+  const boxes = useRef({}); // the boxes on the page they go into
 
-  // Stable callback refs: they must NOT be recreated each render, or React would call them with
-  // (null) then (newNode) every render, unmounting the Stripe iframe and losing every keystroke.
-  const [mountRefs] = useState(() => {
-    const make = key => node => {
-      divRefs.current[key] = node;
-      if (!node) {
-        if (mountedRefs.current[key] && cardElRefs.current[key]) {
-          try { cardElRefs.current[key].unmount(); } catch { /* already gone */ }
-          mountedRefs.current[key] = false;
-          // start empty next time, so the Pay button never stays on for blank fields
-          cardElRefs.current[key].clear?.();
-          setCardDone(d => ({ ...d, [`card${key[0].toUpperCase()}${key.slice(1)}`]: false }));
-        }
+  const mount = useCallback(name => {
+    if (boxes.current[name]) fields.current[name]?.mount(boxes.current[name]);
+  }, []);
+
+  // One steady function per box. A new one on every render would make React take the box away and put it back, and
+  // everything typed into it would be lost.
+  const [mounts] = useState(() => {
+    const box = name => node => {
+      boxes.current[name] = node;
+      if (node) {
+        mount(name);
         return;
       }
-      if (cardElRefs.current[key] && !mountedRefs.current[key]) {
-        try {
-          cardElRefs.current[key].mount(node);
-          mountedRefs.current[key] = true;
-        } catch (err) {
-          setCardError(`Card mount failed: ${err.message}`);
-        }
-      }
+      // The step is gone: empty the field, so the Pay button never stays on for a card that is no longer there.
+      fields.current[name]?.unmount();
+      fields.current[name]?.clear();
+      setDone({});
     };
-    return { number: make('number'), expiry: make('expiry'), cvc: make('cvc') };
+    return { mountNumber: box('cardNumber'), mountExpiry: box('cardExpiry'), mountCvc: box('cardCvc') };
   });
 
   useEffect(() => {
-    let cancelled = false;
-    let attempts = 0;
-    const init = () => {
-      if (cancelled) return;
-      if (typeof window.Stripe !== 'function') {
-        // warn after 5 seconds, but keep waiting for a slow connection (2 minutes)
-        if (attempts === 50) setCardError('Stripe failed to load. Check your internet connection or ad blocker.');
-        if (attempts++ < 1200) setTimeout(init, 100);
+    if (!wanted || stripe.current) return undefined;
+    let timer = 0;
+    let stopped = false;
+
+    const prepare = () => {
+      if (stopped || stripe.current) return;
+      if (!SITE.stripeKey) {
+        setError(NO_CARD_FORM);
         return;
       }
-      if (attempts > 50) setCardError('');
-      try {
-        if (!SITE.stripeKey || SITE.stripeKey.includes('YOUR_KEY')) {
-          setCardError('Stripe publishable key is not configured.');
-          return;
-        }
-        stripeRef.current = window.Stripe(SITE.stripeKey);
-        const elements = stripeRef.current.elements({
-          fonts: [{ cssSrc: 'https://fonts.googleapis.com/css2?family=Figtree:wght@500' }],
+      stripe.current = window.Stripe(SITE.stripeKey);
+      const elements = stripe.current.elements();
+      for (const name of ['cardNumber', 'cardExpiry', 'cardCvc']) {
+        const field = elements.create(name, { style: STYLE, ...(name === 'cardNumber' && { showIcon: true }) });
+        // says what is wrong while typing, and stops saying it once it is right
+        field.on('change', event => {
+          setError(event.error?.message ?? '');
+          setDone(now => ({ ...now, [event.elementType]: event.complete }));
         });
-        cardElRefs.current.number = elements.create('cardNumber', { style: CARD_STYLE, showIcon: true });
-        cardElRefs.current.expiry = elements.create('cardExpiry', { style: CARD_STYLE });
-        cardElRefs.current.cvc = elements.create('cardCvc', { style: CARD_STYLE });
-        // Surface validation errors from any of the three fields, and clear them when the field becomes
-        // valid, otherwise an "incomplete" error shown mid-typing persists after the number is complete.
-        const onChange = e => {
-          setCardError(e.error ? e.error.message : '');
-          setCardDone(d => ({ ...d, [e.elementType]: !!e.complete }));
-        };
-        KEYS.forEach(key => cardElRefs.current[key].on('change', onChange));
-
-        // Mount any divs that already exist (rare: only if Stripe was slow to load)
-        for (const key of KEYS) {
-          if (divRefs.current[key] && !mountedRefs.current[key]) {
-            try {
-              cardElRefs.current[key].mount(divRefs.current[key]);
-              mountedRefs.current[key] = true;
-            } catch { /* the callback ref mounts it when the div appears */ }
-          }
-        }
-      } catch (err) {
-        setCardError(`Stripe init failed: ${err.message}`);
+        fields.current[name] = field;
+        mount(name); // when the box was there before Stripe was
       }
+      setError('');
     };
-    init();
-    return () => { cancelled = true; };
-  }, [setCardError]);
+
+    const load = () => loadStripe().then(prepare).catch(problem => {
+      if (stopped) return;
+      console.error(problem);
+      setError(NO_CARD_FORM);
+      timer = setTimeout(load, RETRY);
+    });
+    load();
+
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, [wanted, mount]);
 
   return {
-    stripeRef,
-    cardElRefs,
-    setNumberRef: mountRefs.number,
-    setExpiryRef: mountRefs.expiry,
-    setCvcRef: mountRefs.cvc,
-    cardError,
-    setCardError,
-    cardComplete: cardDone.cardNumber && cardDone.cardExpiry && cardDone.cardCvc,
+    ...mounts,
+    error,
+    setError,
+    complete: Boolean(done.cardNumber && done.cardExpiry && done.cardCvc),
+    get: () => ({ stripe: stripe.current, number: fields.current.cardNumber }),
   };
 }

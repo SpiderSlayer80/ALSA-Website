@@ -12,7 +12,7 @@ This README is the handover document for future committee members. **You don't n
 2. [How the site works (the big picture)](#how-the-site-works)
 3. [First-time setup on your computer](#first-time-setup)
 4. [Editing site content (the most common task)](#editing-site-content)
-5. [Adding images: posters, photos, sponsors, gallery covers](#adding-images)
+5. [Adding photos and posters](#adding-images)
 6. [Member event email notifications](#email-notifications)
 7. [Stripe payments](#stripe-payments)
 8. [Deploying changes (push to GitHub)](#deploying-changes)
@@ -31,14 +31,16 @@ This README is the handover document for future committee members. **You don't n
 |---|---|
 | Add or change an event | [Edit `src/data/site.js` → `EVENTS`](#editing-events) |
 | Hide an event | Add `hidden: true` to the event in `EVENTS` |
+| Change what happens in which month | [`YEAR_LINE` in `src/data/site.js`](#editing-the-year) |
 | Add or remove a committee member | [Edit `src/data/site.js` → `TEAM`](#editing-team) |
-| Update team photos | Drop the new photo into `src/exec photos/` |
+| Hand over to a new committee | [Editing the committee](#editing-team) |
+| Add a photo | [`npm run photo`](#adding-images), then use its name in `site.js` |
 | Add an event poster | Drop the image into `src/event posters/` and reference the filename in `EVENTS` |
-| Add a sponsor | [Edit `src/data/site.js` → `SPONSORS`](#editing-sponsors), drop logo into `src/sponsors/` |
+| Add a sponsor | [Their picture, and a line in `SPONSORS`](#editing-sponsors) |
 | Add a gallery album | [Edit `src/data/site.js` → `GALLERY_EVENTS`](#editing-gallery) |
-| Update FAQ, hero words and photos | Edit the matching section in `src/data/site.js` |
+| Change the words anywhere on the page | Edit the matching section in `src/data/site.js` |
 | Email opted-in members about a new event | [Member email notifications](#email-notifications) |
-| Change the membership price | `api/create-payment-intent.js` (`amount`) and the price text in `MEMBERSHIP_TIERS` |
+| Change the membership price | [Four places](#changing-the-price), and they have to match |
 | Update the Stripe key | See [Stripe payments](#stripe-payments) |
 
 ---
@@ -151,85 +153,105 @@ The file is split into clearly-labelled sections with comments at the top of eac
 
 ### Editing events
 
-Find the `EVENTS` array in `site.js`. Each event is an object with fields like:
+Find the `EVENTS` array in `site.js`. Each event looks like this:
 
 ```javascript
 {
-  id: 'meet-greet-2026',                      // unique, never reuse
-  dateISO: '2026-03-19',                      // YYYY-MM-DD format — the site uses this to sort upcoming/past
-  date: '19 MAR',                             // shown on the card
+  id: 'meet-greet-2027',                      // unique, never changed and never reused
+  dateISO: '2027-03-18',                      // YYYY-MM-DD. The page works everything out from this
+  date: '18 MAR',                             // these two are written in the email
   time: '6:00 PM',
   title: 'Meet and Greet',
-  location: 'Albert Park, Mt Eden',
-  tag: 'Social',                              // small label on the card (Social / Flagship / Collab)
-  description: 'A casual evening to meet…',
-  color: 'blue',                              // 'blue' or 'gold' theme accent
-  poster: 'Meet & Greet Event poster 2026.jpg', // filename in src/event posters/
-  eventbriteUrl: '',                          // paste full Eventbrite URL when ticketed, leave '' if free
-  notifyMembers: false,                       // set true and run `npm run notify` to email members
-  // optional:
-  tickets: [
-    { name: 'ALSA Member', price: 10 },
-    { name: 'Non-member', price: 15 },
-  ],
-  hidden: true,                               // hide event from the site entirely
+  location: 'Albert Park',
+  description: 'The first hangout of the year, before lectures get busy.',
+  eventbriteUrl: '',                          // the Eventbrite link if there are tickets, '' if not
+  notifyMembers: false,                       // see "Email notifications" below
+  // all of these can be left out:
+  photo: 'knot20',                            // a name from src/data/photos.js
+  poster: 'Meet & Greet 2027.jpg',            // a file in src/event posters/
+  tickets: [{ name: 'ALSA member', price: 10 }, { name: 'Door sales', note: 'cash only' }],
+  hidden: true,                               // keeps the event off the site
 }
 ```
 
-**To add an event**: copy an existing event object, paste it as a new entry, change all the fields, give it a unique `id`.
+**To add an event**, copy one that is there, paste it, change every field and give it a new `id`.
 
-**To hide an event**: add `hidden: true` to the object.
+**To hide an event**, add `hidden: true`. **To remove one**, delete it from its `{` to its `},`.
 
-**To delete an event**: remove the object entirely (keep the surrounding `[ ]` brackets and commas correct).
-
-The site automatically separates upcoming and past events using `dateISO`. Upcoming events show soonest first; past ones drop off the list, so add them to the gallery.
+The next event with a date gets the big ticket and the button at the top of the page. The day after, both move on by themselves. You never have to take an old event down.
 
 > ⚠️ **Important about the `id` field**: once you've used `npm run notify` to email members about an event, **never change that event's `id`**. The notification system uses it to remember which events have already been emailed. If you change it, members might get the same email twice.
 
+### Editing the year
+
+`YEAR_LINE` holds what usually happens when: Meet and Greet in March, New Year in April and so on. These are the tickets people see before a date is set. Once an event in `EVENTS` has a date, its own ticket replaces the matching month. The two are matched by a word they share, so "Futsal Tournament 2027" takes the place of "Futsal".
+
 ### Editing team
 
-Find the `TEAM` array. Each member is one line:
-
-```javascript
-{ name: 'Binuk', role: 'President', group: 'Executive Committee', photo: 'Binuk.jpg', face: { x: 51, y: 52, size: 21 } },
-```
-
-- `group` controls which row they appear in. It must be exactly one of `'Executive Committee'`, `'Managers'`, `'Committee'` or `'Junior Reps'`. A member with any other group does not show on the site, and there is no error message.
-- `photo` is the filename of their photo in `src/exec photos/`.
-- `face` tells the site where their face is, so it can cut a round portrait around it. The notes above `TEAM` in `site.js` explain the three numbers.
-
-**To add a member**: drop their photo (square, JPG/PNG) into `src/exec photos/`, then add a new line in `TEAM`. Their intro picture is optional: a PNG with the same name in `src/Exec Intros/` (`Binuk.jpg` → `Binuk.png`).
-
-**To remove a member**: delete their line in `TEAM` *and* both of their files (`src/exec photos/` and `src/Exec Intros/`). Every file in those folders is published with the site, even when no line uses it. `npm test` tells you if one is left over.
-
-### Editing sponsors
-
-Find the `SPONSORS` array. Drop the sponsor's logo (white background or transparent works best) into `src/sponsors/`, then add:
-
-```javascript
-{ name: 'New Sponsor Co.', photo: 'NewSponsor.jpg' },
-```
-
-### Editing gallery
-
-Find the `GALLERY_EVENTS` array. The first entry is the featured (large) tile.
+The committee is shown with photos, everybody the same size. `TEAM` has a block for each team, and each person is one line in it:
 
 ```javascript
 {
-  title: 'Avurudu 2026',
-  date: 'APR 24TH 2026',
-  year: 2026,
-  photo: 'src/Covers/Avurudu 2026.jpg',  // path from project root
-  albumUrl: 'https://drive.google.com/drive/folders/...',
-}
+  team: 'Leadership',
+  people: [
+    { name: 'Binuk', role: 'President' },
+  ],
+},
 ```
 
-- Drop the cover photo into `src/Covers/`.
-- The `albumUrl` is the public Google Drive folder (or Facebook album) that opens when someone clicks the tile. Make sure the folder is set to "Anyone with the link → Viewer".
+Teams and people appear in the order you write them. Leave `role` out when the name of the team already says it, like for the Junior Representatives.
+
+To add or replace somebody's photo (ask them first):
+
+```bash
+npm run portrait -- "C:/Users/me/Pictures/nimali.jpg" Nimali 51 40 20
+```
+
+The name has to be the one in `TEAM`. The three numbers say where the face is in the photo, in %: how far from the left, how far from the top, and how wide it is. They make every face come out the same size. Without them the top middle of the photo is used. Somebody without a photo gets the first letter of their name.
+
+**When a new committee takes over:**
+
+1. Copy the old committee into `PAST_COMMITTEES`, at the top (the newest goes first).
+2. Write the new names in `TEAM`.
+3. Add a photo of each of them, and delete the old ones from `src/Photos/team/`.
+4. Swap the group photo in the Join section if you have a newer one: add it with `npm run photo`, then put its name in `<Photo name="all20" … />` in `src/components/Join.jsx`. Pick one with lots of people in it.
+
+### Editing sponsors
+
+Put their banner or logo in `src/sponsors/`, then add a line to `SPONSORS`:
+
+```javascript
+{ name: 'New Sponsor Co.', picture: 'new-sponsor.png', offers: 'what the banner says, in a few words' },
+{ name: 'Another Sponsor', picture: 'another-logo.png', logo: true },
+```
+
+- `picture` is the file name, exactly as it is in the folder. Use the file as they sent it: the page cuts off an empty edge and makes it smaller by itself.
+- `logo: true` is for a logo. Leave it out for a banner.
+- `offers` is read out to blind visitors, because a banner is a picture of words.
+- `url` is optional. With it, the picture opens their website.
+
+### Editing gallery
+
+Every past event is one entry in `GALLERY_EVENTS`, newest first:
+
+```javascript
+{ title: 'Avurudu and Puthandu 2027', date: '16 April 2027', photo: 'dance27', albumUrl: 'https://drive.google.com/drive/folders/...' },
+```
+
+- The page puts them under the year in `date`. The newest year is open at first, and every event of the picked year is in view.
+- `photo` is the thumbnail. [Add a photo](#adding-images) first, a wide one, and use its name here. If the wrong part shows, add `y: 20` for more of the top or `y: 80` for more of the bottom (`x` does the same for left and right).
+- A year with an odd number of events shows one of them big: the newest, or the one with `lead: true`.
+- `albumUrl` is the Google Drive folder (or Facebook album). Set the folder to "Anyone with the link → Viewer", or visitors will hit a sign-in page. No album? Write `''` and the photo is shown without a link.
 
 ### Editing FAQ, the hero, sponsors, etc.
 
-Each is a clearly-labelled array in `site.js`. Edit, add, or remove entries the same way. The structure of each entry is shown in the existing examples.
+They are all lists in `site.js`, and the comment above each one says what its fields do. Three things to know:
+
+- `HERO` has the greetings. Get any change to the Sinhala or Tamil checked by somebody who reads it.
+- `WORRIES` is the "First time?" part: what new people worry about, and what we write back, a sentence to a line. Keep it at five, and keep them short. On a phone the picked one goes up into the chat and the other four sit underneath, two by two, so a sixth would stick out.
+- In `FAQ`, an answer stays hidden until somebody opens the question. `bold` are the words that matter in it. They have to appear in the answer exactly as written.
+
+Run `npm run check` afterwards. It catches a name that doesn't match, a missing photo or a date that doesn't exist.
 
 ### Editing site-wide info (email, Instagram, year, etc.)
 
@@ -238,11 +260,9 @@ Top of `site.js`, the `SITE` object:
 ```javascript
 export const SITE = {
   name: 'ALSA',
-  fullName: 'Auckland Lankan Students Association',
   email: 'uoa.alsa2020@gmail.com',
   instagram: 'https://instagram.com/uoa.alsa',
   // …
-  committeeYear: '2026',  // change this when the committee in TEAM changes
   stripeKey: 'pk_test_…',  // Stripe publishable key (safe to commit, not the secret)
   sheetsUrl: 'https://script.google.com/macros/s/…/exec',  // Apps Script web app URL
 };
@@ -252,17 +272,26 @@ export const SITE = {
 
 ## Adding images
 
-Vite (the build tool) automatically picks up images from these folders. **You don't need to "register" images anywhere** — just drop the file in the right folder and reference its filename in `site.js`.
+**A photo.** One command saves it in the three sizes the page needs and writes its line in `src/data/photos.js`:
 
-| What | Where | Notes |
-|---|---|---|
-| Event posters | `src/event posters/` | Square Instagram-post style works best. JPG or PNG. Reference by filename in `EVENTS[*].poster`. |
-| Team / committee photos | `src/exec photos/` | Square crop, head-and-shoulders. Reference by filename in `TEAM[*].photo`. |
-| Sponsor logos | `src/sponsors/` | Transparent or white background, square or wide. Reference in `SPONSORS[*].photo`. |
-| Gallery covers | `src/Covers/` | Reference by full path `src/Covers/filename.jpg` in `GALLERY_EVENTS[*].photo`. |
-| Past exec photos | `src/past execs/` | Used by `HallOfFame` component. |
+```bash
+npm run photo -- "C:/Users/you/Pictures/IMG_1234.jpg" cricket27 "The whole team after the match"
+```
 
-Filenames can have spaces, capital letters, etc. — Vite handles them. Images are auto-compressed at build time (`vite-plugin-image-optimizer`), so don't worry about file sizes too much.
+The first part is the file, the second a short name you make up, and the third is what the photo shows (blind visitors have it read out to them). It also removes hidden data, such as where the photo was taken. After that, use the name in `site.js`.
+
+iPhone photos ending in `.HEIC` need saving as a JPG first.
+
+Our rules for photos on the page:
+
+- Groups only. Nobody on their own and no pairs, because being the face of the website is a lot to ask of someone.
+- No names on anyone, no drinks.
+- If somebody asks not to be shown, take the photo off, and check the album covers too.
+- Each photo appears once. The checks tell you if you use one twice.
+
+**A poster.** Put the file in `src/event posters/` and write its name in the event's `poster`. A square JPG or PNG works best.
+
+The pictures of the old site (covers, exec intros, past committees, logos) are no longer in the project. They are still in its git history.
 
 ---
 
@@ -466,38 +495,36 @@ ALSA-Website/
 ├── api/
 │   └── create-payment-intent.js   ← Vercel serverless function for Stripe
 ├── scripts/
-│   ├── notify.js                  ← CLI for sending event emails
-│   └── verify-script.js           ← Checks the live Apps Script matches this repo
+│   ├── add-photo.js               ← `npm run photo`
+│   ├── add-portrait.js            ← `npm run portrait`
+│   ├── open-photo.js              ← opens a photo the right way up, for the two above
+│   ├── notify.js                  ← `npm run notify`: sends event emails
+│   └── verify-script.js           ← checks that the live Apps Script is this version
 ├── src/
-│   ├── App.jsx                    ← Top-level layout: stitches all sections together
-│   ├── main.jsx                   ← React entry point
-│   ├── components/                ← All UI components (one per section)
-│   │   └── join/                  ← The three steps of the Join form
-│   ├── context/                   ← React contexts (e.g. ToastContext)
 │   ├── data/
 │   │   ├── site.js                ← ⭐ ALL editable content lives here
-│   │   └── uoaProgrammes.js       ← University of Auckland programmes for the Join form
-│   ├── hooks/                     ← Custom React hooks (overlay focus, scroll reveal, Stripe card)
-│   ├── utils/                     ← Plain logic: Join form rules, payment, sending, events, dates, programme search
-│   ├── styles/
-│   │   └── site.css               ← All site styles in one file
-│   ├── event posters/             ← Drop event poster images here
-│   ├── exec photos/               ← Committee photos
-│   ├── Exec Intros/               ← Committee intro pictures (PNG, same name as the photo)
-│   ├── Covers/                    ← Gallery cover images
-│   ├── sponsors/                  ← Sponsor logos
-│   ├── past execs/                ← Hall of Fame photos
-│   ├── Photos/                    ← Misc decorative photos
-│   ├── Logos/                     ← ALSA logos
-│   └── svg icons/                 ← SVG icon assets
+│   │   ├── photos.js              ← every photo: its size and what it shows
+│   │   ├── tickets.js             ← works out today's tickets from site.js
+│   │   └── uoaProgrammes.js       ← the list of degrees in the join form
+│   ├── App.jsx, main.jsx          ← put the sections together, in page order
+│   ├── components/                ← what is on the page (React)
+│   ├── behaviours/                ← how it moves (plain JavaScript, one file per section)
+│   ├── styles/                    ← how it looks (one file per section, loaded by site.css)
+│   ├── context/, hooks/           ← opening the two forms, starting the movement, the Stripe card
+│   ├── utils/                     ← plain logic with tests: form rules, sending, dates, search
+│   ├── Photos/film/               ← the photos, in three sizes
+│   ├── Photos/team/               ← the committee's portraits
+│   ├── sponsors/                  ← the sponsors' banners and logos
+│   ├── event posters/             ← drop event posters here
+│   ├── art/                       ← the lion, the group photo, the skyline
+│   └── fonts/                     ← the two typefaces, with Sinhala and Tamil letters
+├── public/                        ← the 404 page, the sharing picture, files for search engines
 ├── apps-script.gs                 ← Google Apps Script source (paste into script.google.com)
-├── tests/                         ← Automated tests (run with `npm test`)
-├── eslint.config.js               ← Lint rules (run with `npm run lint`)
-├── index.html                     ← HTML shell, includes Stripe.js script tag
-├── package.json                   ← Project dependencies and npm scripts
-├── vercel.json                    ← Vercel deployment config
-├── vite.config.js                 ← Vite build config + dev API mock
-└── README.md                      ← This file
+├── tests/                         ← automated tests (run with `npm test`)
+├── index.html                     ← the empty page React fills, and what search engines read
+├── vercel.json                    ← security headers. A new outside service has to be added here
+├── DESIGN.md                      ← the look: colours, type, film, tickets, and what to avoid
+└── README.md                      ← this file
 ```
 
 ---
@@ -508,25 +535,26 @@ Each component lives in `src/components/`. Most are stitched together by `App.js
 
 | Component | What it does |
 |---|---|
-| `Hero.jsx` | The landing section: a pinned scroll story. Photo columns drift behind a card whose big three-line titles change as you scroll (`HERO_CHAPTERS` / `HERO_WALL` in `site.js`). Phones get a title-first layout with the photos below. |
-| `About.jsx` | "About ALSA" section with the four pillars (Culture, Someone who has been there, Study, Sport and nights out). |
-| `Events.jsx` | Upcoming event cards, or the "next one is being planned" card when nothing is scheduled. |
-| `Gallery.jsx` | Photo albums grid, newest first, with a browse-by-year filter. Each card links to the event's album. |
-| `Team.jsx` | Committee photos (round portraits cut around each face) grouped by role. Tap a photo for the person's intro. |
-| `HallOfFame.jsx` | Past committees, used at the bottom of the Team section. `utils/pastCommittees.js` reads the names and roles from the file names. |
-| `Sponsors.jsx` | Sponsor logos. |
-| `FAQ.jsx` | Accordion of frequently-asked questions. |
-| `Contact.jsx` | Contact form + email/Instagram links. Posts to the Apps Script (`formType: 'contact'`). |
-| `Join.jsx` | The 3-step membership form: holds the answers and submits them to the Apps Script. The steps are `join/MembershipStep.jsx`, `join/DetailsStep.jsx` and `join/PaymentStep.jsx` (in a shared frame, `join/StepForm.jsx`). Its rules are in `utils/joinForm.js`. |
-| `ProgrammePicker.jsx` | Searchable list of University of Auckland programmes (used by Join). Data in `data/uoaProgrammes.js`, search in `utils/programmeSearch.js`. |
-| `Footer.jsx` | Site footer: links, socials, copyright. |
-| `Nav.jsx` / `MobileMenu.jsx` | Top navigation bar and the phone menu. |
-| `ScrollProgress.jsx` | The thin coloured progress rail showing how far down the page you are. |
-| `ScrollToTop.jsx` / `StickyJoin.jsx` | The floating "back to top" button and the phone "Join ALSA" pill. |
-| `Modal.jsx` | The "you're in" dialog shown after joining. |
-| `LazyImg.jsx` | An image that only loads when it is near the screen. |
-| `SectionHead.jsx` | A section's title and the line under it. |
-| `icons.jsx` | The custom line-icon set. |
+| `Nav.jsx` | The bar at the top, and the menu on phones. |
+| `Hero.jsx` | The opening: strips of film with moving photos, and the greeting in English, Sinhala and Tamil. |
+| `Gallery.jsx` | "Photos": pick a year and see every event of it. A photo opens its album. |
+| `Events.jsx`, `NextTicket.jsx` | "Coming up": the tickets, and the small ticket button at the top of the page. |
+| `FirstTime.jsx` | "First time?": what new people worry about, as messages, and what the club writes back. On phones it's a chat that fits on one screen. |
+| `FAQ.jsx` | "The boring bits". |
+| `Join.jsx` | "Sign up": the two ways to join, and a photo of everybody. |
+| `Team.jsx` | The committee with their photos, team by team, and the earlier committees. |
+| `Sponsors.jsx` | The sponsors' banners and logos. |
+| `Footer.jsx` | "Say hi": the harbour, Instagram, Facebook and email. |
+| `Sheets.jsx`, `Sheet.jsx` | The panel both forms open in. |
+| `JoinForm.jsx`, `JoinDetails.jsx`, `JoinReview.jsx`, `ProgrammePicker.jsx`, `Field.jsx` | The join form and its steps. Its rules are in `utils/joinForm.js`, paying is in `utils/payment.js`. |
+| `AskForm.jsx`, `PrivacyNote.jsx` | The message form, and the note about personal details. |
+| `Photo.jsx` | One photo, in the right size for the screen. |
+| `ErrorBoundary.jsx` | Keeps the rest of the page up if one section breaks. |
+| `icons.jsx` | The line icons. |
+
+Only the opening moves by itself. It stands still for anyone whose phone or computer asks for less motion, and on a slow device the film gets lighter by itself.
+
+**Which devices.** Phones, tablets, laptops and big screens, in Safari 15, Chrome 100 or anything newer. `styles/older.css` has what the older ones need. A browser that is older still shows a few words and a link to our Instagram.
 
 ---
 
@@ -544,6 +572,8 @@ Run these from the project folder in a terminal.
 | `npm run lint` | Checks the code for unused variables, broken React hooks and other mistakes. |
 | `npm run check` | Lint, tests and a production build in one go. Run this before you push. |
 | `npm run verify-script` | Checks the Apps Script that is live is the same version as `apps-script.gs` in this repo. |
+| `npm run photo` | Adds a photo in the three sizes the page needs. See [Adding photos and posters](#adding-images). |
+| `npm run portrait -- "file" Name 51 40 20` | Adds or replaces somebody's photo in the team section. See [Editing team](#editing-team). |
 | `npm run notify` | Reads `EVENTS` in `site.js`, finds entries with `notifyMembers: true`, and POSTs each to the Apps Script to email opted-in members. Idempotent — safe to re-run. |
 
 ---
@@ -636,4 +666,4 @@ If you've pushed a broken change:
 
 ## Credits
 
-Site built and maintained by the ALSA committee. Tech stack: React + Vite, Vercel, Stripe, Google Apps Script, Framer Motion.
+Site built and maintained by the ALSA committee. Tech stack: React + Vite, Vercel, Stripe, Google Apps Script. The typefaces are Yaldevi and Hanken Grotesk, both free to use (`src/fonts/OFL.txt`).

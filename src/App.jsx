@@ -1,81 +1,60 @@
-// ROOT COMPONENT — assembles every section of the page in order.
-// To edit a section, open the matching file listed next to each import.
-// Data/content for most sections lives in → src/data/site.js
-
-import { useState, lazy, Suspense } from 'react';
-
-// ── Context (global state) ────────────────────────────────────────────────────
-import { ToastProvider } from './context/ToastContext';
-import ErrorBoundary from './components/ErrorBoundary';
+// The whole page, in order. Every section is its own file in src/components/, its words are in src/data/site.js, its
+// look in src/styles/ and its movement in src/behaviours/.
+import { useEffect, useState } from 'react';
+import { SITE } from './data/site';
+import { SheetProvider } from './context/SheetContext';
 import useHashScroll from './hooks/useHashScroll';
+import { resendPending } from './utils/submit';
+import ErrorBoundary from './components/ErrorBoundary';
+import Nav from './components/Nav';
+import Hero from './components/Hero';
+import Join from './components/Join';
+import Events from './components/Events';
+import Gallery from './components/Gallery';
+import FirstTime from './components/FirstTime';
+import FAQ from './components/FAQ';
+import Team from './components/Team';
+import Sponsors from './components/Sponsors';
+import Footer from './components/Footer';
+import Sheets from './components/Sheets';
 
-// ── Above-the-fold (loaded eagerly so first paint is complete) ────────────────
-import ScrollProgress from './components/ScrollProgress';
-import Modal          from './components/Modal';
-import Nav            from './components/Nav';
-import Hero           from './components/Hero';
-import About          from './components/About';
-import Events         from './components/Events';
-
-// ── Below-the-fold (deferred — split into a separate chunk) ───────────────────
-const Gallery      = lazy(() => import('./components/Gallery'));
-const Team         = lazy(() => import('./components/Team'));
-const Sponsors     = lazy(() => import('./components/Sponsors'));
-const FAQ          = lazy(() => import('./components/FAQ'));
-const Join         = lazy(() => import('./components/Join'));
-const Contact      = lazy(() => import('./components/Contact'));
-const StickyJoin   = lazy(() => import('./components/StickyJoin'));
-const Footer       = lazy(() => import('./components/Footer'));
-const ScrollToTop  = lazy(() => import('./components/ScrollToTop'));
-
-// Reserves vertical space while a chunk loads so layout doesn't jump.
-const SectionPlaceholder = () => <div style={{ minHeight: '60vh' }} aria-busy="true" />;
+// The page address uses # for the sections, so the skip link moves the keyboard without changing it.
+function skip(event) {
+  event.preventDefault();
+  document.getElementById('main').focus();
+}
 
 export default function App() {
-  const [modal, setModal] = useState({ open: false, email: '', payNote: '', saved: true });
+  const [notice, setNotice] = useState('');
   useHashScroll();
 
-  function handleSuccess(email, payNote, saved) {
-    setModal({ open: true, email, payNote, saved });
-  }
+  // Sign-ups from an earlier visit that never reached the member list are sent again.
+  useEffect(() => {
+    resendPending(SITE.sheetsUrl).then(sent => {
+      if (sent) setNotice('Your earlier sign-up has now reached us, so there’s no need to join again.');
+    });
+  }, []);
 
-  // each section fails on its own, so one that cannot load never blanks the page
-  const section = (element, quiet) => (
-    <ErrorBoundary quiet={quiet}>
-      <Suspense fallback={quiet ? null : <SectionPlaceholder />}>{element}</Suspense>
-    </ErrorBoundary>
-  );
+  // each section fails on its own, so one that breaks never blanks the page
+  const sections = [Hero, Join, Events, Gallery, FirstTime, FAQ, Team, Sponsors];
 
   return (
-    <ToastProvider>
-      <a className="skip-link" href="#main">Skip to content</a>
-      <ScrollProgress />
-
-      <Nav />
-
-      <main id="main">
-        <Hero />
-        <About />
-        <Events />
-        {section(<Gallery />)}
-        {section(<Join onSuccess={handleSuccess} />)}
-        {section(<FAQ />)}
-        {section(<Team />)}
-        {section(<Sponsors />)}
-        {section(<Contact />)}
+    <SheetProvider>
+      <a className="skip" href="#main" onClick={skip}>Skip to the content</a>
+      <ErrorBoundary quiet><Nav /></ErrorBoundary>
+      <main id="main" tabIndex={-1}>
+        {sections.map((Section, i) => <ErrorBoundary key={i}><Section /></ErrorBoundary>)}
       </main>
-
-      {section(<Footer />, true)}
-      {section(<ScrollToTop />, true)}
-      {section(<StickyJoin />, true)}
-
-      <Modal
-        open={modal.open}
-        email={modal.email}
-        payNote={modal.payNote}
-        saved={modal.saved}
-        onClose={() => setModal(m => ({ ...m, open: false }))}
-      />
-    </ToastProvider>
+      <ErrorBoundary quiet><Footer /></ErrorBoundary>
+      <ErrorBoundary quiet><Sheets /></ErrorBoundary>
+      <div role="status">
+        {notice && (
+          <p className="notice">
+            {notice}
+            <button className="btn navy" type="button" onClick={() => setNotice('')}>Got it</button>
+          </p>
+        )}
+      </div>
+    </SheetProvider>
   );
 }

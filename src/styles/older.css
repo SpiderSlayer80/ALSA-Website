@@ -1,0 +1,71 @@
+/* For browsers from before about 2023, such as Safari 15 on an iPhone 7: what they get instead of the parts they don't know.
+   Nothing here touches a newer browser. Small things they simply go without, like evenly broken headings. */
+
+/* letters that fit their ticket exactly are measured from the ticket (cqi). Here the same widths are worked out from the
+   window: the margins, the two halves of a ticket and the space round the words */
+@supports not (width: 1cqi) {
+  .soon {
+    --in: calc(100vw - 2 * var(--edge));
+    --words: calc(var(--in) - 44px); /* inside the big ticket */
+    --body: calc(var(--in) / 2 + 30px); /* inside a small one */
+    --side: calc(var(--in) - 40px); /* the big one's stub */
+  }
+  .soon .star h3 {
+    font-size: calc(var(--words) / var(--em));
+  }
+  .soon .star .month {
+    font: 700 min(calc(var(--side) / var(--em)), 7.625rem)/0.8 var(--show);
+  }
+  .soon .strip .month {
+    font: 700 min(calc(0.2 * var(--body)), calc(0.95 * var(--body) / var(--em)))/1 var(--show);
+  }
+  .soon .strip h3 {
+    font-size: clamp(1.125rem, calc(0.095 * var(--body)), 1.3125rem);
+  }
+  .soon .date b {
+    font: 700 min(21vw, 6rem)/0.96 var(--show);
+  }
+  @media (min-width: 720px) {
+    .soon {
+      --words: calc((var(--in) - 17 * var(--vw)) * 0.48 - 48px);
+      --body: calc((var(--in) - 30px) / 4 + 30px);
+    }
+    .soon .star .month {
+      font-size: min(calc((var(--H) - 48px) / var(--em)), calc(0.76 * var(--S)));
+      line-height: 1;
+    }
+    .soon .star.dated h3 {
+      font-size: calc(0.88 * var(--words) / var(--em));
+    }
+    .soon .date b {
+      font-size: calc(0.78 * var(--S));
+      line-height: 0.86;
+    }
+    .soon .date .of {
+      font-size: calc(0.84 * var(--S) / var(--em));
+      line-height: 1;
+    }
+  }
+  @media (min-width: 1000px) {
+    .soon {
+      --words: calc((var(--in) - 13 * var(--vw) - 20px) * 0.43 - 4.8 * var(--vw));
+    }
+    .soon .strip .month {
+      font-size: calc(4.8 * var(--vw));
+    }
+    .soon .strip h3 {
+      font-size: clamp(1.25rem, 1.58vw, 2rem);
+    }
+  }
+}
+@supports not (overflow: clip) {
+  .hero,
+  .hero .hi,
+  .soon,
+  .end {
+    overflow: hidden;
+  }
+  body {
+    overflow-x: hidden;
+  }
+}
