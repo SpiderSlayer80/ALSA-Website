@@ -4,10 +4,11 @@ import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
-  SITE, EVENTS, TEAM, FAQ, SPONSORS, GALLERY_EVENTS, MEMBERSHIP_TIERS, UNIVERSITIES, HERO, YEAR_LINE, NAV_LINKS,
+  SITE, FULL_PRICE, EVENTS, TEAM, FAQ, SPONSORS, GALLERY_EVENTS, MEMBERSHIP_TIERS, UNIVERSITIES, HERO, YEAR_LINE, NAV_LINKS,
   WORRIES, PAST_COMMITTEES,
 } from '../src/data/site.js';
 import { PHOTOS } from '../src/data/photos.js';
+import { portraitFile } from '../src/utils/portraitFile.js';
 import { isDate, tickets, upcomingEvents } from '../src/utils/yearLine.js';
 
 const exists = (...p) => fs.existsSync(path.join(process.cwd(), 'src', ...p));
@@ -147,6 +148,10 @@ describe('people', () => {
     expect(names.every(Boolean)).toBe(true);
     expect(new Set(names).size).toBe(names.length);
   });
+  it('only the current committee has a portrait: every file in Photos/team is published with the site', () => {
+    const files = TEAM.flatMap(t => t.people.map(person => `${portraitFile(person.name)}.webp`));
+    for (const file of fs.readdirSync(path.join(process.cwd(), 'src/Photos/team'))) expect(files, file).toContain(file);
+  });
   it('everyone in an earlier committee has a name and a role', () => {
     for (const person of PAST_COMMITTEES.flatMap(c => c.people)) expect(person.name && person.role).toBeTruthy();
   });
@@ -167,8 +172,18 @@ describe('words', () => {
   it('has a free and a paid membership, and the same price everywhere', () => {
     expect(MEMBERSHIP_TIERS.map(t => t.id).sort()).toEqual(['full', 'social']);
     for (const t of MEMBERSHIP_TIERS) expect(t.name && t.price && t.summary && t.button).toBeTruthy();
-    expect(MEMBERSHIP_TIERS.find(t => t.id === 'full').price).toBe('$10');
-    expect(FAQ.some(f => /NZD \$10/.test(f.a))).toBe(true);
+    expect(MEMBERSHIP_TIERS.find(t => t.id === 'full').price).toBe(`$${SITE.fullPrice}`);
+    const read = file => fs.readFileSync(path.join(process.cwd(), file), 'utf8');
+    for (const file of ['api/create-payment-intent.js', 'apps-script.gs']) {
+      expect(Number(read(file).match(/MEMBERSHIP_AMOUNT_CENTS\s*=\s*(\d+)/)[1]), file).toBe(SITE.fullPrice * 100);
+    }
+    for (const file of ['index.html', 'apps-script.gs']) expect(new Set(read(file).match(/NZD \$\d+/g)), file).toEqual(new Set([FULL_PRICE]));
+  });
+  it('says membership ends on 31 December and comes with a sticker, never "a year" or a card', () => {
+    const text = JSON.stringify([FAQ, MEMBERSHIP_TIERS, WORRIES]) + fs.readFileSync(path.join(process.cwd(), 'index.html'), 'utf8');
+    expect(text).toContain('31 December');
+    expect(text).toContain('membership sticker');
+    expect(text).not.toMatch(/\$\d+( a|\/| per )year|(member|membership|ALSA) card/i);
   });
   it('answers every question, and the bold words are in the answer', () => {
     for (const { q, a, bold } of FAQ) {

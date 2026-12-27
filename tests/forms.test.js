@@ -1,7 +1,7 @@
 // The Join form's rules, the email check and the date helpers: pure functions, no browser needed.
 import { describe, it, expect } from 'vitest';
 import { isValidEmail } from '../src/utils/validation.js';
-import { todayISO } from '../src/utils/dates.js';
+import { membershipEnds, todayISO } from '../src/utils/dates.js';
 import {
   EMPTY_FORM, UOA, ANOTHER_UNI, validateDetails, applyUniversity, applyProgramme, buildSignupPayload,
   gradYearChoices, loadDraft, saveDraft, clearDraft, NO_CARD_FORM, successNote, DRAFT_KEY,
@@ -143,7 +143,15 @@ describe('messages', () => {
   });
   it('writes the success note, flagging a save problem', () => {
     expect(successNote('social', undefined, true, 'a@b.co')).toBe('Social membership is free, so there is nothing to pay.');
-    expect(successNote('full', 'pi_123', true, 'a@b.co')).toBe('Your NZD $10 payment went through. The receipt is on its way to your inbox.');
+    expect(successNote('full', 'pi_123', true, 'a@b.co')).toBe(`Your NZD $10 payment went through. The receipt is on its way to your inbox. Your membership runs until ${membershipEnds()}.`);
     expect(successNote('full', 'pi_123', false, 'a@b.co')).toMatch(/Email a@b\.co with your name and this payment reference: pi_123,/);
+  });
+});
+
+describe('membership end date', () => {
+  it('is 31 December of the New Zealand year, whatever month it is bought in', () => {
+    expect(membershipEnds(new Date('2026-03-01T00:00:00Z'))).toBe('31 December 2026');
+    expect(membershipEnds(new Date('2026-12-31T10:59:00Z'))).toBe('31 December 2026'); // 11:59pm in Auckland
+    expect(membershipEnds(new Date('2026-12-31T11:01:00Z'))).toBe('31 December 2027'); // just after midnight there
   });
 });

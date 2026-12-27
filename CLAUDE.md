@@ -7,6 +7,7 @@ The Auckland Lankan Students Association website. React + Vite, deployed on Verc
 - **Apps Script notify route is token-protected:** `doPost`'s `action:'notify'` requires `token` matching the NOTIFY_TOKEN Script Property. `npm run notify` reads NOTIFY_TOKEN from `.env.local`. Changing `apps-script.gs` needs a manual redeploy in script.google.com (the repo copy is reference only).
 - **Stripe key in `site.js` is a TEST key (`pk_test...`):** payments stay in test mode until it is swapped for `pk_live` and the live `STRIPE_SECRET_KEY` is set in Vercel env.
 - **Event `hidden: true` flag** must be honoured by `upcomingEvents` in `src/utils/yearLine.js` (the hero and `Events.jsx` both use it).
+- **Membership:** Full is NZD $10 and runs from the day it is paid until 31 December of that year (never "a year" or "12 months"). Members get a membership **sticker**, not a card. The price is `SITE.fullPrice`; the end date is `membershipEnds()` in `src/utils/dates.js`.
 - **CSP lives in `vercel.json` headers.** Any new third-party script, font or API domain must be added there or it is blocked in production (but not in `vite dev`, which serves no CSP).
 - **Copy voice:** warm, specific, student-run tone. Avoid generic "vibrant community" phrasing. There are no testimonials on the site; do not invent quotes.
 - **Icons:** never use emoji as UI icons. Use the custom line-icon set in `src/components/icons.jsx` (24px grid, 2px rounded strokes, currentColor).

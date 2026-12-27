@@ -40,7 +40,7 @@ This README is the handover document for future committee members. **You don't n
 | Add a gallery album | [Edit `src/data/site.js` → `GALLERY_EVENTS`](#editing-gallery) |
 | Change the words anywhere on the page | Edit the matching section in `src/data/site.js` |
 | Email opted-in members about a new event | [Member email notifications](#email-notifications) |
-| Change the membership price | [Three places](#changing-the-price), and they have to match |
+| Change the membership price | [Four places](#changing-the-price), and they have to match |
 | Update the Stripe key | See [Stripe payments](#stripe-payments) |
 
 ---
@@ -423,13 +423,16 @@ When you're ready for real payments:
 
 ### Changing the price
 
-Three places, and all three have to match:
+Four places, which must all match (`npm test` checks them):
 
 1. `api/create-payment-intent.js`: `MEMBERSHIP_AMOUNT_CENTS = 1000` (near the top) is in **cents** (NZD $10.00). Change to e.g. `1500` for $15.
-2. The displayed price in `src/data/site.js` → `MEMBERSHIP_TIERS` array.
-3. `MEMBERSHIP_AMOUNT_CENTS` at the top of `apps-script.gs`. The script re-checks the amount with Stripe and refuses a sign-up whose payment is for a different amount, so it must match.
+2. `fullPrice` in `SITE` at the top of `src/data/site.js` (in dollars). Every price on the page comes from it.
+3. `MEMBERSHIP_AMOUNT_CENTS` at the top of `apps-script.gs`. The script re-checks the amount with Stripe and refuses a sign-up whose payment is for a different amount. The welcome email also names the price: search the file for `NZD $`. Then deploy a new version of the script.
+4. The two descriptions at the top of `index.html` (search results and link previews).
 
-The price is also said in words. Search the project for `$10` and you'll find it in the FAQ, in "First time?", in `MEMBERSHIP_TIERS` and in the description at the top of `index.html`.
+### How long a membership lasts
+
+Full membership runs from the day it is paid until 31 December of that year, whatever month that is. The site works out the date itself (`membershipEnds` in `src/utils/dates.js`), and the script writes the year of the payment in the `Membership Year` column. Members get an ALSA membership sticker (there is no card).
 
 ### How a payment is checked
 
@@ -606,7 +609,7 @@ var REPLY_TO              = 'uoa.alsa2020@gmail.com';
 var SITE_URL              = 'https://alsa-website-chi.vercel.app';   // used for links and the logo in emails
 var QUOTA_HEADROOM        = 5;                    // safety buffer below Gmail's 100/day cap
 var NEXT_DAY_HOUR_NZ      = 9;                    // earliest hour (NZ) for sending queued blast emails
-var SCRIPT_VERSION        = '2026-12-23.1';       // bump on every change; `npm run verify-script` compares it with the live copy
+var SCRIPT_VERSION        = '2026-12-23.2';       // bump on every change; `npm run verify-script` compares it with the live copy
 var MEMBERSHIP_AMOUNT_CENTS = 1000;               // must match api/create-payment-intent.js
 var CONFIRMATION_EMAILS_PER_HOUR = 40;            // Social welcome emails over this are sent later; paid members are not limited
 var CONTACT_MESSAGES_PER_HOUR    = 20;

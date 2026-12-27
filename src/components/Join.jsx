@@ -12,7 +12,7 @@ export default function Join() {
         <h2 id="join-title">Sign up</h2>
         {MEMBERSHIP_TIERS.map(({ id, button, price, period }) => (
           <button key={id} className={period ? 'btn line' : 'btn navy'} type="button" onClick={() => openJoin(id)}>
-            {button}{period && `, ${price} ${period}`}
+            {button}{period && `, ${price}`}
           </button>
         ))}
       </div>

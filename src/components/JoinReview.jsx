@@ -1,6 +1,7 @@
 // Step 3 of the sign-up form: everything once more, and the card for a Full membership.
 // The three card fields belong to Stripe, so the card number never touches this site.
-import { SITE } from '../data/site';
+import { FULL_PRICE, SITE } from '../data/site';
+import { membershipEnds } from '../utils/dates';
 import { programmeOf, universityOf } from '../utils/joinForm';
 import Field from './Field';
 
@@ -29,7 +30,7 @@ export default function JoinReview({ form, isFull, card, cardReady, setField, on
         <div>
           <dt>Membership</dt>
           <dd>
-            {isFull ? 'Full, NZD $10 a year' : 'Social, free'}{' '}
+            {isFull ? `Full, ${FULL_PRICE}, until ${membershipEnds()}` : 'Social, free'}{' '}
             <button className="pen" type="button" disabled={disabled} onClick={() => onChange(1)}>Change</button>
           </dd>
         </div>
@@ -56,7 +57,7 @@ export default function JoinReview({ form, isFull, card, cardReady, setField, on
           <p className="note" id="pay-hint">
             {!cardReady && 'The Pay button switches on once the card details are complete. '}
             Your card goes straight to Stripe and we never see it. Changed your mind? Email {SITE.email} within 14 days
-            of paying, before your first members-only event, and we’ll refund the $10.
+            of paying, before your first members-only event, and we’ll refund the ${SITE.fullPrice}.
           </p>
         </>
       )}

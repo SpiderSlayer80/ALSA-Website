@@ -2,9 +2,10 @@
 // like, which answers are required, how choices knock on to other answers, the draft kept in sessionStorage,
 // the exact payload sent to the Apps Script (its keys are the Members sheet's columns; see apps-script.gs), and
 // the order things happen in when somebody presses the last button.
-import { SITE, UNIVERSITIES } from '../data/site';
+import { FULL_PRICE, SITE, UNIVERSITIES } from '../data/site';
 import { stagesFor, NOT_LISTED, isProgrammeChoice } from '../data/uoaProgrammes';
 import { BAD_EMAIL, isValidEmail } from './validation';
+import { membershipEnds } from './dates';
 import { postToScript, keepPending, clearPending } from './submit';
 import { takePayment, forgetPayment } from './payment';
 
@@ -203,7 +204,7 @@ export const NO_CARD_FORM = `The secure card form couldn’t load. Refresh the p
 // does somebody need the payment's reference: otherwise it is in the receipt.
 export function successNote(membership, paymentId, saved, supportEmail) {
   const note = membership === 'full'
-    ? 'Your NZD $10 payment went through. The receipt is on its way to your inbox.'
+    ? `Your ${FULL_PRICE} payment went through. The receipt is on its way to your inbox. Your membership runs until ${membershipEnds()}.`
     : 'Social membership is free, so there is nothing to pay.';
   const proof = paymentId ? ` and this payment reference: ${paymentId}` : '';
   return saved ? note : `${note} One problem: your details didn’t reach our member list. Email ${supportEmail} with your name${proof}, and we’ll add you by hand.`;

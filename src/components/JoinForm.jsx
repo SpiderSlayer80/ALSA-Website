@@ -4,7 +4,7 @@
 // The rules (what is required, what is sent, paying and sending, the draft) are in src/utils/joinForm.js. The card
 // fields are src/hooks/useStripeCard.js. This file is the steps and what happens between them.
 import { useEffect, useRef, useState } from 'react';
-import { MEMBERSHIP_TIERS, SITE } from '../data/site';
+import { FULL_PRICE, MEMBERSHIP_TIERS, SITE } from '../data/site';
 import { NEXT } from '../data/tickets';
 import lion from '../art/lion.svg';
 import useStripeCard from '../hooks/useStripeCard';
@@ -197,7 +197,7 @@ export default function JoinForm({ start, onJoined, onClose }) {
   if (joined) return <Joined {...joined} headingRef={heading} onClose={onClose} />;
 
   const titles = ['Pick a membership', 'Your details', isFull ? 'Check and pay' : 'Check it over'];
-  const buttons = ['Next: your details', isFull ? 'Next: check and pay' : 'Next: check it over', isFull ? 'Pay NZD $10' : 'Join for free'];
+  const buttons = ['Next: your details', isFull ? 'Next: check and pay' : 'Next: check it over', isFull ? `Pay ${FULL_PRICE}` : 'Join for free'];
   const cardReady = card.complete && form.cardholderName.trim() !== '';
   // Said right above the buttons, which stay in view. On step 2 every field has its own message.
   const problem = { 1: tierError, 3: submitError || (isFull && card.error) }[step];

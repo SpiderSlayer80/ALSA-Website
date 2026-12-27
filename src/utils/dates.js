@@ -7,3 +7,9 @@ export function todayISO() {
   const pad = n => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
+
+// The last day of a Full membership bought now: "31 December 2026". It uses the New Zealand year, like the
+// Apps Script, wherever the visitor's device is.
+export function membershipEnds(now = new Date()) {
+  return `31 December ${new Intl.DateTimeFormat('en-NZ', { timeZone: 'Pacific/Auckland', year: 'numeric' }).format(now)}`;
+}

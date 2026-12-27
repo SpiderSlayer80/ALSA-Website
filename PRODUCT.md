@@ -21,7 +21,7 @@ React 18 + Vite, deployed on Vercel. Payments through Stripe (test mode until th
 
 ## Product Purpose
 
-Make a Sri Lankan student in Auckland feel at home within one visit: show the community is real and active, show what is on, and turn interest into a membership (Full, NZD $10 a year via Stripe, or Social, free) or an Instagram follow.
+Make a Sri Lankan student in Auckland feel at home within one visit: show the community is real and active, show what is on, and turn interest into a membership (Full, NZD $10 via Stripe, from the day it is paid until 31 December, or Social, free) or an Instagram follow.
 
 ## Positioning
 

@@ -76,7 +76,7 @@ var QUOTA_HEADROOM        = 5;                    // leave this many MailApp sen
 var NEXT_DAY_HOUR_NZ      = 9;                    // hour of day to resume sends (24h, script runs in script timezone)
 
 // Bump this whenever the file changes. The live URL prints it, so you can tell which copy is deployed.
-var SCRIPT_VERSION        = '2026-12-23.1';
+var SCRIPT_VERSION        = '2026-12-23.2';
 
 // What a Full membership costs. Must match api/create-payment-intent.js; a payment for any other amount is refused.
 var MEMBERSHIP_AMOUNT_CENTS = 1000;
@@ -302,7 +302,7 @@ function handleSignup(body) {
     }
   }
   if (saved.mayEmail) {
-    sendWelcome(Object.assign({}, body, member, { promoPending: wantsPromo }),
+    sendWelcome(Object.assign({}, body, member, { promoPending: wantsPromo, year: nzYear(check && check.created) }),
       { piId: isFull ? piId : '', submissionId: submissionId }, function () { return 'Waiting'; });
   }
   return { ok: true };
@@ -361,7 +361,7 @@ function sendWaitingWelcomes() {
   });
   picked.forEach(function (m) {
     sendWelcome({
-      firstName: m.firstName, lastName: m.lastName, email: m.email, membership: m.membership, promoPending: m.promo === 'Pending',
+      firstName: m.firstName, lastName: m.lastName, email: m.email, membership: m.membership, promoPending: m.promo === 'Pending', year: m.year,
     }, m, function () {
       // Out of quota is nobody's fault: try again later. Anything else is most likely a bad address.
       return MailApp.getRemainingDailyQuota() <= 0 ? 'Waiting' : 'Failed';
@@ -865,6 +865,11 @@ function sendConfirmationEmail(data) {
   });
 }
 
+// A Full membership runs from the day it was paid until 31 December of that year.
+function membershipEnds(data) {
+  return '31 December ' + (data.year || nzYear());
+}
+
 function renderConfirmationHtml(data, firstName, isFull) {
   var fullName      = escapeHtml((data.firstName || '') + ' ' + (data.lastName || ''));
   var logoUrl       = SITE_URL + '/logo-lion.png';
@@ -876,7 +881,7 @@ function renderConfirmationHtml(data, firstName, isFull) {
     ? '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:28px 0">' +
       '<tr><td style="background:#fffbea;border:1px solid #f5d800;border-radius:12px;padding:18px 22px">' +
       '<p style="margin:0 0 4px;font-size:13px;font-weight:700;color:#8a6a00;text-transform:uppercase;letter-spacing:0.5px">Payment received</p>' +
-      '<p style="margin:0;font-size:15px;color:#5a4500">Your NZD $10 membership fee has been processed through Stripe. A receipt from Stripe will arrive in your inbox separately.</p>' +
+      '<p style="margin:0;font-size:15px;color:#5a4500">Your NZD $10 membership fee has been processed through Stripe. A receipt from Stripe will arrive in your inbox separately. Your Full membership runs until ' + membershipEnds(data) + '.</p>' +
       '</td></tr></table>'
     : '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:28px 0">' +
       '<tr><td style="background:#f0f4ff;border:1px solid #c7d4f5;border-radius:12px;padding:18px 22px">' +
@@ -998,7 +1003,7 @@ function renderConfirmationPlain(data, firstName, isFull) {
     'YOUR MEMBERSHIP DETAILS',
     'Name:       ' + fullName,
     'Email:      ' + (data.email || ''),
-    'Membership: ' + (isFull ? 'Full Member (NZD $10/year)' : 'Social Member (Free)'),
+    'Membership: ' + (isFull ? 'Full Member (NZD $10, until ' + membershipEnds(data) + ')' : 'Social Member (Free)'),
     '',
     isFull
       ? 'Your NZD $10 membership fee has been processed through Stripe. A receipt from Stripe will arrive in your inbox separately.'

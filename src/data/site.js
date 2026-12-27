@@ -2,6 +2,7 @@
 // Edit this file to update content across the whole site.
 
 export const SITE = {
+  fullPrice: 10, // Full membership in NZD. README, "Changing the price", lists the other places it is set
   email: 'uoa.alsa2020@gmail.com',
   instagram: 'https://instagram.com/uoa.alsa',
   instagramHandle: '@uoa.alsa',
@@ -11,6 +12,9 @@ export const SITE = {
   // Paste your Google Apps Script web app URL here after deploying (see README / setup instructions)
   sheetsUrl: 'https://script.google.com/macros/s/AKfycbxKThZaBCGeq5E6BxbIqo5DotExV4JqXub_TW2Nqgn52vGF6hZb4LpYXwWVGt_Ewp6s/exec',
 };
+
+// "NZD $10", for every sentence that names the price.
+export const FULL_PRICE = `NZD $${SITE.fullPrice}`;
 
 // ─── Navigation ──────────────────────────────────────────────────────────────
 // Each goes to a section by its id. A link to #contact works too: it opens the message form.
@@ -92,7 +96,7 @@ export const WORRIES = [
   { worry: 'I don’t know anyone.', reply: ['Neither did we.', 'Stay an hour and you’ll have a group chat.'], photo: 'table20', x: 30, y: 0 },
   { worry: 'I’m not Sri\u00a0Lankan.', reply: ['Come anyway.', 'Any student can join.'], photo: 'crewcircle', y: 50 },
   { worry: 'I’m terrible at cricket.', reply: ['Someone has to keep score.'], photo: 'trisit', y: 66 },
-  { worry: 'What does it cost?', reply: ['Social is free.', 'Full is $10 a year, about two coffees.'], photo: 'bench25', x: 30, y: 0 },
+  { worry: 'What does it cost?', reply: ['Social is free.', `Full is $${SITE.fullPrice} until 31\u00a0December, about two coffees.`], photo: 'bench25', x: 30, y: 0 },
   { worry: 'What if I’m late?', reply: ['You’ll be early.', 'We run on Sri Lankan time.'], photo: 'crewsand', y: 54 },
 ];
 
@@ -299,8 +303,13 @@ export const PAST_COMMITTEES = [
 export const FAQ = [
   {
     q: 'What’s the difference between Full and Social membership?',
-    a: 'Full is NZD $10 a year: every event, early registration, member discounts, a member card and a vote at the AGM, our yearly meeting. Social is free: social events, the WhatsApp community and the monthly newsletter. Plenty of people start on Social and upgrade after their first event.',
-    bold: ['NZD $10 a year', 'Social is free'],
+    a: `Full is ${FULL_PRICE}: every event, early registration, member discounts, a membership sticker and a vote at the AGM, our yearly meeting. Social is free: social events, the WhatsApp community and the monthly newsletter. Plenty of people start on Social and upgrade after their first event.`,
+    bold: [FULL_PRICE, 'Social is free'],
+  },
+  {
+    q: 'How long does Full membership last?',
+    a: 'From the day you pay until 31 December of that same year, whichever month you join. The earlier you join, the more you get out of it. To stay a Full member, join again in the new year.',
+    bold: ['until 31 December'],
   },
   {
     q: 'How do I pay, and do I get a receipt?',
@@ -309,8 +318,8 @@ export const FAQ = [
   },
   {
     q: 'Can I get a refund?',
-    a: 'Yes. Email uoa.alsa2020@gmail.com within 14 days of paying and, as long as you haven’t been to a members-only event yet, we’ll refund the full $10.',
-    bold: ['within 14 days', 'refund the full $10'],
+    a: `Yes. Email ${SITE.email} within 14 days of paying and, as long as you haven’t been to a members-only event yet, we’ll refund the full $${SITE.fullPrice}.`,
+    bold: ['within 14 days', `refund the full $${SITE.fullPrice}`],
   },
   {
     q: 'I haven’t started at uni yet. Can I still join?',
@@ -537,8 +546,7 @@ export const GALLERY_EVENTS = [
 ];
 
 // ─── Membership ───────────────────────────────────────────────────────────────
-// The two ways in, in the order the form shows them. If the price changes, change it here, in
-// api/create-payment-intent.js and in apps-script.gs.
+// The two ways in, in the order the form shows them. The price is `fullPrice` at the top of this file.
 export const MEMBERSHIP_TIERS = [
   {
     id: 'social',
@@ -550,9 +558,9 @@ export const MEMBERSHIP_TIERS = [
   {
     id: 'full',
     name: 'Full',
-    price: '$10',
-    period: 'a year',
-    summary: 'Every event, early registration, member discounts, a member card and a vote at the AGM',
+    price: `$${SITE.fullPrice}`,
+    period: 'until 31 December',
+    summary: 'Every event, early registration, member discounts, a membership sticker and a vote at the AGM',
     button: 'Full member',
   },
 ];
