@@ -330,8 +330,11 @@ dialog :is(input:not([type="radio"], [type="checkbox"]), select, textarea):focus
 .sheet .fields.card {
   margin-top: 30px;
 }
-.stripe-field {
-  padding: 15px 14px;
+/* Stripe's own field is one line high: keep it in the middle of the box */
+dialog .stripe-field {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 .stripe-field.StripeElement--invalid {
   border-color: #b3261e;
