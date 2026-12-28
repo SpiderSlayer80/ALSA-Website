@@ -3,8 +3,8 @@
 // sign-up, a contact message or a blast request, and that it agrees with what the website sends.
 import { describe, it, expect, beforeEach } from 'vitest';
 import fs from 'node:fs';
-import { SITE } from '../src/data/site.js';
 import { EMPTY_FORM, UOA, buildSignupPayload } from '../src/utils/joinForm.js';
+import { readEmailLink } from '../src/utils/emailLink.js';
 import { CODE, NOW, MINUTE, loadScript, makeSheet } from './support/script-sandbox.js';
 
 // what Stripe returns for a good membership payment (override a field to make a bad one)
@@ -17,6 +17,10 @@ const signup = (over = {}) => ({
   ...buildSignupPayload({ ...EMPTY_FORM, firstName: 'Test', lastName: 'User', email: 'test@example.com', university: UOA, atUoA: 'Yes', upi: 'abcd123', field: 'Bachelor of Commerce', year: 'Year 2', gradYear: '2028' }, 'social'),
   ...over,
 });
+
+// a link in an email, and what the website's page (src/emails.js) sends when its button is pressed
+const linkIn = (mail, action) => mail.body.match(new RegExp(`https://\\S+#a=${action}\\S+`))[0];
+const press = (s, url) => s.post(readEmailLink(new URL(url).hash));
 
 describe('sign-ups', () => {
   let s;
@@ -309,8 +313,6 @@ describe('retries, bots and busy moments', () => {
 
 describe('event email consent', () => {
   const optIn = s => s.sheets['Form responses 1'].rows.at(-1)[s.sandbox.SIGNUP_COLUMNS.indexOf('Promo Opt-In')];
-  const open = (s, url) => s.sandbox.doGet({ parameter: Object.fromEntries(new URL(url).searchParams) });
-  const linkIn = (mail, action) => mail.body.match(new RegExp(`https://\\S+a=${action}\\S+`))[0];
 
   it('stays Pending, and gets no blast, until the emailed link is used', () => {
     const s = loadScript({ NOTIFY_TOKEN: 'right' });
@@ -318,9 +320,7 @@ describe('event email consent', () => {
     expect(optIn(s)).toBe('Pending');
     expect(s.sandbox.getOptedInMembers()).toEqual([]);
     const link = linkIn(s.sent[0], 'confirm');
-    open(s, link);                                   // a mail scanner opening the link changes nothing
-    expect(optIn(s)).toBe('Pending');
-    open(s, link + '&go=1');
+    expect(press(s, link)).toEqual({ ok: true });
     expect(optIn(s)).toBe('Yes');
     expect(s.sandbox.getOptedInMembers().map(p => p.email)).toEqual(['test@example.com']);
   });
@@ -328,17 +328,51 @@ describe('event email consent', () => {
   it('unsubscribe links work, and a forged one does nothing', () => {
     const s = loadScript();
     s.post(signup({ promoOptIn: 'Yes' }));
-    open(s, linkIn(s.sent[0], 'confirm') + '&go=1');
+    press(s, linkIn(s.sent[0], 'confirm'));
     const forged = linkIn(s.sent[0], 'unsubscribe').replace(/s=\w+/, 's=deadbeef');
-    open(s, forged + '&go=1');
+    expect(press(s, forged).ok).toBe(false);
+    // a confirm signature must not unsubscribe either
+    expect(press(s, linkIn(s.sent[0], 'confirm').replace('a=confirm', 'a=unsubscribe')).ok).toBe(false);
     expect(optIn(s)).toBe('Yes');
-    open(s, linkIn(s.sent[0], 'unsubscribe') + '&go=1');
+    press(s, linkIn(s.sent[0], 'unsubscribe'));
     expect(optIn(s)).toBe('No');
     expect(s.sandbox.getOptedInMembers()).toEqual([]);
   });
 
-  it('builds links to the same script the website posts to', () => {
-    expect(loadScript().sandbox.WEB_APP_URL).toBe(SITE.sheetsUrl);
+  it('links to our own page, never to Google, and keeps the address out of server logs', () => {
+    const s = loadScript();
+    s.post(signup({ promoOptIn: 'Yes' }));
+    const home = fs.readFileSync('index.html', 'utf8').match(/rel="canonical" href="([^"]+)"/)[1];
+    for (const action of ['confirm', 'unsubscribe']) {
+      const url = new URL(linkIn(s.sent[0], action));
+      expect(url.origin + url.pathname).toBe(home + 'emails.html');
+      expect(url.search).toBe('');
+      expect(s.sent[0].htmlBody).toContain(url.href.replace(/&/g, '&amp;'));
+    }
+    expect(s.sent[0].htmlBody).not.toContain('script.google.com');
+    expect(fs.existsSync('emails.html')).toBe(true);
+  });
+
+  it('asks the page to try again when the sheet is busy', () => {
+    const s = loadScript();
+    s.post(signup({ promoOptIn: 'Yes' }));
+    s.opts.lockBusy = true;
+    expect(press(s, linkIn(s.sent[0], 'confirm'))).toMatchObject({ ok: false, retry: true });
+  });
+
+  it('sends people with an older link on to the page, and changes nothing', () => {
+    const s = loadScript();
+    s.post(signup({ promoOptIn: 'Yes' }));
+    const link = linkIn(s.sent[0], 'confirm');
+    const { action: a, email: e, signature: sig } = readEmailLink(new URL(link).hash);
+    const page = s.sandbox.doGet({ parameter: { a, e, s: sig, go: '1' } });
+    expect(page.text ?? page.html).toContain(link.replace(/&/g, '&amp;'));
+    expect(optIn(s)).toBe('Pending');
+  });
+
+  it('the page ignores links that are cut off or made up', () => {
+    for (const hash of ['', '#a=confirm', '#a=confirm&e=x%40y.co', '#a=delete&e=x%40y.co&s=1']) expect(readEmailLink(hash)).toBeNull();
+    expect(readEmailLink('#a=confirm&e=a%2Bb%40y.co&s=1').email).toBe('a+b@y.co');
   });
 });
 
@@ -798,8 +832,7 @@ describe('changing your mind about event emails', () => {
     s.post(signup({ promoOptIn: 'Yes' }));
     s.sandbox.unsubscribe('test@example.com');
     expect(s.sandbox.getOptedInMembers()).toEqual([]);
-    const link = s.sent[0].body.match(/https:\/\/\S+a=confirm\S+/)[0];
-    s.sandbox.doGet({ parameter: Object.fromEntries(new URL(link + '&go=1').searchParams) });
+    press(s, linkIn(s.sent[0], 'confirm'));
     expect(s.col('Promo Opt-In')).toBe('Yes');
     expect(s.sandbox.getOptedInMembers().map(p => p.email)).toEqual(['test@example.com']);
   });

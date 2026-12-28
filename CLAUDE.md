@@ -22,5 +22,5 @@ The Auckland Lankan Students Association website. React + Vite, deployed on Verc
 - **Forms open in a sheet** (`src/context/SheetContext.jsx`). An open sheet is a step in the browser's history, so Back closes it.
 - **Brand and positioning:** ALSA blue and gold are the main colours; everything else is built around them. The site copy says it is based at the University of Auckland; never name or count other universities.
 - **Forms read the script's reply** (`src/utils/submit.js` posts as `text/plain`, so no preflight). Never go back to `no-cors`: it reports every refusal as success.
-- **Event emails are double opt-in:** `Promo Opt-In` is `Pending` until the emailed link is used.
+- **Event emails are double opt-in:** `Promo Opt-In` is `Pending` until the emailed link is used. Links in emails open `emails.html` on this site, never `script.google.com`: Google breaks those for anyone signed in to two accounts.
 - **Checks:** `npm run check` runs lint, the tests in `tests/` and a production build. Run it before handing work over. `apps-script.gs` is tested by loading the real file into a sandbox, so keep the sheet columns and `tests/apps-script.test.js` in step.

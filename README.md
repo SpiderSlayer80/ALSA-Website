@@ -522,6 +522,7 @@ ALSA-Website/
 ├── apps-script.gs                 ← Google Apps Script source (paste into script.google.com)
 ├── tests/                         ← automated tests (run with `npm test`)
 ├── index.html                     ← the empty page React fills, and what search engines read
+├── emails.html                    ← the page behind the confirm and unsubscribe links in emails (`src/emails.js`)
 ├── vercel.json                    ← security headers. A new outside service has to be added here
 ├── DESIGN.md                      ← the look: colours, type, film, tickets, and what to avoid
 └── README.md                      ← this file
@@ -609,7 +610,7 @@ var REPLY_TO              = 'uoa.alsa2020@gmail.com';
 var SITE_URL              = 'https://alsa-website-chi.vercel.app';   // used for links and the logo in emails
 var QUOTA_HEADROOM        = 5;                    // safety buffer below Gmail's 100/day cap
 var NEXT_DAY_HOUR_NZ      = 9;                    // earliest hour (NZ) for sending queued blast emails
-var SCRIPT_VERSION        = '2026-12-23.2';       // bump on every change; `npm run verify-script` compares it with the live copy
+var SCRIPT_VERSION        = '2026-12-28.1';       // bump on every change; `npm run verify-script` compares it with the live copy
 var MEMBERSHIP_AMOUNT_CENTS = 1000;               // must match api/create-payment-intent.js
 var CONFIRMATION_EMAILS_PER_HOUR = 40;            // Social welcome emails over this are sent later; paid members are not limited
 var CONTACT_MESSAGES_PER_HOUR    = 20;

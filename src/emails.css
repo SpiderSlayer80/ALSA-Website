@@ -1,0 +1,37 @@
+/* emails.html: the page behind the confirm and unsubscribe links in our emails. */
+@import "./styles/base.css";
+
+body {
+  background: var(--navy);
+  color: var(--cream);
+}
+main {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 24px;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: 24px var(--edge);
+}
+h1 {
+  margin: 0;
+  max-width: 12em;
+  font: 700 var(--t1)/1 var(--show);
+  letter-spacing: -0.012em;
+  text-wrap: balance;
+}
+h1:focus-visible {
+  outline: 0;
+}
+p {
+  max-width: 34em;
+  overflow-wrap: anywhere;
+}
+.btn[hidden] {
+  display: none;
+}
+.btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}

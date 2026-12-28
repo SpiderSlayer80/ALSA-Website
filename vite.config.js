@@ -99,6 +99,8 @@ export default defineConfig({
   // The oldest browsers the page still works in. An iPhone 6s or 7 stops at Safari 15; src/styles/older.css has the
   // parts of the look they need instead.
   build: {
+    // two pages: the website, and the one behind the confirm and unsubscribe links in emails
+    rollupOptions: { input: ['index.html', 'emails.html'] },
     target: ['chrome87', 'edge88', 'firefox78', 'safari14'],
     cssTarget: ['chrome100', 'edge100', 'firefox100', 'safari15'],
   },
