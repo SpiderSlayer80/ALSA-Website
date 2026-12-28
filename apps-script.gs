@@ -1,12 +1,13 @@
 /**
  * ALSA Website — Apps Script (complete handler)
  *
- * Handles three kinds of POST requests from the website:
+ * Handles four kinds of POST requests from the website:
  *   1. Membership sign-ups  → appends a row to the Members sheet + sends a
  *      confirmation email to the new member.
  *   2. Contact-form messages (formType: 'contact') → appends a row to the Contact
  *      sheet and emails the committee (REPLY_TO), with the sender as reply-to.
  *   3. Event notify blasts  → emails all opted-in members about a new event.
+ *   4. The confirm and unsubscribe buttons on emails.html.
  *
  * SETUP (one-time)
  * ────────────────
@@ -67,8 +68,6 @@ var CONTACT_SHEET         = 'Contact';            // auto-created on first conta
 var FROM_NAME             = 'ALSA Auckland';
 var REPLY_TO              = 'uoa.alsa2020@gmail.com';
 var SITE_URL              = 'https://alsa-website-chi.vercel.app';   // used for links and the logo in emails
-// This script's own /exec address (same as SITE.sheetsUrl in src/data/site.js); used in confirm/unsubscribe links.
-var WEB_APP_URL           = 'https://script.google.com/macros/s/AKfycbxKThZaBCGeq5E6BxbIqo5DotExV4JqXub_TW2Nqgn52vGF6hZb4LpYXwWVGt_Ewp6s/exec';
 var UNSUBSCRIBED_SHEET    = 'Unsubscribed';
 var QUEUE_SHEET           = 'Notification queue';   // one row per person still to be emailed
 var PAYMENTS_SEEN_SHEET   = 'Payments seen';      // payment ids the daily check has already dealt with
@@ -76,7 +75,7 @@ var QUOTA_HEADROOM        = 5;                    // leave this many MailApp sen
 var NEXT_DAY_HOUR_NZ      = 9;                    // hour of day to resume sends (24h, script runs in script timezone)
 
 // Bump this whenever the file changes. The live URL prints it, so you can tell which copy is deployed.
-var SCRIPT_VERSION        = '2026-12-23.2';
+var SCRIPT_VERSION        = '2026-12-28.1';
 
 // What a Full membership costs. Must match api/create-payment-intent.js; a payment for any other amount is refused.
 var MEMBERSHIP_AMOUNT_CENTS = 1000;
@@ -164,6 +163,8 @@ function doPost(e) {
       }
       return jsonOut(handleNotify(body.event));
     }
+
+    if (body.action === 'confirm' || body.action === 'unsubscribe') return jsonOut(handleEmailLink(body));
 
     if (body.formType === 'contact') {
       return jsonOut(withLock('sheet', function () { return handleContact(body); }));
@@ -563,42 +564,32 @@ function handleContact(body) {
   return { ok: true };
 }
 
-// ── GET: the version line, plus the confirm and unsubscribe links in emails ────────
+// ── GET: the version line ────────────────────────────────────────────────────────
 // A plain visit shows which version of this file is deployed (see `npm run verify-script`).
-// Links carry a signature so nobody can confirm or unsubscribe an address they did not receive the email for.
-// The first visit only shows a button: mail scanners open links, and must not change anything by doing so.
+// Emails sent before version 2026-12-28.1 linked to this address: those people get a link to the website's page.
 function doGet(e) {
   var p = (e && e.parameter) || {};
   if (p.a !== 'confirm' && p.a !== 'unsubscribe') {
     return ContentService.createTextOutput('ALSA Apps Script is running. Version ' + SCRIPT_VERSION);
   }
-  var email = String(p.e || '').trim().toLowerCase();
-  if (!isValidEmail(email) || p.s !== signature(p.a, email)) {
-    return page('That link did not work', 'Reply to any ALSA email and we will sort it out.');
-  }
-  if (p.go !== '1') {
-    var label = p.a === 'confirm' ? 'Yes, email me about events' : 'Unsubscribe me';
-    return page(p.a === 'confirm' ? 'Confirm event emails' : 'Stop event emails', escapeHtml(email),
-      '<a target="_top" href="' + escapeHtml(emailLink(p.a, email) + '&go=1') + '" ' +
-      'style="display:inline-block;padding:14px 28px;background:#f5b800;color:#0d2660;border-radius:12px;font-weight:700;text-decoration:none">' +
-      label + '</a>');
-  }
-  var done = withLock('sheet', function () {
-    if (p.a === 'confirm') { confirmPromo(email); return { ok: true }; }
-    unsubscribe(email);
-    return { ok: true };
-  });
-  if (!done.ok) return page('Busy', 'Please open the link again in a minute.');
-  return p.a === 'confirm'
-    ? page('You are on the list', 'We will email you when a new event is announced.')
-    : page('You are unsubscribed', 'You will not get any more event emails.');
+  return HtmlService.createHtmlOutput('<p style="font:18px Helvetica,Arial,sans-serif;margin:60px 24px;text-align:center">' +
+    '<a target="_top" href="' + escapeHtml(emailPage(p.a, p.e || '', p.s || '')) + '">Continue to the ALSA website</a></p>')
+    .setTitle('ALSA event emails').addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
-function page(title, text, extraHtml) {
-  return HtmlService.createHtmlOutput(
-    '<div style="font-family:Helvetica,Arial,sans-serif;color:#0d2660;max-width:420px;margin:60px auto;padding:0 20px;text-align:center">' +
-    '<h2>' + title + '</h2><p>' + text + '</p>' + (extraHtml || '') + '</div>')
-    .setTitle(title).addMetaTag('viewport', 'width=device-width, initial-scale=1');
+// ── The confirm and unsubscribe links in emails ──────────────────────────────────
+// They open emails.html on the website, which posts here once the button is pressed. They must not point at this
+// script: Google answers "unable to open the file" to anyone signed in to two Google accounts.
+// Links carry a signature so nobody can confirm or unsubscribe an address they did not receive the email for.
+function handleEmailLink(body) {
+  var email = String(body.email || '').trim().toLowerCase();
+  if (!isValidEmail(email) || body.signature !== signature(body.action, email)) {
+    return { ok: false, error: 'That link did not work.' };
+  }
+  return withLock('sheet', function () {
+    if (body.action === 'confirm') confirmPromo(email); else unsubscribe(email);
+    return { ok: true };
+  });
 }
 
 // A secret only this script knows, made the first time it is needed.
@@ -617,7 +608,11 @@ function signature(action, email) {
 }
 function emailLink(action, email) {
   var address = String(email).trim().toLowerCase();
-  return WEB_APP_URL + '?a=' + action + '&e=' + encodeURIComponent(address) + '&s=' + signature(action, address);
+  return emailPage(action, address, signature(action, address));
+}
+// The details come after the # so they never reach the website's server or its logs.
+function emailPage(action, address, sig) {
+  return SITE_URL + '/emails.html#a=' + action + '&e=' + encodeURIComponent(address) + '&s=' + encodeURIComponent(sig);
 }
 
 // Set Promo Opt-In on every row for this address.
